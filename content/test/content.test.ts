@@ -223,7 +223,11 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
   const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'muted', 'unmuted', 'skipToReal']);
   const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event)).map((l) => l.id);
   // Badge without a Monday is for people who skipped straight to the real floor.
-  assert.deepEqual(never, ['badge'], 'lines nobody can ever hear');
+  // A first game always opens with "You will drop Kip". The game marks it as used when somebody comes back.
+  const again = new Set<string>();
+  for (let i = 0; i < 40; i++) again.add(pickNarratorLine('predict', { day: 'mon' }, ['predict-mon-1'], seeded(i + 1))!.id);
+  assert.deepEqual([...again].sort(), ['predict-mon-2', 'predict-mon-3']);
+  assert.deepEqual(never.filter((id) => !again.has(id)), ['badge'], 'lines nobody can ever hear');
   for (const reason of REASONS) assert.ok(heard.has(`triple-${reason}`), `"${reason}" three times can never happen`);
 });
 
