@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.env*
+!.env.example
+.venv/
+art/blender/o/
+__pycache__/
+*.sqlite*
+data/
+.fly-tmp/
