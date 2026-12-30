@@ -57,6 +57,11 @@ log(`boss on http://127.0.0.1:${port} mode=${config.mode} ai=${config.aiEnabled}
 // The 8:00 alarm knocks here. Loopback only, so no visitor and no intern can reach it.
 if (env.ALARM_PORT) {
   createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/refresh') {
+      try { floor.refresh(); res.end('waiting for a clean Sprite\n'); } catch { res.writeHead(503).end('busy\n'); }
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/depth') { res.end(JSON.stringify({ depth: floor.depth(), ...floor.seats() })); return; }
     if (req.method !== 'POST' || req.url !== '/morning') { res.writeHead(404).end(); return; }
     desk.work().then((n) => { log(`morning: ${n} drafted`); res.end(`${n} drafted\n`); }, () => { res.writeHead(503).end('busy\n'); });
   }).listen(Number(env.ALARM_PORT), '127.0.0.1');

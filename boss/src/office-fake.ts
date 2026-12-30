@@ -16,6 +16,7 @@ export class FakeOffice implements Office {
   readonly log: string[] = [];
   /** 1 is realistic, 0 is for tests. */
   readonly #speed: number;
+  canHire = true;
   /** Tests make a step fail here. */
   before: (step: string, sprite: string) => void = () => {};
   constructor(speed = 1) { this.#speed = speed; }
@@ -65,12 +66,14 @@ export class FakeOffice implements Office {
     this.sprites.set(n, { persona: s.persona, status: 'warm', depth: s.depth + 1, goneAt: 0, diary: [...s.diary] });
     return { depth: s.depth + 1 };
   }
-  async hireClean(from: string, n: string) {
-    assertIntern(n);
+  async hireClean(from: string) {
+    const n = `intern-${Math.random().toString(16).slice(2, 10).padEnd(8, '0')}`;
     await this.#step('hireClean', n);
+    if (!this.canHire) return null;
     const s = this.#get(from);
     this.#room(n);
     this.sprites.set(n, { persona: s.persona, status: 'warm', depth: 0, goneAt: 0, diary: [...s.diary] });
+    return n;
   }
   async stayAwake() {}
   async maySleep() {}

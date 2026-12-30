@@ -39,6 +39,13 @@ export function internApp(memory: Memory, provider: Provider): Hono {
     return c.json({ text });
   });
 
+  app.get('/memory', (c) => c.json({ persona: memory.persona(), diary: memory.diary() }));
+  app.post('/memory', async (c) => {
+    const body = await c.req.json().catch(() => null) as { persona?: unknown; diary?: unknown } | null;
+    if (!isPersona(body?.persona) || typeof body.diary !== 'string' || !memory.moveIn(body.persona, body.diary)) return c.json({ error: 'bad-memory' }, 400);
+    return c.json({ ok: true });
+  });
+
   app.post('/survived', async (c) => {
     const body = await c.req.json().catch(() => null) as { drop?: unknown; other?: unknown; reason?: unknown } | null;
     if (!Number.isInteger(body?.drop) || !isPersona(body?.other) || !isReason(body?.reason)) return c.json({ error: 'bad-drop' }, 400);

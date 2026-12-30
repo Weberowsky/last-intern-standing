@@ -72,7 +72,17 @@ export class LiveOffice implements Office {
     if ((json.sprite_name ?? got.name) !== name) throw new OfficeError('wrong-name', 0, false);
     return { depth: typeof got.fork_depth === 'number' ? got.fork_depth : null };
   }
-  async hireClean(_from: string, _name: string): Promise<void> { throw new OfficeError('not-ready', 0, false); }
+  /**
+   * boss never creates Sprites itself. The owner's machine does (ops/fresh.mjs), and boss takes in the newcomer
+   * and moves the persona and the diary over.
+   */
+  async hireClean(from: string, known: string[]) {
+    const fresh = (await this.list()).find((s) => s.status !== 'deleting' && !known.includes(s.name));
+    if (!fresh || !(await this.health(fresh.name).catch(() => false))) return null;
+    const { persona, diary } = (await this.#intern(from, '/memory')).json;
+    await this.#intern(fresh.name, '/memory', { persona, diary });
+    return fresh.name;
+  }
   async stayAwake(ms: number) { await this.#call(`${HOST}/v1/self/keep-awake`, { duration_ms: ms }, 'POST', 5000); }
   async maySleep() { await this.#call(`${HOST}/v1/self/keep-awake`, undefined, 'DELETE', 5000); }
 }

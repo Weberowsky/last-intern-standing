@@ -5,7 +5,7 @@ import { cannedLastWords } from '../../intern/src/canned.ts';
 import type { Config, Seat } from './config.ts';
 import { dayOf } from './db.ts';
 import type { Db } from './db.ts';
-import { OfficeError } from './office.ts';
+import { assertIntern, OfficeError } from './office.ts';
 import type { Office } from './office.ts';
 
 type Phase = Exclude<FloorPhase, 'RESTING'>;
@@ -23,7 +23,10 @@ interface Job {
   checkpoint: string | null;
   fresh: string | null;
   forkFrom: number | null;
-  clean: boolean;
+  /** The end of a fork chain. try: use a clean Sprite if there is one. wait: do not copy until there is one. */
+  clean: 'no' | 'try' | 'wait';
+  /** The survivor's old computer, after it moved to a clean one. */
+  discard: string | null;
 }
 interface State {
   phase: Phase;
@@ -34,8 +37,9 @@ interface State {
   restUntil: number;
 }
 
-/** Fly allows 8 ancestors. At 7 a new Sprite is hired from scratch and only the files move over. */
-export const LAST_COPY_DEPTH = 7;
+/** Fly allows 8 ancestors. From 7 on the survivor moves to a clean Sprite: only its files go along, and the count starts again. */
+export const MOVE_AT_DEPTH = 7;
+export const MAX_DEPTH = 8;
 
 export class FloorError extends Error {
   readonly status: 400 | 404 | 409 | 502;
@@ -184,7 +188,7 @@ export class Floor {
       });
       if (!v.judge) this.#db.countVisit(dayOf(now), v.person, 'drops');
       s.champion = survivor; s.challenger = null; s.visit = null;
-      s.job = { drop: n, loser: { sprite: loser.sprite, persona: loser.persona }, reason, startedAt: now, destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: survivor.depth >= LAST_COPY_DEPTH };
+      s.job = { drop: n, loser: { sprite: loser.sprite, persona: loser.persona }, reason, startedAt: now, destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: survivor.depth >= MOVE_AT_DEPTH ? 'try' : 'no', discard: null };
       s.phase = 'DROP';
       this.#save();
       return n;
@@ -284,11 +288,24 @@ export class Floor {
 
       case 'CHECKPOINT': {
         if (job.drop !== null && job.loser && job.reason) await this.#office.survived(s.champion.sprite, job.drop, job.loser.persona, job.reason).catch(() => {});
-        if (!job.clean) {
-          job.checkpoint ??= `lis-${randomBytes(5).toString('hex')}`; this.#save();
-          try { await this.#office.checkpoint(s.champion.sprite, job.checkpoint); }
-          catch (e) { if (!(e instanceof OfficeError && e.code === 'checkpoint_already_exists')) throw e; }
+        if (job.clean !== 'no') {
+          const known = [s.champion.sprite, ...(job.loser ? [job.loser.sprite] : [])];
+          const name = await this.#office.hireClean(s.champion.sprite, known);
+          if (name) {
+            assertIntern(name);
+            job.discard = s.champion.sprite;
+            s.champion = { ...s.champion, sprite: name, depth: 0 };
+          } else if (job.clean === 'wait' || s.champion.depth >= MAX_DEPTH) throw new OfficeError('waiting-for-a-clean-sprite', 0, true);
+          job.clean = 'no'; this.#save();
         }
+        if (job.discard) {
+          await this.#office.destroy(job.discard).catch((e) => { if (!(e instanceof OfficeError && e.status === 404)) throw e; });
+          await this.#untilGone(job.discard);
+          job.discard = null;
+        }
+        job.checkpoint ??= `lis-${randomBytes(5).toString('hex')}`; this.#save();
+        try { await this.#office.checkpoint(s.champion.sprite, job.checkpoint); }
+        catch (e) { if (!(e instanceof OfficeError && e.code === 'checkpoint_already_exists')) throw e; }
         job.fresh = `intern-${randomBytes(4).toString('hex')}`;
         return this.#to('FORK');
       }
@@ -296,14 +313,13 @@ export class Floor {
       case 'FORK': {
         const fresh = job.fresh!;
         job.forkFrom ??= this.#now(); this.#save();
-        let depth = job.clean ? 0 : s.champion.depth + 1;
+        let depth = s.champion.depth + 1;
         try {
-          if (job.clean) await this.#office.hireClean(s.champion.sprite, fresh);
-          else depth = (await this.#office.fork(s.champion.sprite, job.checkpoint!, fresh)).depth ?? depth;
+          depth = (await this.#office.fork(s.champion.sprite, job.checkpoint!, fresh)).depth ?? depth;
         } catch (e) {
           const code = e instanceof OfficeError ? e.code : '';
           if (code === 'checkpoint_not_found') { job.checkpoint = null; this.#to('CHECKPOINT'); throw e; }
-          if (/depth/.test(code)) { job.clean = true; this.#save(); throw e; }
+          if (/depth/.test(code)) { job.clean = 'wait'; job.checkpoint = null; this.#to('CHECKPOINT'); throw e; }
           if (code !== 'already_exists') throw e;   // our own name: the call before the restart did work
         }
         s.challenger = { sprite: fresh, depth };
@@ -346,10 +362,19 @@ export class Floor {
 
   // ---- keeping two interns on the floor
 
-  #replace(loser: { sprite: string; persona: Persona } | null): void {
+  /** ops/fresh.mjs: let the challenger go and wait for a clean Sprite, so that the chain of copies starts again. */
+  refresh(): void {
+    this.#expire();
+    const s = this.#state;
+    if (s.phase !== 'READY' || s.visit || !s.challenger || this.#deskBusy) throw new FloorError('busy');
+    this.#replace({ sprite: s.challenger.sprite, persona: s.champion.persona }, 'wait');
+  }
+  depth(): number { return this.#state.champion.depth; }
+
+  #replace(loser: { sprite: string; persona: Persona } | null, clean?: Job['clean']): void {
     const s = this.#state;
     s.challenger = null; s.visit = null;
-    s.job = { drop: null, loser, reason: null, startedAt: this.#now(), destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: s.champion.depth >= LAST_COPY_DEPTH };
+    s.job = { drop: null, loser, reason: null, startedAt: this.#now(), destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: clean ?? (s.champion.depth >= MOVE_AT_DEPTH ? 'try' : 'no'), discard: null };
     this.#to('DESTROY');
     this.#work();
   }

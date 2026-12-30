@@ -18,8 +18,11 @@ export interface Office {
   gone(sprite: string): Promise<404 | null>;
   checkpoint(sprite: string, id: string): Promise<void>;
   fork(source: string, checkpoint: string, name: string): Promise<{ depth: number | null }>;
-  /** A new Sprite with no ancestors, carrying the survivor's persona and diary. For the end of a fork chain. */
-  hireClean(from: string, name: string): Promise<void>;
+  /**
+   * For the end of a fork chain: a Sprite with no ancestors that has been given the persona and diary of `from`.
+   * null when there is none. `known` are the Sprites already in use.
+   */
+  hireClean(from: string, known: string[]): Promise<string | null>;
   /** boss must not fall asleep in the middle of a drop. */
   stayAwake(ms: number): Promise<void>;
   maySleep(): Promise<void>;
