@@ -9,3 +9,4 @@ __pycache__/
 *.sqlite*
 data/
 .fly-tmp/
+dist-pages/
