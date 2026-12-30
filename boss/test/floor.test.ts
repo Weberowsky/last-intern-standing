@@ -87,6 +87,13 @@ test('48 drops a day, 12 of them kept for judges', async () => {
   assert.ok(floor.view('judge', J).opensInMs! > 0);
 });
 
+test('people who only ask and never drop run into a limit too', async () => {
+  const { floor, clock } = await setup();
+  for (let i = 0; i < 120; i++) { const { ticket } = floor.enter(kip, `p${i}`); await floor.ask(ticket, 'hey'); clock.now += 91_000; }
+  assert.equal(floor.view('new').why, 'daily-limit');
+  assert.equal(floor.view('new', J).open, true);
+});
+
 test('AI_ENABLED=false closes the floor and keeps the replay', async () => {
   const { floor } = await setup({ aiEnabled: false });
   assert.equal(floor.view('p').why, 'ai-off');

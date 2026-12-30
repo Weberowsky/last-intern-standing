@@ -16,23 +16,21 @@ interface Options {
  * Sprite is calling and adds the credential on the way out.
  */
 export function openrouter({ model, fetch: f = fetch, timeoutMs = 20_000 }: Options): Provider {
-  let base: string | null = null;
+  let known: string | null = null;
 
-  async function baseUrl(): Promise<string> {
-    if (base) return base;
-    const res = await f(`${GATEWAY}/list?provider=openrouter`, { signal: AbortSignal.timeout(5000) });
+  /** Fly may offer OpenRouter as its own provider or as a "Custom API" with our name; both count, the paths differ. */
+  async function urls(): Promise<string[]> {
+    if (known) return [known];
+    const res = await f(`${GATEWAY}/list`, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error('connector-list-failed');
-    const list = await res.json() as { connections?: { provider?: string; gateway_base_url?: string }[] };
-    const url = list.connections?.find((c) => c.gateway_base_url)?.gateway_base_url;
-    if (!url) throw new Error('connector-missing');
-    return (base = url.replace(/\/+$/, ''));
+    const list = await res.json() as { connections?: { gateway_base_url?: string }[] };
+    const root = list.connections?.find((c) => c.gateway_base_url && /openrouter/i.test(JSON.stringify(c)))?.gateway_base_url?.replace(/\/+$/, '');
+    if (!root) throw new Error('connector-missing');
+    return [`${root}/chat/completions`, `${root}/api/v1/chat/completions`, `${root}/v1/chat/completions`];
   }
 
   async function chat(system: string, user: string, max: number): Promise<string> {
-    const root = await baseUrl();
-    // The connector's base may or may not already end with the API version.
-    const url = /\/v1$/.test(root) ? `${root}/chat/completions` : `${root}/api/v1/chat/completions`;
-    const res = await f(url, {
+    const ask = (url: string) => f(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: AbortSignal.timeout(timeoutMs),
@@ -43,7 +41,13 @@ export function openrouter({ model, fetch: f = fetch, timeoutMs = 20_000 }: Opti
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       }),
     });
-    if (!res.ok) { if (res.status === 404) base = null; throw new Error(`model-${res.status}`); }
+    let res!: Response;
+    for (const url of await urls()) {
+      res = await ask(url);
+      if (res.ok) known = url;
+      if (res.status !== 404) break;
+    }
+    if (!res.ok) { if (res.status === 404 || res.status === 403) known = null; throw new Error(`model-${res.status}`); }
     const out = await res.json() as { choices?: { message?: { content?: string | null } }[] };
     const text = tidy(out.choices?.[0]?.message?.content ?? '', max);
     if (!text) throw new Error('model-empty');

@@ -11,6 +11,8 @@ export interface Config {
   ticketMs: number;
   dropsPerDay: number;
   reservedForJudges: number;
+  /** Answers cost money even when nobody is dropped afterwards. Judges get a quarter more. */
+  asksPerDay: number;
   /** One real drop per person per day. */
   onePerDay: boolean;
   entersPerDay: number;
@@ -31,6 +33,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     ticketMs: 90_000,
     dropsPerDay: 48,
     reservedForJudges: 12,
+    asksPerDay: 120,
     onePerDay: real,
     entersPerDay: real ? 4 : Infinity,
   };

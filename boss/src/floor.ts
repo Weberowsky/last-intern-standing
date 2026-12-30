@@ -108,6 +108,7 @@ export class Floor {
     const day = dayOf(now);
     const used = this.#db.dropsOn(day);
     if (used.all >= c.dropsPerDay || (!judge && used.players >= c.dropsPerDay - c.reservedForJudges)) return { why: 'daily-limit', ms: untilTomorrow(now) };
+    if (this.#asks(day) >= c.asksPerDay * (judge ? 1.25 : 1)) return { why: 'daily-limit', ms: untilTomorrow(now) };
     if (!judge && c.onePerDay) {
       const v = this.#db.visit(day, person);
       if (v.drops > 0 || v.enters >= c.entersPerDay) return { why: 'one-per-day', ms: untilTomorrow(now) };
@@ -118,6 +119,8 @@ export class Floor {
     if (!judge && s.restUntil > now) return { why: 'resting', ms: s.restUntil - now };
     return { why: null, ms: null };
   }
+
+  #asks(day: string): number { const a = this.#db.get<{ day: string; n: number }>('asks'); return a?.day === day ? a.n : 0; }
 
   enter(persona: Persona, person: string, code?: unknown): Ticket {
     this.#expire();
@@ -156,6 +159,8 @@ export class Floor {
     const v = this.#holder(ticket);
     const s = this.#state;
     if (s.phase !== 'ASSIGN') throw new FloorError('already-asked');
+    const day = dayOf(this.#now());
+    this.#db.set('asks', { day, n: this.#asks(day) + 1 });
     this.#to('REPLY');
     try {
       await this.#assign();
