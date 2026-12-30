@@ -1,0 +1,396 @@
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { internName } from '../../core/src/index.ts';
+import type { Answers, DropProgress, FloorPhase, FloorState, Lane, Persona, Reason, Ticket } from '../../core/src/index.ts';
+import { cannedLastWords } from '../../intern/src/canned.ts';
+import type { Config, Seat } from './config.ts';
+import { dayOf } from './db.ts';
+import type { Db } from './db.ts';
+import { OfficeError } from './office.ts';
+import type { Office } from './office.ts';
+
+type Phase = Exclude<FloorPhase, 'RESTING'>;
+type Who = 'champion' | 'challenger';
+
+interface Visit { ticket: string; expiresAt: number; judge: boolean; person: string; persona: Persona; assigned: boolean; left: Who | null }
+
+/** One drop in progress. Written before every step, so a restart continues where it stopped. */
+interface Job {
+  drop: number | null;        // null: nobody was dropped, an intern is being replaced
+  loser: { sprite: string; persona: Persona } | null;
+  reason: Reason | null;
+  startedAt: number;
+  destroyFrom: number | null;
+  checkpoint: string | null;
+  fresh: string | null;
+  forkFrom: number | null;
+  clean: boolean;
+}
+interface State {
+  phase: Phase;
+  champion: Seat & { survived: number };
+  challenger: { sprite: string; depth: number } | null;
+  visit: Visit | null;
+  job: Job | null;
+  restUntil: number;
+}
+
+/** Fly allows 8 ancestors. At 7 a new Sprite is hired from scratch and only the files move over. */
+export const LAST_COPY_DEPTH = 7;
+
+export class FloorError extends Error {
+  readonly status: 400 | 404 | 409 | 502;
+  constructor(code: string, status: 400 | 404 | 409 | 502 = 409) { super(code); this.status = status; }
+}
+
+export interface Seed { champion: Seat; challenger: { sprite: string; depth: number } | null }
+interface Deps { db: Db; office: Office; config: Config; now?: () => number; sleep?: (ms: number) => Promise<void>; log?: (line: string) => void }
+
+const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+const same = (a: string, b: string) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
+
+export class Floor {
+  readonly #db: Db; readonly #office: Office; readonly #config: Config;
+  readonly #now: () => number; readonly #sleep: (ms: number) => Promise<void>; readonly #log: (line: string) => void;
+  #state!: State;
+  #assigning: Promise<void> | null = null;
+  #working: Promise<void> | null = null;
+  #deskBusy = false;
+  #stopped = false;
+
+  constructor(d: Deps) {
+    this.#db = d.db; this.#office = d.office; this.#config = d.config;
+    this.#now = d.now ?? Date.now;
+    this.#sleep = d.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.#log = d.log ?? (() => {});
+  }
+
+  /** Call once. Continues an interrupted drop and replaces interns that went missing. */
+  async start(seed: Seed): Promise<void> {
+    const saved = this.#db.get<State>('floor');
+    this.#state = saved ?? { phase: 'READY', champion: { ...seed.champion, survived: 0 }, challenger: seed.challenger, visit: null, job: null, restUntil: 0 };
+    const s = this.#state;
+    if (s.phase === 'REPLY') { s.phase = 'ASSIGN'; }  // the message was never stored, so the visitor asks again
+    if (s.visit) s.visit.assigned = false;
+    this.#save();
+    if (s.job) { this.#log(`resume ${s.phase}`); this.#work(); return; }
+    await this.#rollCall();
+  }
+  /** Tests: pretend the process died. */
+  kill(): void { this.#stopped = true; }
+  async settled(): Promise<void> { while (this.#working) await this.#working; }
+
+  // ---- what the site sees
+
+  isJudge(code: unknown): boolean { return typeof code === 'string' && this.#config.judgeCode !== null && same(code, this.#config.judgeCode); }
+
+  view(person: string, code?: unknown): FloorState {
+    this.#expire();
+    const s = this.#state;
+    const now = this.#now();
+    const { why, ms } = this.#closed(person, this.isJudge(code), now);
+    return {
+      phase: s.phase === 'READY' && s.restUntil > now ? 'RESTING' : s.phase,
+      mode: this.#office.mode,
+      open: why === null, opensInMs: ms, why,
+      champion: { name: internName(s.champion.persona), char: s.champion.persona.char, dropsSurvived: s.champion.survived },
+      replay: this.#db.basement(1)[0] ?? null,
+    };
+  }
+
+  #closed(person: string, judge: boolean, now: number): { why: FloorState['why']; ms: number | null } {
+    const c = this.#config; const s = this.#state;
+    if (!c.aiEnabled) return { why: 'ai-off', ms: null };
+    const day = dayOf(now);
+    const used = this.#db.dropsOn(day);
+    if (used.all >= c.dropsPerDay || (!judge && used.players >= c.dropsPerDay - c.reservedForJudges)) return { why: 'daily-limit', ms: untilTomorrow(now) };
+    if (!judge && c.onePerDay) {
+      const v = this.#db.visit(day, person);
+      if (v.drops > 0 || v.enters >= c.entersPerDay) return { why: 'one-per-day', ms: untilTomorrow(now) };
+    }
+    if (s.visit) return { why: 'busy', ms: Math.max(1000, s.visit.expiresAt - now) };
+    if (s.phase !== 'READY') return { why: 'busy', ms: 6000 + (judge ? 0 : c.cooldownMs) };
+    if (!s.challenger || this.#deskBusy) return { why: 'busy', ms: 10_000 };
+    if (!judge && s.restUntil > now) return { why: 'resting', ms: s.restUntil - now };
+    return { why: null, ms: null };
+  }
+
+  enter(persona: Persona, person: string, code?: unknown): Ticket {
+    this.#expire();
+    const now = this.#now();
+    const judge = this.isJudge(code);
+    const { why } = this.#closed(person, judge, now);
+    if (why) throw new FloorError(why);
+    const ticket = randomBytes(24).toString('hex');
+    if (!judge) this.#db.countVisit(dayOf(now), person, 'enters');
+    this.#state.visit = { ticket: hash(ticket), expiresAt: now + this.#config.ticketMs, judge, person, persona, assigned: false, left: null };
+    this.#to('ASSIGN');
+    void this.#office.stayAwake(this.#config.ticketMs * 2).catch(() => {});
+    void this.#office.health(this.#state.champion.sprite).catch(() => {});  // wake it while the visitor types
+    void this.#assign().catch(() => {});
+    return { ticket, expiresInMs: this.#config.ticketMs };
+  }
+
+  #assign(): Promise<void> {
+    const s = this.#state; const v = s.visit;
+    if (!v || !s.challenger) return Promise.reject(new FloorError('ticket-expired'));
+    if (v.assigned) return Promise.resolve();
+    return this.#assigning ??= this.#office.assign(s.challenger.sprite, v.persona)
+      .then(() => { v.assigned = true; this.#save(); })
+      .finally(() => { this.#assigning = null; });
+  }
+
+  #holder(ticket: unknown): Visit {
+    this.#expire();
+    const v = this.#state.visit;
+    if (typeof ticket !== 'string' || !v || v.ticket !== hash(ticket)) throw new FloorError('ticket-expired');
+    return v;
+  }
+
+  /** The message lives in this call only. */
+  async ask(ticket: unknown, message: string): Promise<Answers> {
+    const v = this.#holder(ticket);
+    const s = this.#state;
+    if (s.phase !== 'ASSIGN') throw new FloorError('already-asked');
+    this.#to('REPLY');
+    try {
+      await this.#assign();
+      const [champion, challenger] = await Promise.all([this.#office.reply(s.champion.sprite, message), this.#office.reply(s.challenger!.sprite, message)]);
+      v.left = randomInt(2) === 0 ? 'champion' : 'challenger';
+      v.expiresAt = this.#now() + this.#config.ticketMs;
+      this.#to('CHOOSE');
+      return v.left === 'champion' ? { left: champion, right: challenger } : { left: challenger, right: champion };
+    } catch {
+      // Nobody was dropped, so it costs the visitor nothing: same ticket, try again.
+      v.expiresAt = this.#now() + this.#config.ticketMs;
+      this.#to('ASSIGN');
+      void this.#checkBoth();
+      throw new FloorError('reply-failed', 502);
+    }
+  }
+
+  drop(ticket: unknown, lane: Lane, reason: Reason): { id: number } {
+    const v = this.#holder(ticket);
+    const s = this.#state;
+    if (s.phase !== 'CHOOSE' || !v.left || !s.challenger) throw new FloorError('nothing-to-drop');
+    const dropped: Who = (lane === 'L') === (v.left === 'champion') ? 'champion' : 'challenger';
+    const own = { sprite: s.challenger.sprite, persona: v.persona, depth: s.challenger.depth };
+    const loser = dropped === 'champion' ? s.champion : own;
+    const survivor = dropped === 'champion' ? { ...own, survived: 1 } : { ...s.champion, survived: s.champion.survived + 1 };
+    const now = this.#now();
+    const id = this.#db.atomically(() => {
+      const n = this.#db.addDrop({
+        at: now, judge: v.judge, droppedOwn: dropped === 'challenger',
+        drop: { name: internName(loser.persona), char: loser.persona.char, reason, sprite: loser.sprite, survivor: internName(survivor.persona), survivorWasChampion: dropped === 'challenger', mode: this.#office.mode },
+      });
+      if (!v.judge) this.#db.countVisit(dayOf(now), v.person, 'drops');
+      s.champion = survivor; s.challenger = null; s.visit = null;
+      s.job = { drop: n, loser: { sprite: loser.sprite, persona: loser.persona }, reason, startedAt: now, destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: survivor.depth >= LAST_COPY_DEPTH };
+      s.phase = 'DROP';
+      this.#save();
+      return n;
+    });
+    this.#work();
+    return { id };
+  }
+
+  progress(id: number): DropProgress {
+    const row = this.#db.drop(id);
+    if (!row) throw new FloorError('no-such-drop', 404);
+    const s = this.#state;
+    return { id, phase: s.job?.drop === id ? s.phase : 'READY', gone: row.drop.goneStatus === 404, droppedOwn: row.droppedOwn, drop: row.drop };
+  }
+
+  seats(): { champion: string; challenger: string | null } { return { champion: this.#state.champion.sprite, challenger: this.#state.challenger?.sprite ?? this.#state.job?.fresh ?? null }; }
+
+  /** The champion's morning job. Holds the trapdoor shut while it works. */
+  async withChampion<T>(f: (sprite: string, name: string) => Promise<T>, waitMs = 180_000): Promise<T> {
+    const until = this.#now() + waitMs;
+    for (;;) {
+      this.#expire();
+      if (this.#state.phase === 'READY' && !this.#state.visit && !this.#deskBusy) break;
+      if (this.#now() > until) throw new FloorError('busy');
+      await this.#sleep(500);
+    }
+    this.#deskBusy = true;
+    try {
+      void this.#office.stayAwake(waitMs).catch(() => {});
+      return await f(this.#state.champion.sprite, internName(this.#state.champion.persona));
+    } finally { this.#deskBusy = false; void this.#office.maySleep().catch(() => {}); }
+  }
+
+  // ---- state
+
+  #save(): void { this.#db.set('floor', this.#state); }
+  #to(phase: Phase): void { this.#state.phase = phase; this.#save(); }
+  #expire(): void {
+    const s = this.#state;
+    if (s.visit && (s.phase === 'ASSIGN' || s.phase === 'CHOOSE') && s.visit.expiresAt <= this.#now()) { s.visit = null; this.#to('READY'); }
+  }
+
+  // ---- the drop itself
+
+  #work(): void {
+    this.#working ??= this.#run().finally(() => { this.#working = null; if (this.#state.job && !this.#stopped) this.#work(); });
+  }
+
+  async #run(): Promise<void> {
+    let tries = 0;
+    let step: Phase | null = null;
+    while (this.#state.job && !this.#stopped) {
+      const s = this.#state;
+      if (step !== s.phase) { tries = 0; step = s.phase; }
+      try {
+        // Awake for the length of a normal drop. If something is badly wrong, boss may sleep and go on later.
+        if (this.#now() - s.job!.startedAt < 600_000) void this.#office.stayAwake(120_000).catch(() => {});
+        await this.#step(s, s.job!);
+      } catch (e) {
+        if (this.#stopped) return;
+        const known = e instanceof OfficeError ? e : null;
+        tries++;
+        this.#log(`${s.phase} failed (${known?.code ?? 'error'} ${known?.status ?? ''}), try ${tries}`);
+        await this.#sleep(Math.max(known?.afterMs ?? 0, Math.min(500 * 2 ** tries, 30_000)));
+      }
+    }
+  }
+
+  async #step(s: State, job: Job): Promise<void> {
+    switch (s.phase) {
+      case 'DROP': return this.#to('LAST_WORDS');
+
+      case 'LAST_WORDS': {
+        const { loser, reason, drop } = job;
+        if (loser && reason && drop !== null) {
+          const text = await this.#office.lastWords(loser.sprite, reason).catch(() => cannedLastWords(loser.persona, reason));
+          this.#db.patchDrop(drop, { lastWords: text });
+        }
+        return this.#to('DESTROY');
+      }
+
+      case 'DESTROY': {
+        if (job.loser) {
+          job.destroyFrom ??= this.#now(); this.#save();
+          try {
+            const { status } = await this.#office.destroy(job.loser.sprite);
+            if (job.drop !== null) this.#db.patchDrop(job.drop, { destroyStatus: status });
+          } catch (e) {
+            // After a restart it may already be gone. That is what we wanted, but we do not invent a status for it.
+            if (!(e instanceof OfficeError && e.status === 404)) throw e;
+          }
+          const gone = await this.#untilGone(job.loser.sprite);
+          if (job.drop !== null) this.#db.patchDrop(job.drop, { goneStatus: gone, destroyMs: this.#now() - job.destroyFrom });
+        }
+        return this.#to('CHECKPOINT');
+      }
+
+      case 'CHECKPOINT': {
+        if (job.drop !== null && job.loser && job.reason) await this.#office.survived(s.champion.sprite, job.drop, job.loser.persona, job.reason).catch(() => {});
+        if (!job.clean) {
+          job.checkpoint ??= `lis-${randomBytes(5).toString('hex')}`; this.#save();
+          try { await this.#office.checkpoint(s.champion.sprite, job.checkpoint); }
+          catch (e) { if (!(e instanceof OfficeError && e.code === 'checkpoint_already_exists')) throw e; }
+        }
+        job.fresh = `intern-${randomBytes(4).toString('hex')}`;
+        return this.#to('FORK');
+      }
+
+      case 'FORK': {
+        const fresh = job.fresh!;
+        job.forkFrom ??= this.#now(); this.#save();
+        let depth = job.clean ? 0 : s.champion.depth + 1;
+        try {
+          if (job.clean) await this.#office.hireClean(s.champion.sprite, fresh);
+          else depth = (await this.#office.fork(s.champion.sprite, job.checkpoint!, fresh)).depth ?? depth;
+        } catch (e) {
+          const code = e instanceof OfficeError ? e.code : '';
+          if (code === 'checkpoint_not_found') { job.checkpoint = null; this.#to('CHECKPOINT'); throw e; }
+          if (/depth/.test(code)) { job.clean = true; this.#save(); throw e; }
+          if (code !== 'already_exists') throw e;   // our own name: the call before the restart did work
+        }
+        s.challenger = { sprite: fresh, depth };
+        return this.#to('HEALTH');
+      }
+
+      case 'HEALTH': {
+        const fresh = s.challenger!.sprite;
+        for (let i = 0; i < 12; i++) {
+          if (await this.#office.health(fresh).catch(() => false)) {
+            if (job.drop !== null && job.forkFrom !== null) this.#db.patchDrop(job.drop, { forkMs: this.#now() - job.forkFrom });
+            const dropped = job.drop !== null;
+            s.job = null;
+            if (dropped) s.restUntil = this.#now() + this.#config.cooldownMs;
+            this.#to('READY');
+            void this.#office.maySleep().catch(() => {});
+            return;
+          }
+          await this.#sleep(1000);
+        }
+        // A copy that never wakes up is replaced by another one.
+        this.#log(`${fresh} never became healthy`);
+        await this.#office.destroy(fresh).catch(() => {});
+        await this.#untilGone(fresh);
+        s.challenger = null; job.checkpoint = null; job.fresh = null; job.forkFrom = null;
+        return this.#to('CHECKPOINT');
+      }
+      default: throw new Error(`no step for ${s.phase}`);
+    }
+  }
+
+  async #untilGone(sprite: string): Promise<404> {
+    for (let i = 0; i < 300; i++) {
+      const g = await this.#office.gone(sprite);
+      if (g === 404) return g;
+      await this.#sleep(200);
+    }
+    throw new OfficeError('still-there', 0, true);
+  }
+
+  // ---- keeping two interns on the floor
+
+  #replace(loser: { sprite: string; persona: Persona } | null): void {
+    const s = this.#state;
+    s.challenger = null; s.visit = null;
+    s.job = { drop: null, loser, reason: null, startedAt: this.#now(), destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: s.champion.depth >= LAST_COPY_DEPTH };
+    this.#to('DESTROY');
+    this.#work();
+  }
+
+  async #rollCall(): Promise<void> {
+    const s = this.#state;
+    let there: Set<string>;
+    try { there = new Set((await this.#office.list()).filter((x) => x.status !== 'deleting').map((x) => x.name)); } catch { return; }
+    const champion = there.has(s.champion.sprite); const challenger = s.challenger !== null && there.has(s.challenger.sprite);
+    if (champion && challenger) return;
+    if (!champion && !challenger) { this.#log('no interns left: run ops/up'); return; }
+    if (!champion) await this.#promote();
+    this.#log('one intern is missing, making another');
+    this.#replace(null);
+  }
+  /** The challenger is a copy of the champion's computer, so the champion can move into it. */
+  async #promote(): Promise<void> {
+    const s = this.#state;
+    await this.#office.assign(s.challenger!.sprite, s.champion.persona).catch(() => {});
+    s.champion = { ...s.champion, ...s.challenger! };
+    s.challenger = null;
+  }
+  async #checkBoth(): Promise<void> {
+    const s = this.#state;
+    const alive = async (n: string) => { for (let i = 0; i < 3; i++) { if (await this.#office.health(n).catch(() => false)) return true; await this.#sleep(1500); } return false; };
+    const { champion, challenger, visit } = s;
+    if (!challenger) return;
+    const [a, b] = await Promise.all([alive(champion.sprite), alive(challenger.sprite)]);
+    // Only act if nothing else has started meanwhile, and never when both look dead: that is a network problem.
+    if (s.job || s.phase !== 'ASSIGN' || s.visit !== visit || a === b) return;
+    this.#log(`${a ? challenger.sprite : champion.sprite} is not answering, replacing it`);
+    if (a) return this.#replace({ sprite: challenger.sprite, persona: champion.persona });
+    const dead = { sprite: champion.sprite, persona: champion.persona };
+    await this.#promote();
+    this.#replace(dead);
+  }
+}
+
+function untilTomorrow(now: number): number {
+  const today = dayOf(now);
+  let lo = now; let hi = now + 26 * 3_600_000;
+  while (hi - lo > 1000) { const mid = (lo + hi) / 2; if (dayOf(mid) === today) lo = mid; else hi = mid; }
+  return Math.ceil(hi - now);
+}

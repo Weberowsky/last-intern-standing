@@ -1,0 +1,114 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import emails from '../../content/data/emails.json' with { type: 'json' };
+import type { Building } from '../../core/src/index.ts';
+import { cleanPersona, isPersona, isReason } from '../../intern/src/persona.ts';
+import type { Config } from './config.ts';
+import type { Db } from './db.ts';
+import { dayOf } from './db.ts';
+import { deskPage } from './desk-page.ts';
+import { isMark } from './desk.ts';
+import type { Desk } from './desk.ts';
+import { FloorError } from './floor.ts';
+import type { Floor } from './floor.ts';
+import type { Office } from './office.ts';
+
+export const MAX_PLAYER_MESSAGE = 300;
+const PRESETS = new Map(emails.filter((e) => e.when === 'real').map((e) => [e.id, e.text]));
+
+interface Deps { db: Db; floor: Floor; desk: Desk; office: Office; config: Config; address: (c: Context) => string; now?: () => number }
+type Body = Record<string, unknown>;
+
+export function bossApp({ db, floor, desk, office, config, address, now = Date.now }: Deps): Hono {
+  const app = new Hono();
+  app.onError((e, c) => {
+    if (e instanceof FloorError) return c.json({ error: e.message }, e.status);
+    console.error(`500 ${c.req.method} ${e.name}`);   // never the message: it could quote the visitor
+    return c.json({ error: 'internal' }, 500);
+  });
+  app.use('/api/*', bodyLimit({ maxSize: 8 * 1024, onError: (c) => c.json({ error: 'too-big' }, 413) }));
+  app.use('/desk/*', bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'too-big' }, 413) }));
+
+  // Addresses are not kept: only a hash with a salt that changes every day.
+  const person = (c: Context) => {
+    const day = dayOf(now());
+    let salt = db.get<{ day: string; salt: string }>('salt');
+    if (salt?.day !== day) db.set('salt', salt = { day, salt: randomBytes(16).toString('hex') });
+    return createHash('sha256').update(salt.salt + address(c)).digest('hex').slice(0, 24);
+  };
+  const body = async (c: Context): Promise<Body> => {
+    const b: unknown = await c.req.json().catch(() => null);
+    if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new FloorError('bad-request', 400);
+    return b as Body;
+  };
+
+  app.get('/api/health', (c) => c.json({ ok: true, mode: config.mode }));
+  app.get('/api/floor', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.view(person(c), c.req.query('code'))); });
+
+  app.post('/api/floor/enter', async (c) => {
+    const b = await body(c);
+    if (!isPersona(b.persona)) throw new FloorError('bad-persona', 400);
+    return c.json(floor.enter(cleanPersona(b.persona), person(c), b.code));
+  });
+
+  app.post('/api/floor/ask', async (c) => {
+    const b = await body(c);
+    const text = b.preset !== undefined ? PRESETS.get(String(b.preset)) : b.message;
+    if (typeof text !== 'string' || !text.trim() || text.length > MAX_PLAYER_MESSAGE) throw new FloorError('bad-message', 400);
+    return c.json(await floor.ask(b.ticket, text.trim()));
+  });
+
+  app.post('/api/floor/drop', async (c) => {
+    const b = await body(c);
+    if (b.lane !== 'L' && b.lane !== 'R') throw new FloorError('bad-lane', 400);
+    if (!isReason(b.reason)) throw new FloorError('bad-reason', 400);
+    return c.json(floor.drop(b.ticket, b.lane, b.reason));
+  });
+  app.get('/api/floor/drops/:id', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.progress(Number(c.req.param('id')) || 0)); });
+
+  let servers: { at: number; list: { name: string; status: string }[] } = { at: 0, list: [] };
+  app.get('/api/building', async (c) => {
+    if (now() - servers.at > 3000) servers = { at: now(), list: await office.list().catch(() => servers.list) };
+    const seats = floor.seats();
+    const status = (n: string) => servers.list.find((s) => s.name === n)?.status ?? 'being copied';
+    const out: Building = {
+      accounting: db.accounting(),
+      servers: [
+        { name: 'boss', role: 'boss', status: 'running' },
+        { name: seats.champion, role: 'champion', status: status(seats.champion) },
+        ...(seats.challenger ? [{ name: seats.challenger, role: 'challenger' as const, status: status(seats.challenger) }] : []),
+      ],
+      basement: db.basement(24),
+      shift: desk.shift(),
+    };
+    return c.json(out);
+  });
+  app.all('/api/*', (c) => c.json({ error: 'not-found' }, 404));
+
+  // The owner's page. A wrong key looks exactly like a page that does not exist.
+  const digest = (s: string) => createHash('sha256').update(s).digest();
+  const opens = (key: string) => config.deskKey !== null && timingSafeEqual(digest(key), digest(config.deskKey));
+  app.use('/desk/:key/*', async (c, next) => {
+    if (!opens(c.req.param('key') ?? '')) return c.json({ error: 'not-found' }, 404);
+    c.header('cache-control', 'no-store'); c.header('referrer-policy', 'no-referrer'); c.header('x-robots-tag', 'noindex');
+    await next();
+  });
+  app.get('/desk/:key', (c) => (opens(c.req.param('key')) ? c.html(deskPage) : c.json({ error: 'not-found' }, 404)));
+  app.get('/desk/:key/api/state', (c) => c.json({ mail: desk.today(), line: desk.shift()?.line ?? null, champion: floor.view('desk').champion.name }));
+  app.post('/desk/:key/api/messages', async (c) => {
+    const b = await body(c);
+    if (typeof b.text !== 'string' || !b.text.trim() || b.text.length > 2000) throw new FloorError('bad-message', 400);
+    desk.add(typeof b.sender === 'string' ? b.sender : '', b.text.trim());
+    return c.json({ ok: true });
+  });
+  app.post('/desk/:key/api/work', async (c) => c.json({ drafted: await desk.work() }));
+  app.post('/desk/:key/api/mark', async (c) => {
+    const b = await body(c);
+    if (!Number.isInteger(b.id) || !isMark(b.mark)) throw new FloorError('bad-request', 400);
+    return c.json({ ok: desk.mark(b.id as number, b.mark) });
+  });
+  app.all('/desk/*', (c) => c.json({ error: 'not-found' }, 404));
+  return app;
+}
