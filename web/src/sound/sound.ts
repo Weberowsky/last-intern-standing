@@ -1,4 +1,5 @@
 import type { Char, NarratorLine } from '@lis/core';
+import { voiceFile } from '../../../content/src/voice-files.ts';
 
 // Effects are synthesised, so there is nothing to download. Spoken lines are files when they exist
 // (audio/narrator/*.mp3); until then the browser's own voice reads the captions.
@@ -87,7 +88,5 @@ export const sound = {
     return estimate(text);
   },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
-  voice(c: Char, text: string) { return this.play(`voices/${c}-${slug(text)}.mp3`, text, c === 'kip' ? 1.12 : 0.86, c === 'kip' ? 1.45 : 1.0); },
+  voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, c === 'kip' ? 1.12 : 0.86, c === 'kip' ? 1.45 : 1.0); },
 };
-
-export const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
