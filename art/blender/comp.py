@@ -26,7 +26,7 @@ for n in ('f4','f3','f2','f1','fB'):
         full,_=ink('fBs')
         put(c,'web',-1.93+.13,.02,-11.9,C[n]); put(c,'web',1.8,.02,-11.9,C[n],flip=-1)
         for s in fl_parts: 
-            m=rd('fB_'+s,'mask')[...,1]; m=cv2.dilate((m>.5).astype(np.uint8)*255,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))); save('sp_'+s,np.dstack([full,cv2.GaussianBlur(m,(3,3),0)]))
+            m=rd('fB_'+s,'mask')[...,1]; _,lb,st,_=cv2.connectedComponentsWithStats((m>.5).astype(np.uint8)); m=cv2.dilate((lb==1+st[1:,4].argmax()).astype(np.uint8)*255,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))); save('sp_'+s,np.dstack([full,cv2.GaussianBlur(m,(3,3),0)]))
     seam(c,True,n!='fB'); save(n+'_empty',c)
     if n=='fB':
         for s in fl_parts: q=cv2.imread(OUTD+'sp_'+s+'.png',-1).astype(np.float32); a=q[...,3:]/255; c=c*(1-a)+q[...,:3]*a
