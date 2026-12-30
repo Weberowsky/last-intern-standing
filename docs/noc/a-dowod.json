@@ -1,0 +1,154 @@
+{
+ "date": "2026-12-31",
+ "note": "Real Sprites, no AI, no site. Every call except the outside check was made from inside the Sprite `boss`, using service grants and no token.",
+ "runs": [
+  {
+   "loser": "intern-proof-a",
+   "survivor": "intern-proof-c",
+   "fresh": "-",
+   "totalMs": 2794,
+   "steps": [
+    {
+     "step": "health loser",
+     "status": 200,
+     "ms": 87,
+     "at": 87,
+     "body": "{\"ok\":true,\"host\":\"intern-proof-a\",\"persona\":null,\"uptime\":34.714572335}"
+    },
+    {
+     "step": "health survivor",
+     "status": 200,
+     "ms": 1270,
+     "at": 1357,
+     "body": "{\"ok\":true,\"host\":\"intern-proof-c\",\"persona\":null,\"uptime\":0.188062249}"
+    },
+    {
+     "step": "destroy",
+     "status": 200,
+     "ms": 337,
+     "at": 1694,
+     "body": "{\"name\":\"intern-proof-a\",\"status\":\"deleting\",\"type\":\"sprite_deleted\"}"
+    },
+    {
+     "step": "gone from discovery",
+     "ms": 1073,
+     "seen": [
+      {
+       "s": "deleting",
+       "ms": 32
+      }
+     ],
+     "at": 2768
+    },
+    {
+     "step": "service of destroyed",
+     "status": 0,
+     "ms": 7,
+     "at": 2774,
+     "body": "ECONNRESET"
+    },
+    {
+     "step": "start destroyed",
+     "status": 404,
+     "ms": 19,
+     "at": 2794,
+     "body": "{\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}"
+    }
+   ],
+   "what": "Destroy the original while its fork is alive: the fork keeps working",
+   "outside_check": {
+    "url": "GET /v1/sprites/intern-proof-a",
+    "status": 404,
+    "body": "{\"error\":\"sprite not found\",\"code\":\"not_found\"}"
+   }
+  },
+  {
+   "loser": "intern-proof-c",
+   "survivor": "g0xucxcf7",
+   "fresh": "intern-proof-d",
+   "totalMs": 5013,
+   "steps": [
+    {
+     "step": "health loser",
+     "status": 200,
+     "ms": 67,
+     "at": 68,
+     "body": "{\"ok\":true,\"host\":\"intern-proof-c\",\"persona\":null,\"uptime\":4.717251191}"
+    },
+    {
+     "step": "health survivor",
+     "status": 200,
+     "ms": 859,
+     "at": 926,
+     "body": "{\"ok\":true,\"host\":\"g0xucxcf7\",\"persona\":null,\"uptime\":34.069266687}"
+    },
+    {
+     "step": "destroy",
+     "status": 200,
+     "ms": 149,
+     "at": 1075,
+     "body": "{\"name\":\"intern-proof-c\",\"status\":\"deleting\",\"type\":\"sprite_deleted\"}"
+    },
+    {
+     "step": "gone from discovery",
+     "ms": 1026,
+     "seen": [
+      {
+       "s": "deleting",
+       "ms": 31
+      }
+     ],
+     "at": 2101
+    },
+    {
+     "step": "service of destroyed",
+     "status": 0,
+     "ms": 6,
+     "at": 2107,
+     "body": "ECONNRESET"
+    },
+    {
+     "step": "start destroyed",
+     "status": 404,
+     "ms": 27,
+     "at": 2134,
+     "body": "{\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}"
+    },
+    {
+     "step": "checkpoint survivor",
+     "status": 200,
+     "ms": 303,
+     "at": 2437,
+     "body": "{\"checkpoint_id\":\"cp:czItSFp1S0ZDM3ZaQl95aHlqd3FQVVdQQi1yb290ZnMtbHpyNW85ZWRi:c1798673010030\",\"drives\":[{\"checkpoint_id\":null,\"created_at\":null,\"drive_id\":null,"
+    },
+    {
+     "step": "fork",
+     "status": 200,
+     "ms": 1186,
+     "at": 3623,
+     "body": "{\"forks\":{\"forks\":[{\"checkpoint_id\":\"cp:czItSFp1S0ZDM3ZaQl95aHlqd3FQVVdQQi1yb290ZnMtbHpyNW85ZWRi:c1798673010030\",\"drive_id\":\"rootfs\",\"new_volume_id\":\"s2-fdfQSJs"
+    },
+    {
+     "step": "health fork",
+     "status": 200,
+     "ms": 1360,
+     "at": 4983,
+     "body": "{\"ok\":true,\"host\":\"intern-proof-d\",\"persona\":null,\"uptime\":0.195284144}"
+    },
+    {
+     "step": "health survivor after",
+     "status": 200,
+     "ms": 30,
+     "at": 5013,
+     "body": "{\"ok\":true,\"host\":\"g0xucxcf7\",\"persona\":null,\"uptime\":38.155975182}"
+    }
+   ],
+   "what": "Full drop: destroy, 404, checkpoint, fork, talk to the fork",
+   "outside_check": {
+    "url": "GET /v1/sprites/intern-proof-c",
+    "status": 404,
+    "body": "{\"error\":\"sprite not found\",\"code\":\"not_found\"}"
+   }
+  }
+ ]
+}
