@@ -31,6 +31,23 @@ export function App() {
   }, [moving, st.step === 'badge']);
   useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, drawBadge, get state() { return d.getState(); } }; }, []);
 
+  // Keyboard: arrows pull the levers, digits give the reason, and focus follows the panel instead of getting lost.
+  const keyed = useRef(false);
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      keyed.current = true;
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      const lanes = panel.current?.querySelectorAll<HTMLButtonElement>('.two button'), list = panel.current?.querySelectorAll<HTMLButtonElement>('.list button');
+      if (e.key === 'ArrowLeft') lanes?.[0]?.click(); else if (e.key === 'ArrowRight') lanes?.[1]?.click();
+      else if (/^[1-6]$/.test(e.key)) list?.[Number(e.key) - 1]?.click();
+      else if (e.key === 'Escape') (panel.current?.querySelector('.list ~ .link') as HTMLButtonElement | null)?.click();
+    };
+    const point = () => { keyed.current = false; };
+    addEventListener('keydown', down); addEventListener('pointerdown', point);
+    return () => { removeEventListener('keydown', down); removeEventListener('pointerdown', point); };
+  }, []);
+  useEffect(() => { if (keyed.current && !moving && document.activeElement === document.body) panel.current?.querySelector<HTMLElement>('button:not(:disabled), textarea')?.focus({ preventScroll: true }); }, [st.step, moving]);
+
   const L = useMemo(() => layout({ ...size, panel: Math.min(ph, size.h * 0.5) }), [size, ph]);
   const s = st.step, mail = mailOf(st), start = s === 'test', dark = REAL.includes(s) || s === 'badge' || !['pick', 'wide', 'testfall', 'fall'].includes(s);
   const deep = ['testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal'].includes(s);
