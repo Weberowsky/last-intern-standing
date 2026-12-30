@@ -9,6 +9,7 @@ const Big = ({ onClick, children, icon, disabled }: { onClick: () => void; child
   <button className="big" onClick={onClick} disabled={disabled}>{icon && <Lever />}{children}</button>;
 
 const presets = emails.filter((e) => e.when === 'real');
+const SHORT: Record<string, string> = { real1: 'hey', real2: 'We can hear your socks', real3: 'It’s about your vacation', real4: 'It reminds you to blink', real5: 'It’s mostly the piano' };
 
 function Head({ title, say, children }: { title: string; say?: string; children?: ReactNode }) {
   return <><h2>{title}</h2><p className="say" aria-live="polite">{say || '\u00a0'}</p>{children}</>;
@@ -54,15 +55,15 @@ export function Panel({ st }: { st: d.State }) {
     <Head title="Those were practice interns. These two run on real computers." say={st.say}>
       {st.mine && <p className="note">One is the reigning champion. The other is <b>{internName(st.mine)}</b>, yours. Drop one, and its computer is deleted for good.</p>}
       <Big onClick={d.enterFloor}>Enter the real floor</Big>
-      <button className="link" onClick={d.toBadge}>Skip to my badge</button>
+      <Leave />
     </Head>
   );
   if (s === 'wait') return (
     <Head title={waitTitle(st)} say={st.say}>
       {f?.opensInMs ? <p className="note">The floor opens in <Clock key={f.phase + f.opensInMs} ms={f.opensInMs} /></p> : null}
       {f?.open ? <Big onClick={d.enterFloor}>The floor is ready. Go in</Big>
-        : st.replay ? <Big onClick={d.watchReplay}>Watch the last real drop</Big> : <Big onClick={d.toBadge}>What kind of boss am I?</Big>}
-      {(f?.open || st.replay) && <button className="link" onClick={d.toBadge}>Skip to my badge</button>}
+        : st.replay ? <Big onClick={d.watchReplay}>Watch the last real drop</Big> : null}
+      <Leave big={!f?.open && !st.replay} />
     </Head>
   );
   if (s === 'replay') return <Head title={st.replay!.kind} say={`${st.replay!.drop.name} was dropped here for real. Reason: ${REASON[st.replay!.drop.reason].label.toLowerCase()}.`} />;
@@ -84,6 +85,13 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'reveal') return <Head title={st.real.progress?.droppedOwn ? 'You just dropped your own intern.' : 'Your intern is the new champion.'} say={st.say} />;
   if (s === 'proof') return <Proof st={st} />;
   return null;
+}
+
+/** The badge needs a week of decisions, or at least one. Without any, there is still an intern to raise. */
+function Leave({ big }: { big?: boolean }) {
+  const ready = d.canBadge(), go = ready ? d.toBadge : d.again;
+  const text = ready ? (big ? 'What kind of boss are you?' : 'Skip to my badge') : 'Raise my own intern';
+  return big ? <Big onClick={go}>{text}</Big> : <button className="link" onClick={go}>{text}</button>;
 }
 
 function waitTitle(st: d.State): string {
@@ -110,7 +118,7 @@ function Ask({ st }: { st: d.State }) {
         <textarea ref={box} value={text} maxLength={300} rows={2} aria-label="The message you do not want to answer" placeholder="Paste it here. Both interns will answer it, and you can keep the better reply."
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
         {text.trim() ? <Big onClick={send}>Make them answer</Big> : (
-          <div className="presets"><span>Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{p.text.length > 44 ? p.text.slice(0, 42).trimEnd() + '…' : p.text}</button>)}</div>
+          <div className="presets"><span>Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{SHORT[p.id] ?? p.text}</button>)}</div>
         )}
       </form>
     </Head>
@@ -129,7 +137,7 @@ function Proof({ st }: { st: d.State }) {
         <dt>Is it still there?</dt><dd data-gone={gone}>{gone ? `404, gone${drop.destroyMs ? ` in ${(drop.destroyMs / 1000).toFixed(1)} s` : ''}` : 'checking…'}</dd>
       </dl>
       {drop.mode === 'fake' && <p className="note"><b>Demo mode:</b> no real computer was deleted.</p>}
-      <Big onClick={d.toBadge}>What kind of boss are you?</Big>
+      <Leave big />
     </Head>
   );
 }

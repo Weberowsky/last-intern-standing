@@ -2,7 +2,7 @@ import { internName, REASON, type Lane } from '@lis/core';
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { calm, FALL, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
-import { artOf, Person, Svg } from './Figure.tsx';
+import { artOf, markOf, Person, Svg } from './Figure.tsx';
 
 const base = import.meta.env.BASE_URL;
 const is = (s: Step, ...a: Step[]) => a.includes(s);
@@ -25,11 +25,12 @@ function lightOf(st: State): 'all' | 'L' | 'R' | 'both' | 'none' | 'deepL' | 'de
   if (is(s, 'why', 'clone', 'rwhy', 'replay')) return who ?? 'L';
   if (is(s, 'land', 'rland', 'reveal')) return who === 'R' ? 'deepR' : 'deepL';
   if (is(s, 'rpick', 'think', 'ask')) return 'both';
+  if (s === 'proof' && st.real.progress) return who === 'L' ? 'R' : 'L';
   return 'none';
 }
 
 const cone = (x: number, top: number, bottom: number, a: number, b: number) => `M${x - a} ${top} L${x - b} ${bottom} Q${x} ${bottom + 16} ${x + b} ${bottom} L${x + a} ${top} Z`;
-const ROOM = `M0 176 H${B.w} V702 H0 Z`, DEEP = `M0 1500 H${B.w} V2406 H0 Z`;
+const ROOM = `M0 176 H${B.w} V1300 H0 Z`, DEEP = `M0 1500 H${B.w} V2406 H0 Z`;
 const top = 218, floor = G.feet + 6, mat = G.feet + G.fall + 8;
 const PLANES = {
   none: ROOM,
@@ -39,7 +40,7 @@ const PLANES = {
 };
 
 const Plane = memo(function Plane({ id, on }: { id: keyof typeof PLANES; on: boolean }) {
-  const deep = id.startsWith('deep'), y = deep ? 1500 : 176, h = deep ? 906 : 526;
+  const deep = id.startsWith('deep'), y = deep ? 1500 : 176, h = deep ? 906 : 1124;
   return (
     <svg className="plane" aria-hidden="true" viewBox={`0 ${y} ${B.w} ${h}`} style={{ top: y, height: h, opacity: on ? (deep ? 0.6 : 0.8) : 0 }}>
       <path d={PLANES[id]} fillRule="evenodd" fill="#14212e" />
@@ -130,7 +131,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
             const it = st.pair[l], arriving = after && who === l, dropped = down === l;
             const lit = light === 'all' || light === l || deepNow;
             if (arriving) return (
-              <div key="new" className="shaft"><div className="actor arrive" style={{ left: G.lane[l] - 12, top: G.feet - 216 }}><Person art={artOf(it.char)} gen={it.gen} /></div></div>
+              <div key="new" className="shaft"><div className="actor arrive" style={{ left: G.lane[l] - 12, top: G.feet - 216 }}><Person art={artOf(it.char)} gen={it.gen} mark={markOf(it)} /></div></div>
             );
             return (
               <div key={l + internName(it)} className="actor" style={{
@@ -138,24 +139,25 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
                 transform: `translate3d(${intro ? (l === 'L' ? -46 : 46) : 0}px, ${dropped ? G.fall : 0}px, 0)`,
                 transition: calm() ? 'none' : falling ? fallT(FALL.intern) : 'transform .6s cubic-bezier(.2,.8,.3,1) .6s, opacity .4s .6s',
               }}>
-                <div className={dropped && s === 'land' ? 'bounce' : ''}><Person art={artOf(it.char, dropped)} gen={it.gen} lit={lit} /></div>
+                <div className={dropped && s === 'land' ? 'bounce' : ''}><Person art={artOf(it.char, dropped)} gen={it.gen} mark={markOf(it)} lit={lit} /></div>
               </div>
             );
           })}
-          {after && lastDrop && who && <div className="actor" style={at(who, G.fall)}><Person art={artOf(lastDrop.dropped.char)} gen={lastDrop.dropped.gen} /></div>}
+          {after && lastDrop && who && <div className="actor" style={at(who, G.fall)}><Person art={artOf(lastDrop.dropped.char)} gen={lastDrop.dropped.gen} mark={markOf(lastDrop.dropped)} /></div>}
           {falling && !real && who && st.pair[who].char === 'kip' && <Papers lane={who} />}
 
           {/* the real floor: two boxes with legs */}
           {real && s !== 'badge' && LANES.filter((l) => s !== 'replay' || l === 'L').map((l) => {
             const dropped = down === l || (s === 'proof' && who === l);
-            const bare = revealed && drop;
+            const survivor = s === 'proof' && l !== who && drop ? drop.survivor : null;
+            const bare = revealed && drop && (l === who || !!survivor), char = survivor ? (survivor.startsWith('Kip') ? 'kip' : 'morrow') : drop?.char ?? 'kip';
             return (
               <div key={'real' + l} className="actor" style={{
                 ...at(l), transform: `translate3d(0, ${dropped ? G.fall : 0}px, 0)`, transition: falling ? fallT(FALL.intern) : 'none',
               }}>
                 <div className={dropped && s === 'rland' ? 'bounce' : ''}>
-                  {bare && l === who ? <Person art={artOf(drop.char)} /> : <Person art="boxed" lit={light !== 'none'} />}
-                  <div className={`carton-head ${bare && l === who ? 'off' : ''}`}><Person art="box" letter={l === 'L' ? 'A' : 'B'} /></div>
+                  {bare ? <Person art={artOf(char)} /> : <Person art="boxed" lit={light !== 'none'} />}
+                  <div className={`carton-head ${bare ? 'off' : ''}`}><Person art="box" letter={l === 'L' ? 'A' : 'B'} /></div>
                 </div>
               </div>
             );

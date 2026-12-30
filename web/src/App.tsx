@@ -23,7 +23,11 @@ export function App() {
   }, []);
   // The camera keeps the trapdoors just above the panel, however tall it is.
   const moving = MOVING.includes(st.step);
-  useLayoutEffect(() => { if (!moving && panel.current) setPh(panel.current.offsetHeight); }, [st.step, st.say, size, moving]);
+  useLayoutEffect(() => {
+    if (moving || !panel.current) return;
+    const el = panel.current, read = () => setPh(el.offsetHeight);
+    read(); const ro = new ResizeObserver(read); ro.observe(el); return () => ro.disconnect();
+  }, [moving, st.step === 'badge']);
   useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, get state() { return d.getState(); } }; }, []);
 
   const L = useMemo(() => layout({ ...size, panel: Math.min(ph, size.h * 0.5) }), [size, ph]);

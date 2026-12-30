@@ -7,7 +7,7 @@ p.setDefaultTimeout(8000); p.on('pageerror', (e) => console.log('ERROR', e.messa
 let i = 0; const shot = (name) => p.screenshot({ path: `${out}/r${n}-${String(i++).padStart(2, '0')}-${name}.png` });
 const step = (s, t = 12000) => p.waitForSelector(`[data-step=${s}]`, { timeout: t });
 try {
-  await p.goto(url); await p.getByText('eal floor', { exact: false }).first().click(); await step('night'); await p.waitForTimeout(1600); await shot('night');
+  await p.goto(url); await p.getByRole('button', { name: /real floor/i }).click(); await step('night'); await p.waitForTimeout(1600); await shot('night');
   for (let k = 0; k < 14; k++) { await p.locator('.panel .big').first().click(); await p.waitForTimeout(700); if (await p.locator('[data-step=ask]').count()) break; await shot('wait'); await p.waitForTimeout(3500); }
   await step('ask'); await p.waitForTimeout(500); await shot('ask');
   await p.locator('textarea').fill('Hi! Could you review my 90 page novel by tomorrow? It is about a lamp.'); await shot('typed');

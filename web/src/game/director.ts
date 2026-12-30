@@ -344,7 +344,16 @@ function landedReal() {
 }
 
 /* ---------- Friday ---------- */
-export function toBadge() { stop(); sound.hush(); setReal({ dropId: null }); set({ step: 'badge', day: 4 }); narrate('badge'); later(7000, () => narrate('end', 0, true)); }
+export const canBadge = () => state.drops.length === 3 || (state.real.progress !== null && state.reason !== null);
+export function toBadge() {
+  if (!canBadge() || !state.mine) return;
+  stop(); sound.hush(); setReal({ dropId: null });
+  if (state.drops.length < 3 && state.reason) {
+    // They skipped practice, so the one real reason decides.
+    const boss: BossType = ['sorry', 'yes'].includes(state.reason) ? 'bouncer' : ['long', 'emailspeak'].includes(state.reason) ? 'redpen' : 'therapist';
+    set({ boss, review: review(boss, state.mine.char) });
+  }
+  set({ step: 'badge', day: 4 }); narrate('badge'); later(7000, () => narrate('end', 0, true)); }
 export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
 
 export function again() {

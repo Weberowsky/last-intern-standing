@@ -1,5 +1,5 @@
 import { BOSS_NAME, internName, REASON, type BossType, type Intern } from '@lis/core';
-import { artOf, svgOf } from '../stage/Figure.tsx';
+import { artOf, drawingOf, markOf } from '../stage/Figure.tsx';
 
 export interface BadgeData { boss: BossType; intern: Intern; review: string }
 const INK = '#1b2a38', PAPER = '#eef3f2', ORANGE = '#ff5a1f', YELLOW = '#ffc930', MINT = '#bfe3d3', FONT = 'B612, Verdana, sans-serif';
@@ -38,7 +38,7 @@ export async function drawBadge(canvas: HTMLCanvasElement, b: BadgeData, shape: 
   const tall = shape === 'tall', W = tall ? 1080 : 1200, H = tall ? 1350 : 630;
   canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d')!; c.textBaseline = 'alphabetic';
-  const fig = await img(svgOf(artOf(b.intern.char)), 992, 1760);
+  const fig = await img(drawingOf(artOf(b.intern.char), markOf(b.intern)), 992, 1760);
   const name = internName(b.intern), rules = b.intern.settled.map((r) => REASON[r].settled);
   c.fillStyle = INK; c.fillRect(0, 0, W, H);
   // the lanyard slot and the card
