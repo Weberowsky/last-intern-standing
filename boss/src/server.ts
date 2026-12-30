@@ -46,8 +46,16 @@ const floor = new Floor({ db, office, config, log });
 await floor.start(seed);
 const desk = new Desk({ db, floor, office, owner: config.owner });
 
-// The platform's proxy sets the header. Without it (local work) the socket address is used.
-const app = bossApp({ db, floor, desk, office, config, address: (c) => (env.IP_HEADER && c.req.header(env.IP_HEADER)) || getConnInfo(c).remote.address || 'unknown' });
+// On a Sprite every socket belongs to the platform's proxy. IP_HEADER names the header it puts the visitor's address in.
+let headerNames: string[] = [];
+const app = bossApp({
+  db, floor, desk, office, config,
+  address: (c) => {
+    if (config.mode === 'fake') return getConnInfo(c).remote.address ?? null;
+    headerNames = [...c.req.raw.headers.keys()];
+    return (env.IP_HEADER && c.req.header(env.IP_HEADER)?.split(',')[0]?.trim()) || null;
+  },
+});
 app.get('*', site(env.WEB_DIST ?? path('../../web/dist')));
 
 const port = Number(env.PORT ?? 8797);
@@ -61,6 +69,7 @@ if (env.ALARM_PORT) {
       try { floor.refresh(); res.end('waiting for a clean Sprite\n'); } catch { res.writeHead(503).end('busy\n'); }
       return;
     }
+    if (req.method === 'GET' && req.url === '/headers') { res.end(JSON.stringify(headerNames)); return; }   // names only, to find IP_HEADER
     if (req.method === 'GET' && req.url === '/depth') { res.end(JSON.stringify({ depth: floor.depth(), ...floor.seats() })); return; }
     if (req.method !== 'POST' || req.url !== '/morning') { res.writeHead(404).end(); return; }
     desk.work().then((n) => { log(`morning: ${n} drafted`); res.end(`${n} drafted\n`); }, () => { res.writeHead(503).end('busy\n'); });

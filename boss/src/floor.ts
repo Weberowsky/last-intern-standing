@@ -77,7 +77,8 @@ export class Floor {
     if (s.visit) s.visit.assigned = false;
     this.#save();
     if (s.job) { this.#log(`resume ${s.phase}`); this.#work(); return; }
-    await this.#rollCall();
+    if (!saved) await this.#sitDown();
+    await this.#rollCall(seed);
   }
   /** Tests: pretend the process died. */
   kill(): void { this.#stopped = true; }
@@ -320,7 +321,9 @@ export class Floor {
           const code = e instanceof OfficeError ? e.code : '';
           if (code === 'checkpoint_not_found') { job.checkpoint = null; this.#to('CHECKPOINT'); throw e; }
           if (/depth/.test(code)) { job.clean = 'wait'; job.checkpoint = null; this.#to('CHECKPOINT'); throw e; }
-          if (code !== 'already_exists') throw e;   // our own name: the call before the restart did work
+          // Boss may have died after Fly made the copy. Then Fly says already_exists, or free_plan_limit when it
+          // counts Sprites before it looks at names. Our own name in the list settles it.
+          if (code !== 'already_exists' && !(await this.#office.list()).some((x) => x.name === fresh && x.status !== 'deleting')) throw e;
         }
         s.challenger = { sprite: fresh, depth };
         return this.#to('HEALTH');
@@ -379,13 +382,28 @@ export class Floor {
     this.#work();
   }
 
-  async #rollCall(): Promise<void> {
+  /** The champion's own Sprite has to know who it is. */
+  async #sitDown(): Promise<void> {
+    const { sprite, persona } = this.#state.champion;
+    for (let i = 0; i < 3; i++) { try { await this.#office.assign(sprite, persona); return; } catch { await this.#sleep(1000); } }
+    this.#log(`${sprite} did not take its persona`);
+  }
+  async #rollCall(seed: Seed): Promise<void> {
     const s = this.#state;
     let there: Set<string>;
     try { there = new Set((await this.#office.list()).filter((x) => x.status !== 'deleting').map((x) => x.name)); } catch { return; }
     const champion = there.has(s.champion.sprite); const challenger = s.challenger !== null && there.has(s.challenger.sprite);
     if (champion && challenger) return;
-    if (!champion && !challenger) { this.#log('no interns left: run ops/up'); return; }
+    if (!champion && !challenger) {
+      if (!there.has(seed.champion.sprite)) { this.#log('no interns left: run ops/up.mjs'); return; }
+      // The owner brought new Sprites. The champion sits down at the first one.
+      s.champion = { ...s.champion, sprite: seed.champion.sprite, depth: seed.champion.depth };
+      s.challenger = seed.challenger && there.has(seed.challenger.sprite) ? seed.challenger : null;
+      s.visit = null; this.#to('READY');
+      await this.#sitDown();
+      if (!s.challenger) this.#replace(null);
+      return;
+    }
     if (!champion) await this.#promote();
     this.#log('one intern is missing, making another');
     this.#replace(null);

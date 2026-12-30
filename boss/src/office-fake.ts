@@ -53,8 +53,9 @@ export class FakeOffice implements Office {
   async checkpoint(n: string, id: string) { await this.#step('checkpoint', n); this.#get(n); this.checkpoints.add(`${n}@${id}`); }
   #room(n: string): void {
     this.#sweep();
-    if (this.sprites.has(n)) throw new OfficeError('already_exists', 409, false);
+    // In this order, like the real one (seen on 31 December).
     if (this.sprites.size >= 2) throw new OfficeError('free_plan_limit', 402, true);
+    if (this.sprites.has(n)) throw new OfficeError('already_exists', 409, false);
   }
   async fork(source: string, cp: string, n: string) {
     assertIntern(n);

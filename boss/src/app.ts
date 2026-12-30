@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { getCookie, setCookie } from 'hono/cookie';
 import emails from '../../content/data/emails.json' with { type: 'json' };
 import type { Building } from '../../core/src/index.ts';
 import { cleanPersona, isPersona, isReason } from '../../intern/src/persona.ts';
@@ -18,7 +19,8 @@ import type { Office } from './office.ts';
 export const MAX_PLAYER_MESSAGE = 300;
 const PRESETS = new Map(emails.filter((e) => e.when === 'real').map((e) => [e.id, e.text]));
 
-interface Deps { db: Db; floor: Floor; desk: Desk; office: Office; config: Config; address: (c: Context) => string; now?: () => number }
+interface Deps { db: Db; floor: Floor; desk: Desk; office: Office; config: Config; /** null when the platform does not say who is calling. */
+  address: (c: Context) => string | null; now?: () => number }
 type Body = Record<string, unknown>;
 
 export function bossApp({ db, floor, desk, office, config, address, now = Date.now }: Deps): Hono {
@@ -31,12 +33,18 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
   app.use('/api/*', bodyLimit({ maxSize: 8 * 1024, onError: (c) => c.json({ error: 'too-big' }, 413) }));
   app.use('/desk/*', bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'too-big' }, 413) }));
 
-  // Addresses are not kept: only a hash with a salt that changes every day.
+  // Addresses are not kept: only a hash with a salt that changes every day. Without an address a cookie has to do;
+  // whoever clears it gets another go, and the daily limit still holds.
   const person = (c: Context) => {
+    let who = address(c);
+    if (who === null) {
+      who = getCookie(c, 'lis') ?? '';
+      if (!/^[0-9a-f]{32}$/.test(who)) setCookie(c, 'lis', who = randomBytes(16).toString('hex'), { httpOnly: true, sameSite: 'Lax', secure: true, path: '/api', maxAge: 86_400 });
+    }
     const day = dayOf(now());
     let salt = db.get<{ day: string; salt: string }>('salt');
     if (salt?.day !== day) db.set('salt', salt = { day, salt: randomBytes(16).toString('hex') });
-    return createHash('sha256').update(salt.salt + address(c)).digest('hex').slice(0, 24);
+    return createHash('sha256').update(salt.salt + who).digest('hex').slice(0, 24);
   };
   const body = async (c: Context): Promise<Body> => {
     const b: unknown = await c.req.json().catch(() => null);
