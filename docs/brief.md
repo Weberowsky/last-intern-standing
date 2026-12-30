@@ -68,9 +68,11 @@ Trzy rundy, razem około 50 sekund. Działa w całości w przeglądarce na przyg
 2. **Ciągniesz dźwignię** pod gorszym.
 3. **Podajesz powód.** Trzy do wyboru, najpierw te, które pasują do tej odpowiedzi.
 4. **Spada** przez 5 pięter, kamera leci za nim, w piwnicy mówi ostatnie słowa.
-5. **Wjeżdża następca:** kopia ocalałego z poprawką wziętą zbyt dosłownie. Przedstawia się jednym zdaniem.
+5. **Wjeżdża następca** (tylko po poniedziałku i wtorku): kopia ocalałego z poprawką wziętą zbyt dosłownie. Przedstawia się jednym zdaniem.
 
 W poniedziałek walczą Kip i Morrow. Od wtorku ocalały walczy z własną kopią. Poprawka jest przesadzona tylko w pierwszej rundzie kopii. Jeśli kopia przeżyje, poprawka się uspokaja i zostaje na stałe.
+
+**Po środowym zrzucie nikogo nie klonujemy** (decyzja z 31 grudnia). Winda od razu jedzie na prawdziwe piętro, a jedzie nią **ocalały ze środy**. Środowy powód dostaje jako spokojną, stałą zasadę, bez przesady. Jeśli ocalał ten nowszy, jego przesadzona poprawka też się uspokaja. Ten sam stażysta jest potem na plakietce i w przycisku Rehire.
 
 Od pierwszego ekranu widoczny jest przycisk `Skip to the real floor`.
 
@@ -142,7 +144,23 @@ Dzięki temu zapadnia ma stawkę: kasujesz kogoś, kto dla mnie pracuje.
 
 Odpowiedź zależy tylko od postaci, wiadomości i zestawu poprawek, więc da się przygotować wszystkie. Nie trzeba generować całych ścieżek.
 
-- 6 wiadomości, po 2 na każdy dzień próbny, i 5 gotowych na prawdziwe piętro. Ma je rozumieć każdy: praca w sobotę, ciocia pyta o ślub, „tylko logo po koleżeńsku”, podwyżka czynszu, trzecie baby shower w miesiącu.
+- 6 wiadomości, po 2 na każdy dzień próbny, i 5 gotowych na prawdziwe piętro. **Dokładnie te** (decyzja z 31 grudnia):
+
+| Kiedy | Od kogo | Treść |
+|---|---|---|
+| Pon 1 | szef | Can you work this Saturday? We're like a family here. |
+| Pon 2 | ciocia | So when is the wedding? I already bought the hat. |
+| Wt 1 | znajomy | Quick favor! Just a logo. And maybe the app. I'll pay you in coffee. |
+| Wt 2 | właściciel mieszkania | Rent goes up $300. In return, we painted the mailbox. |
+| Śr 1 | koleżanka z pracy | We're all chipping in $20 for Greg's dog. It's his half birthday. |
+| Śr 2 | kolega | Can you lend me $200? I'll pay you back right after the other $200. |
+| Piętro | była osoba, 2:14 w nocy | hey |
+| Piętro | sąsiad | Could you walk more quietly? We can hear your socks. |
+| Piętro | szef | I know you're on vacation, but got five minutes? It's about your vacation. |
+| Piętro | znajomy | Be honest, would you use my app? It reminds you to blink. |
+| Piętro | znajomy | Can you help me move on Sunday? It's mostly the piano. |
+
+- Odpowiedzi stażystów **łapią się szczegółu** (kapelusz, skrzynka, pies, skarpetki, pianino), a nie odpowiadają ogólnie. Odpowiedzi Kipa i Morrow na „Pon 1” zostają takie jak we wzorcu.
 - **204 odpowiedzi** (4 na poniedziałek, 28 na wtorek, 172 na środę).
 - Po 36 ostatnich słów i powitań następców (2 postacie × 6 powodów × 3 wersje) oraz 36 recenzji szefa (6 typów × 2 postacie × 3 wersje).
 
@@ -206,6 +224,25 @@ Głos samego budynku: taśma szkoleniowa, która wie za dużo. Suchy, uprzejmy, 
 **Wzorce:** `Lovely chair. Eleven years of service.` / `Take your time. They are only standing on a trapdoor.` / `Kip has started to sweat. Kip was always going to sweat.` / `She has not spilled a drop. Remarkable. Unemployed, but remarkable.` / `Your correction was applied. Enthusiastically.`
 
 Głos w plikach wzorcowych to zastępczy głos przeglądarki. Pokaż mi 4 głosy Deepgram czytające te same 5 kwestii, wybiorę jeden.
+
+**Narrator ma swój plan na tę historię** (decyzja z 31 grudnia). Zapowiada, co gracz zrobi, zanim to zrobi. Gdy gracz posłucha, jest zadowolony z siebie. Gdy nie, ma żal. Pamięta wcześniejsze wybory i do nich wraca.
+
+**Jak się zmienia:** pon pewny siebie, wt poirytowany, śr traci kontrolę, czw cichnie, bo to już prawdziwe komputery, pt wystawia graczowi opinię.
+
+| Moment | Wzorzec |
+|---|---|
+| przed wyborem | You will drop Kip. Everyone drops Kip. |
+| zrzucił Kipa | There. I had already filled in the form. |
+| zrzucił Morrow | Oh. That was not on the form. |
+| wtorek | This time, I won't guess. *(wybór)* I guessed. |
+| czeka 20 s | The lever works. We tested it with a chair. |
+| pominął intro | Eleven years to build this. Five seconds to skip it. |
+| trzy razy „Too long” | Too long, too long, too long. One of us is. |
+| wyciszył, tylko napis | The building continues, in writing. |
+| czwartek | I have no joke for this floor. These two are real. |
+| koniec | I was asked to review you fairly. I declined. |
+
+**Technicznie:** lista `{zdarzenie, warunek, tekst, plik audio, priorytet}`. Bez AI na żywo. Każda kwestia raz na grę, do 4 sekund. Akcja gracza od razu ją przerywa, z krótkim wyciszeniem. Nie nachodzi na głosy stażystów i milczy, gdy gracz czyta odpowiedzi. 60 własnych kwestii. Odrzucamy te, które tylko opisują, co widać na ekranie.
 
 ### Prowadzenie wzroku (najważniejsza zasada wizualna)
 
@@ -347,7 +384,7 @@ Do pracy bez kont służy `MODE=fake`. Na stronie konkursowej ma być wyłączon
 
 **Jeśli klonowanie nie działa w czwartek o 18:00:** wysyłamy z prawdziwym kasowaniem, a następca to czysty Sprite z przygotowanym charakterem. Usuń wtedy z opisów słowo „copied”.
 
-**Kolejność cięcia, gdy brakuje czasu:** konektor Gmaila (zostaje wklejanie), reakcje ludzi na piętrach, statystyki w Accounting, głosy stażystów. Nigdy nie tnij spadania, narratora, nadkorekty, prawdziwego kasowania, widoku na komputerze, plakietki i kopii zapasowej.
+**Kolejność cięcia, gdy brakuje czasu:** konektor Gmaila (zostaje wklejanie), reakcje ludzi na piętrach, statystyki w Accounting, głosy stażystów. Nigdy nie tnij porannej pracy mistrza dla właściciela (to ona robi z gry osobistego agenta), spadania, narratora, nadkorekty, prawdziwego kasowania, widoku na komputerze, plakietki i kopii zapasowej.
 
 **Dopiero gdy wszystko działa:** Pinecone jako pamięć piwnicy. Mistrz sprawdza, za co zrzucono poprzedników przy podobnej wiadomości, i mówi to na głos: `I checked the basement. Three people said yes to Saturday.`
 
