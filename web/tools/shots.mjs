@@ -4,7 +4,7 @@ const [out, which = 'all', url = 'http://localhost:5173/'] = process.argv.slice(
 const sizes = { phone: [390, 844], small: [375, 625], desk: [1280, 800], big: [1920, 960] };
 const b = await chromium.launch({ channel: 'chrome', headless: true });
 const run = async (n) => {
-  const [width, height] = sizes[n], ctx = await b.newContext({ viewport: { width, height } }), p = await ctx.newPage();
+  const [width, height] = sizes[n], ctx = await b.newContext({ viewport: { width, height } }), p = await ctx.newPage(); p.setDefaultTimeout(5000);
   p.on('console', (m) => m.type() === 'error' && console.log(n, 'console:', m.text())); p.on('pageerror', (e) => console.log(n, 'ERROR', e.message));
   let i = 0; const shot = async (name) => p.screenshot({ path: `${out}/${n}-${String(i++).padStart(2, '0')}-${name}.png` });
   const step = (s, t = 15000) => p.waitForSelector(`[data-step=${s}]`, { timeout: t });

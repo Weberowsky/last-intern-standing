@@ -33,10 +33,13 @@ export function promote(survivor: Intern, reason: Reason): Intern {
   return { ...s, settled: inOrder([...s.settled, reason]) };
 }
 
-/** Three reasons to choose from: the ones that fit the text first. A rule the survivor already follows cannot be given again. */
-export function offeredReasons(reply: Pick<Reply, 'flaws'>, survivor: Intern): Reason[] {
+/**
+ * Three reasons to choose from: two that fit the text, then one the boss has given before, so a stubborn
+ * boss can repeat themselves. A rule the survivor already follows cannot be given again.
+ */
+export function offeredReasons(reply: Pick<Reply, 'flaws'>, survivor: Intern, given: Reason[] = []): Reason[] {
   const taken = settle(survivor).settled;
-  return [...new Set([...reply.flaws, ...REASONS])].filter((r) => !taken.includes(r)).slice(0, 3);
+  return [...new Set([...reply.flaws.slice(0, 2), ...[...given].reverse(), ...reply.flaws, ...REASONS])].filter((r) => !taken.includes(r)).slice(0, 3);
 }
 
 export function replyKey(r: { char: Char; email: string; settled: Reason[]; fresh: Reason | null }): string {

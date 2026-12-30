@@ -167,7 +167,7 @@ export function changeMind() {
 export const reasonsNow = (): Reason[] => {
   if (!state.who) return [];
   const r = state.replies[state.who];
-  return offeredReasons({ flaws: r?.flaws ?? [] }, state.pair[state.who === 'L' ? 'R' : 'L']);
+  return offeredReasons({ flaws: r?.flaws ?? [] }, state.pair[state.who === 'L' ? 'R' : 'L'], state.drops.map((x) => x.reason));
 };
 
 export function giveReason(reason: Reason) {
@@ -275,7 +275,14 @@ export async function ask(message: string, preset?: Email) {
   stop(); sound.hush();
   setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message' });
   set({ step: 'think', say: '' });
-  const [a] = await Promise.all([floor.ask(state.real.ticket, preset ? { preset: preset.id } : { message }), wait(1500)]);
+  const q = preset ? { preset: preset.id } : { message };
+  const answer = async () => {
+    for (let i = 0; i < 2; i++) { const a = await floor.ask(state.real.ticket!, q); if (a) return a; }
+    // The ticket may have run out while they were typing.
+    const t = await floor.enter(state.mine!); if (!t) return null;
+    setReal({ ticket: t.ticket }); return floor.ask(t.ticket, q);
+  };
+  const [a] = await Promise.all([answer(), wait(1500)]);
   if (!a) return failed();
   setReal({ answers: { L: a.left, R: a.right } });
   set({ step: 'rleft' }); sound.pop();

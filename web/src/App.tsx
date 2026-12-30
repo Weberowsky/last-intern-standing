@@ -48,9 +48,9 @@ export function App() {
         {night && s !== 'badge' && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
         {!night && !start && !deep && s !== 'wide' && L.desk && <div className="tag">Practice floor</div>}
 
-        {!L.desk && <div className="mail" style={{ top: L.mailTop, opacity: mail ? (s === 'clone' ? 0.35 : 1) : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 ? 'small' : ''}>{mail?.text}</b></div>}
+        {!L.desk && <div className="mail" style={{ top: L.mailTop, opacity: mail && s !== 'clone' ? 1 : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 ? 'small' : ''}>{mail?.text}</b></div>}
 
-        <div className="title" aria-hidden={s !== 'wide'} style={{ opacity: s === 'wide' ? 1 : 0, transition: s === 'wide' ? 'opacity .6s .7s' : 'opacity .25s' }}>
+        <div className="title" aria-hidden={s !== 'wide'} style={{ top: L.titleTop ?? undefined, opacity: s === 'wide' ? 1 : 0, transition: s === 'wide' ? 'opacity .6s .7s' : 'opacity .25s' }}>
           <h1><span>Last Intern</span> <span>Standing</span></h1><p><span>Two AI interns.</span> <span>One trapdoor.</span></p>
         </div>
         {(s === 'wide' || s === 'testland') && <button className="skip" onClick={d.skipIntro}>Skip intro</button>}

@@ -14,6 +14,12 @@ test('copies are numbered and calm down when they survive', () => {
   assert.deepEqual(promote(kip2, 'long').settled, ['long', 'cold']);
 });
 
+test('a stubborn boss can give the same reason three times', () => {
+  const kip = hire('kip'), morrow = hire('morrow');
+  for (const r of REASONS) assert.ok(offeredReasons({ flaws: REASONS.filter((x) => x !== r).slice(0, 3) }, settle(copyOf(kip, r === 'yes' ? 'sorry' : 'yes', 2)), [r, r]).includes(r));
+  assert.ok(!offeredReasons({ flaws: ['long'] }, settle(copyOf(morrow, 'long', 2)), ['long']).includes('long'));
+});
+
 test('every path stays inside the library, and every boss type is reachable', () => {
   const known = Object.fromEntries(DAYS.map((d) => [d, new Set(statesOn(d).map((s) => replyKey({ char: 'kip', email: 'x', ...s })))])) as Record<Day, Set<string>>;
   const seen = new Set<BossType>();
