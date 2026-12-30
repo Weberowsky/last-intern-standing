@@ -1,0 +1,27 @@
+{
+  "name": "last-intern-standing",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "core",
+    "content",
+    "boss",
+    "intern",
+    "web"
+  ],
+  "scripts": {
+    "test": "node --test \"core/test/*.test.ts\" \"content/test/*.test.ts\" \"boss/test/*.test.ts\" \"intern/test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

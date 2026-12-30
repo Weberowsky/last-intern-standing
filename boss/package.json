@@ -1,0 +1,11 @@
+{
+  "name": "@lis/boss",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@lis/core": "0.1.0",
+    "hono": "^5.0.7",
+    "@hono/node-server": "^2.2.0"
+  }
+}

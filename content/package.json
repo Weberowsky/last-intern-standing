@@ -1,0 +1,9 @@
+{
+  "name": "@lis/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@lis/core": "0.1.0"
+  }
+}
