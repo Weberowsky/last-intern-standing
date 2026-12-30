@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Przegląd tekstów: Last Intern Standing</title>
+<style>
+:root { --ink: #1b2a38; --paper: #eef3f2; --white: #fff; --green: #0b7f56; --yellow: #ffc930; --orange: #ff5a1f; --soft: #54636f; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 156px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.4 B612, Verdana, sans-serif; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.in { max-width: 860px; margin: 0 auto; padding: 0 14px; }
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 0 8px; }
+.count { flex: 1; font-weight: 700; }
+.count small { display: block; font-weight: 400; color: var(--soft); font-size: 13px; }
+.bar { height: 8px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--green); transform-origin: left; transition: transform .2s; }
+.solid { min-height: 44px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 8px; background: var(--ink); color: var(--white); font-weight: 700; }
+.plain { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: var(--white); font-weight: 700; }
+.row { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
+.row::-webkit-scrollbar { display: none; }
+.row button { flex: none; min-height: 40px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); font-size: 14px; }
+.row button[aria-pressed=true] { background: var(--ink); color: var(--white); }
+main { padding: 16px 0 120px; }
+.mail { background: var(--white); border: 2.4px solid var(--ink); border-radius: 6px; padding: 10px 14px 13px; margin: 30px 0 14px; }
+.mail:first-child { margin-top: 0; }
+.mail span { font-size: 13px; }
+.mail b { display: block; font-size: 19px; line-height: 1.28; }
+h2 { font-size: 18px; margin: 34px 0 4px; line-height: 1.25; }
+h2 + p, .lead { margin: 0 0 12px; color: var(--soft); font-size: 14px; }
+.card { border: 1.5px solid #b9c4c8; border-radius: 12px; background: #f8fbfa; padding: 12px; margin: 0 0 12px; }
+.card.keep { border-color: var(--green); }
+.card.fix { border-color: #b88a00; }
+.card.bin { border-color: var(--ink); }
+.card.bin .mine .bubble { text-decoration: line-through; }
+.why { font-size: 13px; margin: 0 0 8px; color: var(--soft); }
+.why b { color: var(--ink); }
+.pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; align-items: start; }
+.who { font-size: 12px; margin-bottom: 4px; color: var(--soft); }
+.bubble { white-space: pre-line; overflow-wrap: anywhere; background: var(--white); border: 2px solid var(--ink); border-radius: 12px; padding: 9px 11px; font-size: 15px; line-height: 1.36; }
+.other .bubble { border-color: #b9c4c8; font-size: 13px; }
+.acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.acts button { min-height: 48px; border: 2px solid var(--ink); border-radius: 9px; background: var(--white); font-weight: 700; font-size: 15px; }
+.keep .k { background: var(--green); color: var(--white); }
+.fix .f { background: var(--yellow); }
+.bin .b { background: var(--ink); color: var(--white); }
+.edit:not(:empty) { margin-top: 10px; }
+.edit label { display: block; font-size: 13px; margin-bottom: 4px; }
+textarea { width: 100%; min-height: 88px; border: 2px solid var(--ink); border-radius: 8px; padding: 9px 11px; background: var(--white); font-size: 16px; }
+.len { font-size: 12px; color: var(--soft); text-align: right; }
+.empty { padding: 40px 0; text-align: center; }
+dialog { width: min(600px, calc(100vw - 28px)); border: 2.4px solid var(--ink); border-radius: 12px; padding: 18px; color: var(--ink); background: var(--paper); }
+dialog::backdrop { background: rgb(27 42 56 / .7); }
+dialog h3 { margin: 0 0 6px; font-size: 19px; }
+dialog p { margin: 0 0 10px; font-size: 14px; }
+dialog textarea { height: 34vh; font: 12px/1.4 Consolas, monospace; }
+dialog div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@media (min-width: 760px) { .bubble { font-size: 16px; } .other .bubble { font-size: 15px; } .pair { grid-template-columns: 1fr 1fr; } .acts { width: 420px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><div class="count" id="count" aria-live="polite"></div><button class="solid" id="export">Eksportuj zmiany</button></div>
+  <div class="bar"><i id="fill"></i></div>
+  <nav class="row" id="tabs" aria-label="Rodzaj tekstów"></nav>
+</div></header>
+<div class="in"><div class="row" id="filters"></div><main id="main"></main></div>
+<dialog id="dlg">
+  <h3>Zmiany do wklejenia</h3>
+  <p id="dlgText"></p>
+  <textarea id="json" readonly aria-label="Zmiany w formacie JSON"></textarea>
+  <div><button class="solid" id="copy">Kopiuj</button><button class="plain" id="close">Zamknij</button></div>
+</dialog>
+<script>
+const DATA = /*DATA*/null;
+const KEY = 'lis-review-v1';
+let marks = {};
+let canSave = true;
+try { marks = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { canSave = false; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch { canSave = false; } };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+let tab = DATA.tabs[0].id, filter = 'all', onlyNew = false;
+const items = new Map();
+for (const t of DATA.tabs) for (const g of t.groups) for (const i of g.items) items.set(i.id, { ...i, tab: t.id });
+// A mark made on an older version of the text no longer counts.
+for (const id of Object.keys(marks)) if (!items.has(id) || marks[id].was !== items.get(id).text) delete marks[id];
+
+function card(i) {
+  const c = el('section', 'card');
+  const why = el('p', 'why'); why.append(el('b', '', i.label)); if (i.note) why.append(' · ' + i.note);
+  c.append(why);
+  const mine = el('div', 'mine'); if (i.who) mine.append(el('div', 'who', i.who)); mine.append(el('div', 'bubble', i.text)); mine.lang = 'en';
+  if (i.beside) {
+    const other = el('div', 'other'); other.lang = 'en'; other.append(el('div', 'who', i.beside.who), el('div', 'bubble', i.beside.text));
+    const p = el('div', 'pair'); p.append(other, mine); c.append(p);
+  } else c.append(mine);
+  const acts = el('div', 'acts'), edit = el('div', 'edit');
+  for (const [v, cls, name] of [['keep', 'k', 'Zostaw'], ['fix', 'f', 'Popraw'], ['bin', 'b', 'Wyrzuć']]) {
+    const b = el('button', cls, name); b.type = 'button';
+    b.onclick = () => {
+      if (marks[i.id]?.v === v) delete marks[i.id]; else marks[i.id] = { v, was: i.text, text: marks[i.id]?.v === v ? marks[i.id].text : v === 'fix' ? i.text : '' };
+      save(); paint(true); counts();
+    };
+    acts.append(b);
+  }
+  function paint(focus) {
+    const m = marks[i.id];
+    c.className = 'card ' + (m?.v ?? '');
+    [...acts.children].forEach((b, n) => b.setAttribute('aria-pressed', String(m?.v === ['keep', 'fix', 'bin'][n])));
+    edit.replaceChildren();
+    if (!m || m.v === 'keep') return;
+    const lab = el('label', '', m.v === 'fix' ? 'Twoja wersja (po angielsku):' : 'Co jest nie tak? (nie musisz pisać)');
+    const t = el('textarea'); t.value = m.text; t.id = lab.htmlFor = 't-' + i.id;
+    const len = el('div', 'len');
+    const size = () => { len.textContent = m.v === 'fix' ? [...t.value].length + ' znaków' + ([...t.value].length > 170 ? ', trochę za długo na telefon' : '') : ''; };
+    t.oninput = () => { m.text = t.value; save(); size(); };
+    size(); edit.append(lab, t, len);
+    if (focus && m.v === 'fix') t.focus({ preventScroll: true });
+  }
+  paint(false);
+  c.append(acts, edit);
+  return c;
+}
+
+function counts() {
+  const list = [...items.values()].filter((i) => i.tab === tab);
+  const done = list.filter((i) => marks[i.id]).length;
+  const of = (v) => list.filter((i) => marks[i.id]?.v === v).length;
+  $('count').replaceChildren(done + ' z ' + list.length, el('small', '', canSave ? 'Zostaw ' + of('keep') + ', popraw ' + of('fix') + ', wyrzuć ' + of('bin') : 'Ta przeglądarka nie zapisuje. Eksportuj przed zamknięciem.'));
+  $('fill').style.transform = 'scaleX(' + (list.length ? done / list.length : 0) + ')';
+}
+
+function draw() {
+  const t = DATA.tabs.find((x) => x.id === tab);
+  $('tabs').replaceChildren(...DATA.tabs.map((x) => { const b = el('button', '', x.name); b.setAttribute('aria-pressed', String(x.id === tab)); b.onclick = () => { tab = x.id; filter = 'all'; draw(); scrollTo(0, 0); }; return b; }));
+  const opts = [['all', 'Wszystkie'], ...t.filters];
+  const only = el('button', '', 'Tylko nieocenione'); only.setAttribute('aria-pressed', String(onlyNew)); only.onclick = () => { onlyNew = !onlyNew; draw(); };
+  $('filters').replaceChildren(only, ...opts.map(([id, name]) => { const b = el('button', '', name); b.setAttribute('aria-pressed', String(filter === id)); b.onclick = () => { filter = id; draw(); }; return b; }));
+  const out = [];
+  let mail = '';
+  for (const g of t.groups) {
+    if (filter !== 'all' && g.filter !== filter) continue;
+    const list = g.items.filter((i) => !onlyNew || !marks[i.id]);
+    if (!list.length) continue;
+    if (g.mail && g.mail.text !== mail) { mail = g.mail.text; const m = el('div', 'mail'); m.lang = 'en'; m.append(el('span', '', g.mail.from), el('b', '', g.mail.text)); out.push(m); }
+    out.push(el('h2', '', g.title)); if (g.lead) out.push(el('p', '', g.lead));
+    out.push(...list.map(card));
+  }
+  $('main').replaceChildren(...(out.length ? out : [el('p', 'empty', 'Tu już wszystko ocenione.')]));
+  counts();
+}
+
+function exported() {
+  const changes = Object.entries(marks).filter(([, m]) => m.v === 'bin' || (m.v === 'fix' && m.text.trim() && m.text.trim() !== m.was))
+    .map(([id, m]) => ({ id, verdict: m.v, was: m.was, ...(m.text.trim() ? { [m.v === 'fix' ? 'text' : 'note']: m.text.trim() } : {}) }));
+  return { review: 1, kept: Object.values(marks).filter((m) => m.v === 'keep').length, changes };
+}
+async function copyJson() {
+  $('json').select();
+  let ok = false;
+  try { await navigator.clipboard.writeText($('json').value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} }
+  $('copy').textContent = ok ? 'Skopiowane' : 'Zaznacz i skopiuj ręcznie';
+}
+$('export').onclick = () => {
+  const e = exported();
+  $('json').value = JSON.stringify(e, null, 1);
+  $('dlgText').textContent = 'Zostawione: ' + e.kept + '. Do zmiany: ' + e.changes.length + '. Skopiuj i wklej Claude na czacie, on wprowadzi zmiany.';
+  $('dlg').showModal(); copyJson();
+};
+$('copy').onclick = copyJson;
+$('close').onclick = () => $('dlg').close();
+draw();
+</script>
+</body>
+</html>
