@@ -29,6 +29,8 @@ export interface State {
   say: string;
   mute: boolean;
   returning: boolean;
+  /** Names of people really dropped here, for the boxes in the basement. */
+  shelf: string[];
   /** The intern who rides to the real floor and ends up on the badge. */
   mine: Intern | null;
   boss: BossType;
@@ -55,13 +57,14 @@ function fresh(returning: boolean): State {
     pair: { L: hire('kip'), R: hire('morrow') },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
-    mute: store.get('lis-mute') === '1', returning, mine: null, boss: 'movingtarget', review: '',
+    mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '',
     real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, failed: false, landed: false },
     replay: null,
   };
 }
 
-let state: State = fresh(store.get('lis-seen') === '1');
+let state: State;
+state = fresh(store.get('lis-seen') === '1');
 const listeners = new Set<() => void>();
 export const getState = () => state;
 export const subscribe = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f); };
@@ -109,7 +112,7 @@ function narrate(event: NarratorEvent, delay = 0, keep = false): NarratorLine | 
 export function begin() {
   sound.setMute(state.mute);
   window.setTimeout(() => sound.warm(), 400);
-  floor.state().then((s) => setReal({ state: s }));
+  floor.state().then((s) => { setReal({ state: s }); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
   if (state.returning) { used.add('predict-mon-1'); startDay(narrateReturn); }
   else narrate('safety');
 }

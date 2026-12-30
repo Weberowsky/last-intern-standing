@@ -36,7 +36,7 @@ export default defineConfig({
   plugins: [react(), sharePages()],
   define: {
     __STATIC__: JSON.stringify(process.env.STATIC === '1'),
-    __ART__: JSON.stringify(process.env.ART ?? 'flat'),
+    __ART__: JSON.stringify(process.env.ART ?? 'deep'),
   },
   server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:8797' } },
 });

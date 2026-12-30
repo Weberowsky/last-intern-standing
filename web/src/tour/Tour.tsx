@@ -1,16 +1,31 @@
 import { REASON, REASONS, type Building } from '@lis/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as floor from '../game/floor.ts';
+import { DEEP } from '../stage/Building.tsx';
 import { ART, B } from '../stage/geometry.ts';
 
 const base = import.meta.env.BASE_URL;
+
+const pct = (r: { x: number; y: number; w: number; h: number }, y: number, h: number) => ({ left: `${(r.x / B.w) * 100}%`, top: `${((r.y - y) / h) * 100}%`, width: `${(r.w / B.w) * 100}%` });
+
+/** The same floor as in the game. Point at somebody and they look up. */
+function DeepSlice({ n, y, h }: { n: number; y: number; h: number }) {
+  const f = DEEP.floors[n], file = (x: string) => `${base}art/deep/${x}`;
+  return <>
+    <img loading="lazy" alt="" src={file(f.file)} style={{ top: 0 }} />
+    {n === 5 && (['mattress-L', 'mattress-R'] as const).map((k) => <img key={k} loading="lazy" alt="" src={file(DEEP.basement[k].file)} style={{ top: 0 }} />)}
+    {DEEP.people.filter((p) => p.floor === f.id).map((p) => <span key={p.id} className="worker" style={pct(p, y, h)}><img loading="lazy" alt="" src={file(p.file)} /><img loading="lazy" alt="" className="look" src={file(p.look)} /></span>)}
+  </>;
+}
 
 /** The rest of the page is the rest of the building. Scrolling down is falling, only slower. */
 function Floor({ n, id, children, side = 'right' }: { n: number; id: string; children: ReactNode; side?: 'left' | 'right' }) {
   const y = B.floors[n], h = B.floors[n + 1] - y;
   return (
     <section className={`floor ${side}`} id={id}>
-      <div className="slice" style={{ aspectRatio: `${B.w} / ${h}` }}><img loading="lazy" alt="" src={`${base}art/${ART}/building.webp`} style={{ top: `${(-y / h) * 100}%` }} /></div>
+      <div className="slice" style={{ aspectRatio: `${B.w} / ${h}` }}>
+        {ART === 'deep' ? <DeepSlice n={n} y={y} h={h} /> : <img loading="lazy" alt="" src={`${base}art/flat/building.webp`} style={{ top: `${(-y / h) * 100}%` }} />}
+      </div>
       <div className="plaque">{children}</div>
     </section>
   );

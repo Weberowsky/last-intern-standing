@@ -11,7 +11,18 @@ h1, h2, h3, p { margin: 0; }
 .stage { overflow: hidden; }
 .dark { inset: -20px 0; background: var(--night); transition: opacity .6s; will-change: opacity; }
 .layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-.layer > img { position: absolute; inset: 0; display: block; }
+.layer > img { position: absolute; left: 0; top: 0; display: block; }
+.worker, .trapdoor, .new-box { position: absolute; pointer-events: none; } .new-box { inset: 0; } .worker img, .trapdoor img { position: absolute; left: 0; top: 0; width: 100%; } .new-box img { position: absolute; }
+.worker .look { opacity: 0; } .worker .calm { animation: gone .01s linear forwards; } .worker .now { animation: seen .01s linear forwards; }
+@keyframes gone { to { opacity: 0 } } @keyframes seen { to { opacity: 1 } }
+.trapdoor .half, .trapdoor .open, .trapdoor[data-open=true] .closed { opacity: 0; }
+.trapdoor[data-open=true] .half { animation: halfway .11s steps(1) } @keyframes halfway { from { opacity: 1 } to { opacity: 0 } }
+.trapdoor[data-open=true] .open { opacity: 1; animation: swing .11s steps(1) } @keyframes swing { from { opacity: 0 } to { opacity: 1 } }
+.shadow { transition: opacity .15s; }
+.mattress { transform-origin: 50% 100%; } .mattress.hit { animation: squash .6s cubic-bezier(.2, .8, .3, 1); }
+@keyframes squash { 0% { transform: scaleY(.86) } 45% { transform: scaleY(1.03) } 100% { transform: none } }
+.box-label { position: absolute; display: grid; place-items: center; font-size: 8px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.new-box { animation: shelved .5s cubic-bezier(.3, 0, .6, 1) 1.2s backwards; } @keyframes shelved { from { transform: translateY(-120px); opacity: 0 } 80% { transform: translateY(3px); opacity: 1 } }
 .plane { position: absolute; left: 0; width: 390px; transition: opacity .5s; will-change: opacity; pointer-events: none; }
 .shake { animation: shake .4s ease-out; }
 @keyframes shake { 0% { transform: translateY(0) } 18% { transform: translateY(-9px) } 40% { transform: translateY(6px) } 62% { transform: translateY(-3px) } 100% { transform: translateY(0) } }
@@ -26,7 +37,7 @@ h1, h2, h3, p { margin: 0; }
 .person .svg { left: -62px; top: -212px; width: 124px; height: 220px; }
 .svg svg { display: block; width: 100%; height: 100%; }
 .shade { transition: opacity .35s; }
-.chair .svg { left: -52px; top: -132px; width: 104px; height: 140px; }
+.chair .svg { transform: scale(var(--ps, 1)); transform-origin: 52px 132px; left: -52px; top: -132px; width: 104px; height: 140px; }
 .gen, .letter { position: absolute; display: grid; place-items: center; border: 2.2px solid var(--ink); }
 .gen { left: -38px; top: -131px; min-width: 25px; height: 25px; padding: 0 4px; border-radius: 13px; background: var(--yellow); font-size: 11px; line-height: 1; }
 .letter { left: -21px; top: -138px; width: 42px; height: 42px; border: 0; font-size: 34px; }
@@ -129,7 +140,7 @@ form { display: grid; gap: 10px } textarea { width: 100%; padding: 10px 12px; re
 .tour { background: #6d5a50; }
 .floor { display: grid; grid-template-columns: 1fr minmax(0, clamp(520px, 46vw, 760px)) 1fr; align-items: center; }
 #accounting, #how, #servers, #kitchen { background: #a9b7bf; }
-.slice { margin-bottom: -1px; grid-column: 2; grid-row: 1; position: relative; overflow: hidden; } .slice img { position: absolute; left: 0; width: 100% }
+.slice { margin-bottom: -1px; grid-column: 2; grid-row: 1; position: relative; overflow: hidden; } .slice > img { position: absolute; left: 0; width: 100% } .slice .worker { pointer-events: auto; aspect-ratio: .5 } .slice .worker:hover img { opacity: 0 } .slice .worker:hover .look { opacity: 1 }
 .plaque { grid-row: 1; margin: 24px; max-width: 400px; padding: 18px 20px 20px; background: #fff; border: 3px solid var(--ink); font-size: 16px; line-height: 1.5; }
 .right .plaque { grid-column: 3 } .left .plaque { grid-column: 1; justify-self: end }
 .plaque h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 21px } .plaque p + p { margin-top: 8px } .plaque ul { list-style: none; margin: 8px 0 0; padding: 0 }

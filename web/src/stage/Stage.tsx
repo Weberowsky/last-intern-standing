@@ -3,6 +3,7 @@ import { memo, type CSSProperties, type ReactNode } from 'react';
 import { calm, FALL, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
 import { artOf, markOf, Person, Svg } from './Figure.tsx';
+import { Basement, Floors, hole, People, Shadow, Town, Trapdoor } from './Building.tsx';
 
 const base = import.meta.env.BASE_URL;
 const is = (s: Step, ...a: Step[]) => a.includes(s);
@@ -30,9 +31,12 @@ function lightOf(st: State): 'all' | 'L' | 'R' | 'both' | 'none' | 'deepL' | 'de
 }
 
 const cone = (x: number, top: number, bottom: number, a: number, b: number) => `M${x - a} ${top} L${x - b} ${bottom} Q${x} ${bottom + 16} ${x + b} ${bottom} L${x + a} ${top} Z`;
-const ROOM = `M0 176 H${B.w} V1300 H0 Z`, DEEP = `M0 1500 H${B.w} V2406 H0 Z`;
+const ROOM = `M0 ${ART === 'deep' ? 186 : 176} H${B.w} V1300 H0 Z`, DEEP = `M0 1500 H${B.w} V2406 H0 Z`;
 const top = 218, floor = G.feet + 6, mat = G.feet + G.fall + 8;
-const PLANES = {
+const D3 = ART === 'deep';
+const PLANES = D3 ? {
+  none: ROOM, L: ROOM + hole('L'), R: ROOM + hole('R'), both: ROOM + hole('both'), deepL: DEEP + hole('deepL'), deepR: DEEP + hole('deepR'),
+} : {
   none: ROOM,
   L: ROOM + cone(G.lane.L, top, floor, 24, 86), R: ROOM + cone(G.lane.R, top, floor, 24, 86),
   both: ROOM + cone(G.lane.L, top, floor, 24, 86) + cone(G.lane.R, top, floor, 24, 86),
@@ -50,7 +54,6 @@ const Plane = memo(function Plane({ id, on }: { id: keyof typeof PLANES; on: boo
 
 function Lids({ lane, open, lit }: { lane: Lane; open: boolean; lit: boolean }) {
   const x = G.lane[lane];
-  if (ART === 'deep') return null;
   const flap = (side: -1 | 1): CSSProperties => ({
     left: side < 0 ? x - 44 : x - 2, top: 632, transformOrigin: side < 0 ? '2px 9px' : '44px 9px', transform: open ? `rotate(${side < 0 ? 88 : -88}deg)` : 'none',
   });
@@ -103,7 +106,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
     <div className="stage" data-step={s}>
       <div className={shake ? 'shake' : ''} style={{ position: 'absolute', inset: 0 }}>
         <div className="layer" style={{ width: CITY.w, height: CITY.h, transform: L.city[shot], transition: camT }}>
-          <img src={`${base}art/flat/city.webp`} alt="" width={CITY.w} height={CITY.h} />
+          {D3 ? <Town /> : <img src={`${base}art/flat/city.webp`} alt="" width={CITY.w} height={CITY.h} />}
         </div>
         <div className="dark" style={{ opacity: darkCity }} />
 
@@ -114,15 +117,22 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
           </div>
         )}
 
-        <div className="layer building" style={{ width: B.w, height: B.h, transform: L.cam[shot], transition: camT }}>
-          <img src={`${base}art/flat/building.webp`} alt="" width={B.w} height={B.h} />
+        <div className="layer building" style={{ ['--ps' as string]: G.scale, width: B.w, height: B.h, transform: L.cam[shot], transition: camT }}>
+          {D3 ? <>
+            <Floors solid={!L.desk} />
+            <People fall={chairDown ? FALL.chair : falling ? FALL.intern : null} delay={FALL.delay} />
+            <Basement names={st.shelf} newest={is(s, 'land', 'clone') && lastDrop ? internName(lastDrop.dropped) : is(s, 'proof') && drop ? drop.name : null} hit={s === 'testland' ? 'L' : is(s, 'land', 'rland') ? who : null} />
+            {LANES.map((l) => <Trapdoor key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} />)}
+            <Shadow who="chair" lane="L" show={s === 'test'} />
+            {LANES.map((l) => (['kip', 'morrow'] as const).map((c) => <Shadow key={l + c} who={c} lane={l} show={!intro && !real && s !== 'ride' && !(falling && who === l) && !(after && who === l) && st.pair[l].char === c} />))}
+          </> : <img src={`${base}art/flat/building.webp`} alt="" width={B.w} height={B.h} />}
           {(Object.keys(PLANES) as (keyof typeof PLANES)[]).map((id) => <Plane key={id} id={id} on={light === id} />)}
-          {LANES.map((l) => <Lids key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} lit={light === 'all' || light === 'both' || light === l || deepNow} />)}
+          {!D3 && LANES.map((l) => <Lids key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} lit={light === 'all' || light === 'both' || light === l || deepNow} />)}
 
           {/* basement */}
-          <div className="caretaker" style={{ opacity: s === 'testland' ? 1 : 0 }}><Svg art="caretaker" /></div>
+          {!D3 && <div className="caretaker" style={{ opacity: s === 'testland' ? 1 : 0 }}><Svg art="caretaker" /></div>}
           <div className="say-works" style={{ opacity: s === 'testland' ? 1 : 0 }}>Works.</div>
-          {lastDrop && is(s, 'land', 'clone') && <div className={`carton ${who}`}><span>{internName(lastDrop.dropped)}</span></div>}
+          {!D3 && lastDrop && is(s, 'land', 'clone') && <div className={`carton ${who}`}><span>{internName(lastDrop.dropped)}</span></div>}
 
           <div className="actor chair" style={{ ...at('L'), opacity: intro ? 1 : 0, transform: `translate3d(0, ${chairDown || s === 'wide' ? G.fall : 0}px, 0) rotate(${chairDown || s === 'wide' ? -14 : 0}deg)`, transition: chairDown ? fallT(FALL.chair) : 'none' }}><Svg art="chair" /></div>
 
