@@ -1,5 +1,5 @@
 from lib import *
-INK='#1b2a38'; random.seed(4)
+INK='#1b2a38'; RED='#d8433a'; random.seed(4)
 def pz(py): return (637-py)/100
 def px(p): return (p-195)/100
 DEP=1.75
@@ -51,7 +51,7 @@ def frame(x,z,w,h,t,col='#ffffff',sz=.09,y=None,ink=INK):
     if t: text(t,x,y-.036,z,sz,M(ink),ls=1.05)
 def clock(x,z,r=.15,y=None):
     y=DEP-.05 if y is None else y
-    cyl(x,y,z,r,.07,M(INK,.35,.4),'y',.015); cyl(x,y-.03,z,r*.86,.03,M('#ffffff',.5),'y',.004); box(x,y-.05,z+r*.28,.016,.01,r*.6,M(INK),.002); box(x+r*.22,y-.05,z-r*.1,.016,.01,r*.45,M(INK),.002,(0,120,0)); sph(x,y-.052,z,.014,.01,.014,M('#ff5a1f'))
+    cyl(x,y,z,r,.07,M(INK,.35,.4),'y',.015); cyl(x,y-.03,z,r*.86,.03,M('#ffffff',.5),'y',.004); box(x,y-.05,z+r*.28,.016,.01,r*.6,M(INK),.002); box(x+r*.22,y-.05,z-r*.1,.016,.01,r*.45,M(INK),.002,(0,120,0)); sph(x,y-.052,z,.014,.01,.014,M(RED))
 def window(x,z,w,h):
     y=DEP-.02; box(x,y,z,w,.02,h,M('#cfe6f2',.3,emit=.9),0); bl=[M('#8fabbb',.8),M('#a5bdc9',.8),M('#7d9aab',.8)]; X=x-w/2; i=0
     while X<x+w/2-.02:
@@ -59,6 +59,11 @@ def window(x,z,w,h):
     fr=M('#ffffff',.45,.2)
     for s in (-1,1): box(x+s*w/2,y-.03,z,.05,.09,h+.05,fr,.01); box(x,y-.028,z+s*h/2,w+.04,.082,.05,fr,.01)
     box(x,y-.03,z,.03,.06,h,fr,.008); box(x,y-.03,z+h*.12,w,.06,.03,fr,.008); box(x,y-.09,z-h/2-.05,w+.2,.2,.05,fr,.014)
+def flange(y,z,r,c,sides=(-1,1)):
+    # kolnierz tam, gdzie rura wchodzi w boczna sciane
+    for s in sides: cyl(s*1.8,y,z,r*1.7,.05,M(c),'x',.006)
+def stool(x,y,z,h=.25,c='#7f8b91'):
+    cyl(x,y,z+h-.03,.17,.06,M(c,.5),bev=.015); cyl(x,y,z+h/2,.03,h-.06,M('#5c6872'),bev=0); cyl(x,y,z+.02,.14,.035,M('#5c6872'),bev=.008)
 def lamp(x,z,w,y=.75):
     m=M('#ffffff',.4,.2); box(x,y,z-.06,w,.2,.05,m,.015); box(x,y,z-.092,w-.05,.14,.02,M('#fff4d8',.4,emit=5),.006)
     for s in (-1,1): cyl(x+s*w*.35,y,z-.02,.01,.08,M(INK),bev=0)
@@ -89,8 +94,8 @@ def room5():
     slab(0,-.65,'#d8c7a6'); roof(z1); 
     # komora z zebatkami
     box(0,.02,-.33,1.02,.06,.5,M('#5c6872',.8),.01); gear(-.24,-.05,-.3,.2); gear(.05,-.05,-.4,.14,'#d1b16b'); gear(.29,-.05,-.27,.18)
-    for s in (-1,1): tube([(s*1.7,-.03,-.2),(s*1.7,-.03,-.5),(s*1.42,-.03,-.52)],.025,M('#e0783f',.35,.3,metal=.3))
-    tube([(-1.82,1.2,z1-.28),(1.82,1.2,z1-.28)],.045,M('#9fb0b7',.3,metal=.6))
+    for s in (-1,1): tube([(s*1.7,-.03,-.2),(s*1.7,-.03,-.5),(s*1.42,-.03,-.52)],.025,M('#7f8b91',.35,.3,metal=.3))
+    tube([(-1.82,1.2,z1-.28),(1.82,1.2,z1-.28)],.045,M('#9fb0b7',.3,metal=.6)); flange(1.2,z1-.28,.045,'#7f8b91')
     for x in (-1.35,0,1.35): cyl(x,1.2,z1-.28,.066,.08,M('#7f8b91',.3,metal=.6),'x'); box(x,1.2,z1-.12,.03,.03,.24,M('#7f8b91'),0)
     frame(1.32,pz(265),.56,.2,'', '#dfe7ea'); 
     for k in range(4): box(1.32,DEP-.085,pz(258)-k*.045,.5,.03,.014,M('#8b98a3',.5),.003)
@@ -109,8 +114,8 @@ def room5():
 def room4():
     z0=pz(962); z1=-.65; shell(z0,z1,'#f4cf72','#dfae48',.42); bricks(z0-.24,z1); slab(z0,z0-.24,'#b98d5a')
     for x,w in ((-1.61,.3),(0,.72),(1.61,.3)): lamp(x,z1,w,.7)
-    frame(0,pz(760),.86,.22,'4  ACCOUNTING','#ffffff',.088,DEP-.1); frame(-1.45,pz(772),.36,.42,'0 DAYS\nSINCE\nAUDIT','#ffffff',.062); window(-.92,pz(795),.56,.6)
-    frame(.02,pz(812),.86,.56,'', '#ffffff'); y=DEP-.085; ax=M(INK); box(-.33,y,pz(812),.014,.01,.42,ax,.002); box(.03,y,pz(832),.74,.01,.014,ax,.002); tube([(-.31,y,pz(794)),(-.16,y,pz(803)),(-.02,y,pz(799)),(.13,y,pz(817)),(.35,y,pz(828))],.016,M('#ff5a1f',.4),res=1)
+    frame(0,pz(760),.86,.22,'4  ACCOUNTING','#ffffff',.112,DEP-.1); frame(-1.55,pz(772),.36,.42,'0 DAYS\nSINCE\nAUDIT','#ffffff',.076); window(-.92,pz(795),.56,.6)
+    frame(.02,pz(812),.86,.56,'', '#ffffff'); y=DEP-.085; ax=M(INK); box(-.33,y,pz(812),.014,.01,.42,ax,.002); box(.03,y,pz(832),.74,.01,.014,ax,.002); tube([(-.31,y,pz(794)),(-.16,y,pz(803)),(-.02,y,pz(799)),(.13,y,pz(817)),(.35,y,pz(828))],.016,M(RED,.4),res=1)
     cols=['#d8433a','#2f63a8','#ffc930','#1c8f63','#ffffff','#7a5aa0','#ef8a5a','#3b4658']
     for zz in (pz(792),pz(838)):
         box(.98,DEP-.14,zz,.74,.26,.04,M('#b57b47',.5,.15),.008); X=.68; i=int(zz*10)
@@ -124,6 +129,7 @@ def room4():
         for b in (-.2,.2): box(a,y+b,z0+.2,.04,.04,.38,M('#7f5a35',.6),.006)
     crt(-.3,y,z0+.43,.95,'#b7e08a')
     for k in range(18): box(-.03+random.uniform(-.012,.012),y+.02,z0+.44+k*.024,.17,.22,.022,M('#fffdf6' if k%2 else '#ddd6c2',.85),.002,(0,0,random.uniform(-6,6)))
+    stool(.3,.86,z0+.02)
     # ksiegowa
     sm(.32,.82,z0+.02,'#7b4a30','#1f1c22','#7a5aa0','#3b4658','afro',sit=True); sm(1.52,.7,z0+.02,'#f0c7a4','#c9c4bc','#4f8a7f','#39485a','bald',paper=True)
 def sm(x,y,z,skin,hair,top,legs,style,sit=False,paper=False,face=0):

@@ -1,4 +1,4 @@
-import bpy,bmesh,math,random
+import bpy,bmesh,math,random,os
 from mathutils import Vector,Matrix
 S=bpy.context.scene
 def reset():
@@ -64,7 +64,7 @@ def tube(pts,r,mat,radii=None,cyclic=False,res=10):
     return o
 _f=[None]
 def text(t,x,y,z,size,mat,ext=.004,align='CENTER',rot=(90,0,0),ls=1.0):
-    if not _f[0]: _f[0]=bpy.data.fonts.load('./b612b.ttf')
+    if not _f[0]: _f[0]=bpy.data.fonts.load(os.path.abspath('b612b.ttf'))
     cu=bpy.data.curves.new('x','FONT'); cu.body=t; cu.size=size; cu.font=_f[0]; cu.align_x=align; cu.align_y='CENTER'; cu.extrude=ext; cu.space_line=ls; cu.materials.append(mat)
     o=bpy.data.objects.new('x',cu); S.collection.objects.link(o); o.location=(x,y,z); o.rotation_euler=[math.radians(a) for a in rot]
     if PAR[0]: o.parent=PAR[0]
@@ -93,5 +93,5 @@ def setup(sky='#d4e6ee',amb=.55,samples=48):
     nt.links.new(lp.outputs['Is Camera Ray'],mx.inputs[0]); nt.links.new(bg.outputs[0],mx.inputs[1]); nt.links.new(b2.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],out.inputs[0])
 def cam(zc,ztop,zbot,path,D=8,W=3.9,xs=0,px=780,scale=1.0,alpha=False):
     c=bpy.data.cameras.new('c'); o=bpy.data.objects.new('c',c); S.collection.objects.link(o); o.location=(xs,-D,zc); o.rotation_euler=(math.pi/2,0,0); c.sensor_fit='HORIZONTAL'; c.sensor_width=36; c.lens=D/W*36; c.clip_end=100
-    H=ztop-zbot; c.shift_y=((ztop+zbot)/2-zc)/W; S.camera=o; S.render.resolution_x=px; S.render.resolution_y=round(px*H/W); S.render.resolution_percentage=int(scale*100); S.render.film_transparent=alpha; S.render.filepath=path; S.render.image_settings.file_format='PNG'
+    H=ztop-zbot; c.shift_y=((ztop+zbot)/2-zc)/W; S.camera=o; S.render.resolution_x=px; S.render.resolution_y=round(px*H/W); S.render.resolution_percentage=int(scale*100); S.render.film_transparent=alpha; S.render.filepath=os.path.abspath(path); S.render.image_settings.file_format='PNG'
     bpy.ops.render.render(write_still=True)
