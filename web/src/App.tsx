@@ -5,6 +5,7 @@ import { layout } from './stage/geometry.ts';
 import { mailOf, REAL, Stage } from './stage/Stage.tsx';
 import { Panel } from './panel/Panel.tsx';
 import { Badge } from './badge/Badge.tsx';
+import { drawBadge } from './badge/draw.ts';
 import { Tour } from './tour/Tour.tsx';
 
 const MOVING: d.Step[] = ['testfall', 'testland', 'wide', 'fall', 'ride', 'rfall'];
@@ -28,7 +29,7 @@ export function App() {
     const el = panel.current, read = () => setPh(el.offsetHeight);
     read(); const ro = new ResizeObserver(read); ro.observe(el); return () => ro.disconnect();
   }, [moving, st.step === 'badge']);
-  useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, get state() { return d.getState(); } }; }, []);
+  useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, drawBadge, get state() { return d.getState(); } }; }, []);
 
   const L = useMemo(() => layout({ ...size, panel: Math.min(ph, size.h * 0.5) }), [size, ph]);
   const s = st.step, mail = mailOf(st), start = s === 'test', dark = REAL.includes(s) || s === 'badge' || !['pick', 'wide', 'testfall', 'fall'].includes(s);

@@ -18,7 +18,7 @@ const shade = (s: string) => s.replace(/(fill|stroke)="#[0-9a-fA-F]{3,6}"/g, '$1
 const SHADE = Object.fromEntries(Object.entries(ART).map(([k, v]) => [k, shade(v)])) as Record<Art, string>;
 
 /** A copy carries its correction: Morrow on her mug, Kip on his papers. */
-const MUG: Record<Reason, string> = { sorry: 'WELL?', yes: 'NO²', long: 'N', emailspeak: 'nah', cold: '♥♥♥', unexplained: 'NO¹' };
+const MUG: Record<Reason, string> = { sorry: 'SO?', yes: 'NO²', long: 'N', emailspeak: 'nah', cold: '♥♥♥', unexplained: 'NO¹' };
 const PAPER: Record<Reason, string> = { sorry: 'SAY IT', yes: 'NOPE', long: 'K.', emailspeak: 'yo', cold: '♥', unexplained: '1959' };
 export function drawingOf(art: Art, mark?: Reason | null): string {
   const s = ART[art]; if (!mark) return s;

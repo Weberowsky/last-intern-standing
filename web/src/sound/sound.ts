@@ -11,10 +11,14 @@ const base = import.meta.env.BASE_URL;
 
 fetch(`${base}audio/manifest.json`).then((r) => (r.ok ? r.json() : [])).then((l: string[]) => { known = new Set(l); }).catch(() => { known = new Set(); });
 
-function noise(ms: number) {
-  const n = Math.floor(ctx!.sampleRate * ms / 1000), b = ctx!.createBuffer(1, n, ctx!.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  const s = ctx!.createBufferSource(); s.buffer = b; return s;
+let hiss: AudioBuffer | null = null;
+/** One second of noise, made once and looped, so pulling a lever never costs a frame. */
+function noise() {
+  if (!hiss) {
+    hiss = ctx!.createBuffer(1, ctx!.sampleRate, ctx!.sampleRate); const d = hiss.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = ctx!.createBufferSource(); s.buffer = hiss; s.loop = true; return s;
 }
 function env(peak: number, attack: number, end: number, at = 0) {
   const g = ctx!.createGain(), t = ctx!.currentTime + at;
@@ -27,8 +31,8 @@ function tone(type: OscillatorType, from: number, to: number, dur: number, peak:
   o.connect(env(peak, 0.006, dur, at)); o.start(t); o.stop(t + dur + 0.05);
 }
 function burst(freq: number, q: number, dur: number, peak: number, at = 0) {
-  const s = noise(dur * 1000 + 50), f = ctx!.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
-  s.connect(f).connect(env(peak, 0.004, dur, at)); s.start(ctx!.currentTime + at);
+  const s = noise(), f = ctx!.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  s.connect(f).connect(env(peak, 0.004, dur, at)); s.start(ctx!.currentTime + at); s.stop(ctx!.currentTime + at + dur + 0.05);
 }
 const on = () => ctx && !mute;
 
@@ -44,8 +48,10 @@ function say(text: string, rate: number, pitch: number) {
 }
 
 export const sound = {
+  /** Opening the audio device can take 100 ms or more, so do it while nobody is pulling anything. */
+  warm() { if (!ctx) try { ctx = new AudioContext(); noise(); } catch { /* silent office */ } },
   unlock() {
-    if (!ctx) try { ctx = new AudioContext(); } catch { return; }
+    this.warm(); if (!ctx) return;
     if (ctx.state === 'suspended') void ctx.resume();
   },
   setMute(m: boolean) { mute = m; if (m) this.hush(); },
@@ -53,10 +59,10 @@ export const sound = {
   trapdoor() { if (!on()) return; burst(240, 1.2, 0.18, 1.1); tone('triangle', 140, 46, 0.22, 0.6); burst(700, 4, 0.07, 0.4, 0.2); burst(620, 4, 0.06, 0.25, 0.34); },
   fall(ms: number) {
     if (!on()) return;
-    const s = noise(ms + 100), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), t = ctx!.currentTime, d = ms / 1000;
+    const s = noise(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), t = ctx!.currentTime, d = ms / 1000;
     f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(240, t); f.frequency.exponentialRampToValueAtTime(1500, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + d * 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.05);
-    s.connect(f).connect(g).connect(ctx!.destination); s.start(t + 0.1);
+    s.connect(f).connect(g).connect(ctx!.destination); s.start(t + 0.1); s.stop(t + d + 0.2);
   },
   thump() { if (!on()) return; tone('sine', 120, 38, 0.32, 0.95); burst(180, 0.8, 0.22, 0.8); tone('sine', 210, 330, 0.12, 0.1, 0.16); },
   pop() { if (!on()) return; tone('sine', 420, 640, 0.07, 0.14); },

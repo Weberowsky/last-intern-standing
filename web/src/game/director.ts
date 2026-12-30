@@ -108,8 +108,9 @@ function narrate(event: NarratorEvent, delay = 0, keep = false): NarratorLine | 
 /* ---------- the chair, the title, three practice days ---------- */
 export function begin() {
   sound.setMute(state.mute);
+  window.setTimeout(() => sound.warm(), 400);
   floor.state().then((s) => setReal({ state: s }));
-  if (state.returning) startDay(narrateReturn);
+  if (state.returning) { used.add('predict-mon-1'); startDay(narrateReturn); }
   else narrate('safety');
 }
 const narrateReturn = () => narrate('returning');
@@ -357,7 +358,7 @@ export function toBadge() {
 export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
 
 export function again() {
-  stop(); sound.hush(); used.clear();
+  stop(); sound.hush(); used.clear(); used.add('predict-mon-1');
   const mute = state.mute; state = { ...fresh(true), mute }; set({});
   floor.state().then((s) => setReal({ state: s })); startDay(narrateReturn);
 }
