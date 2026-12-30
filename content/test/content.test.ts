@@ -132,7 +132,9 @@ test('flaws: 2 or 3 valid reasons that the intern does not already follow', () =
     assert.ok(r.flaws.length >= 2 && r.flaws.length <= 3 && new Set(r.flaws).size === r.flaws.length, at(r));
     for (const f of r.flaws) {
       assert.ok(REASONS.includes(f), at(r));
-      assert.ok(f !== r.fresh && !r.settled.includes(f), `${f} ${at(r)}`);
+      // One word has few honest flaws, so there the second one may be a rule it fails to keep. The game never offers it.
+      const oneWord = r.fresh === 'long' && f !== r.flaws[0];
+      assert.ok(f !== r.fresh && (oneWord || !r.settled.includes(f)), `${f} ${at(r)}`);
     }
     if (r.flaws.includes('sorry')) assert.match(r.text, SORRY, at(r));
   }
@@ -175,7 +177,7 @@ export function play(choose: (n: number) => number, rand: () => number, onLine: 
     const which = dropped.gen < survivor.gen ? 'older' : 'newer';
     const obeyed = bet.predicts === (day === 'mon' ? dropped.char : which);
     say('leverPulled', { ...base, char: dropped.char, obeyed, ...(day === 'mon' ? {} : { dropped: which as 'older' | 'newer' }) });
-    const offered = offeredReasons(replies[k], survivor);
+    const offered = offeredReasons(replies[k], survivor, given);
     assert.equal(offered.length, 3);
     assert.equal(new Set(offered).size, 3);
     const reason = offered[choose(3)];
@@ -220,9 +222,9 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
   if (process.env.SHOW) console.log(bosses);
   const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'muted', 'unmuted', 'skipToReal']);
   const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event)).map((l) => l.id);
-  // Badge without a Monday is for people who skipped straight to the real floor. Which triples can happen
-  // depends on core's offeredReasons: a copy is never blamed again for the thing it overcorrected.
-  assert.deepEqual(never.filter((id) => !id.startsWith('triple-')), ['badge'], 'lines nobody can ever hear');
+  // Badge without a Monday is for people who skipped straight to the real floor.
+  assert.deepEqual(never, ['badge'], 'lines nobody can ever hear');
+  for (const reason of REASONS) assert.ok(heard.has(`triple-${reason}`), `"${reason}" three times can never happen`);
 });
 
 test('narrator: every event, both answers to every prediction, six triples', () => {
@@ -237,6 +239,7 @@ test('narrator: every event, both answers to every prediction, six triples', () 
 test('narrator: short lines, correct ids, files and predictions', () => {
   assert.equal(new Set(NARRATOR.map((l) => l.id)).size, NARRATOR.length);
   for (const l of NARRATOR) {
+    assert.doesNotMatch(l.text, /\b20[04]\b/, l.id);
     assert.equal(l.audio, `${l.id}.mp3`);
     assert.ok(EVENTS.includes(l.event), l.id);
     assert.equal(l.event === 'predict', l.predicts !== undefined, l.id);
