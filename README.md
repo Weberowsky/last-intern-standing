@@ -1,0 +1,85 @@
+# Last Intern Standing
+
+**Two AI interns. One trapdoor.**
+
+I needed an assistant and couldn't choose, so I built a trapdoor.
+
+![The office](web/public/share/home.png)
+
+<!-- TODO before submitting: live link, video, GitHub Pages copy, judge link -->
+**Play it:** _link_ · **Video:** _link_ · **Backup copy, no server needed:** _link_
+
+Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing drafts my replies every morning.
+
+## For judges: 60 seconds
+
+1. Pull the lever. The chair goes first.
+2. Press **Skip to the real floor** if you are in a hurry. The three practice days take about a minute.
+3. Give both interns a message you have been avoiding. Copy the better reply, it is yours to send.
+4. Drop the other one. The page shows the name of the deleted Sprite and the `404` that follows.
+5. Scroll down. The rest of the page is the rest of the building: live numbers, the server room, and the shelf of former interns.
+
+## The champion has a job
+
+This is a personal agent with an unusual hiring process. Every morning at 8:00 the champion wakes up and drafts replies to the messages I left on its desk. I mark each draft as sent, rewritten or binned. Only the counts are public. The messages stay in the `boss` Sprite's database and are never written to an intern's disk, because its copy would inherit them.
+
+## Why it needs Sprites
+
+The joke is the infrastructure.
+
+| In the office | On Fly.io |
+|---|---|
+| An intern | A Sprite with its own disk, persona and diary |
+| The trapdoor | `sprite.destroy`, then waiting for a real `404` |
+| "The survivor has been copied" | A checkpoint and a `fork`. The copy wakes up with the champion's diary |
+| The boss | A third Sprite that holds service grants for `intern` Sprites and no Fly token |
+| How interns think | The OpenRouter connector, allowed by label. No API key on any Sprite |
+
+Three Sprites is the free plan's limit, so the order matters: the loser has to be gone before the survivor can be copied. A fork chain can be 8 levels deep, so near the end the survivor moves to a clean Sprite.
+
+## What's real and what isn't
+
+- **Practice floor (Monday to Wednesday):** not live. All 204 replies were written in advance, so it costs nothing and never fails.
+- **The real floor:** live. Two Sprites answer, and the one you drop is destroyed. If the floor is busy you see an earlier real drop, labelled *Replay*.
+- **The backup copy:** no server. Any real drop shown there is labelled *Recording*.
+- **The morning numbers:** mine, from my own messages.
+- **Your message:** used for the two replies, not stored and not shown to anyone else.
+
+## Measured
+
+From inside the `boss` Sprite, 31 December 2026 ([raw log](docs/noc/a-dowod.json)):
+
+| Step | Time |
+|---|---|
+| Destroy, until `404` | about 1.2 s |
+| Checkpoint the survivor | 0.3 s |
+| Fork | 1.2 s |
+| First answer from the copy | 1.4 s |
+
+## Limits
+
+One drop at a time, a two-minute rest between drops, 48 drops a day with 12 kept for judges, one real drop per person per day. Set `AI_ENABLED=false` and the practice floor, the badge and the replays keep working.
+
+## Run it
+
+Node 24, no keys needed:
+
+```sh
+npm install
+npm run build
+MODE=fake node boss/src/server.ts   # http://localhost:8797
+npm test
+```
+
+`MODE=fake` plays the real floor with pretend computers and says so on screen.
+
+| Folder | What is in it |
+|---|---|
+| `core/` | The rules: characters, reasons, overcorrection, badge types. No dependencies |
+| `content/` | Every prepared line and the tests that keep them honest |
+| `intern/` | The agent that runs on an intern's Sprite |
+| `boss/` | The site, the real floor's state machine, the morning desk |
+| `web/` | The game |
+| `art/` | Blender scripts that draw the building |
+
+Built during Fly.io Hack-mas. MIT licence.
