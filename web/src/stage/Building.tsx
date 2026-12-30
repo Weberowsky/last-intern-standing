@@ -52,14 +52,14 @@ export const Shadow = memo(function Shadow({ who, lane, show }: { who: Char | 'c
   return s ? <img src={url(s.file)} alt="" className="shadow" style={{ ...box(s), opacity: show ? 1 : 0 }} /> : null;
 });
 
-const DEFAULTS = ['Kip', '', 'Moe', 'Dot', 'Kip IV', 'Moe II', 'Kip VII', 'Dot III'];
+export const SHELF = ['Kip', 'Morrow', 'Moe', 'Dot', 'Kip IV', 'Moe II', 'Kip VII', 'Dot III'];
 
 export const Basement = memo(function Basement({ names, newest, hit }: { names: string[]; newest: string | null; hit: Lane | null }) {
   const real = [...names];
   return (
     <>
       {(['L', 'R'] as Lane[]).map((l) => <img key={l} src={url(m.basement[`mattress-${l}`].file)} alt="" className={hit === l ? 'mattress hit' : 'mattress'} style={box(m.basement[`mattress-${l}`])} />)}
-      {m.basement.labels.map((l, i) => i === m.basement.newBoxLabel ? null : <span key={i} className="box-label" style={box(l)}>{real.length ? real.shift() : DEFAULTS[i]}</span>)}
+      {m.basement.labels.map((l, i) => i === m.basement.newBoxLabel ? null : <span key={i} className="box-label" style={box(l)}>{real.length ? real.shift() : SHELF[i]}</span>)}
       {newest && <span className="new-box"><img src={url(m.basement.box.file)} alt="" style={box(m.basement.box)} /><span className="box-label" style={box(m.basement.labels[m.basement.newBoxLabel])}>{newest}</span></span>}
     </>
   );

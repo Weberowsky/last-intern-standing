@@ -1,5 +1,5 @@
 import {
-  DAYS, NAME, bossType, copyOf, hire, internName, offeredReasons, promote, settle,
+  DAYS, NAME, bossType, copyOf, hire, internName, roman, offeredReasons, promote, settle,
   type BossType, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
   type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply,
 } from '@lis/core';
@@ -225,7 +225,7 @@ export function skipToReal() {
   stop(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
   // Nobody was raised yet, so the office lends one. A half-finished week keeps its own survivor.
   const last = state.drops.at(-1);
-  const mine = last ? promote(last.survivor, last.reason) : { char: rnd(['kip', 'morrow'] as const), gen: 2, settled: ['long' as const], fresh: null };
+  const mine = last ? promote(last.survivor, last.reason) : { char: state.real.state?.champion?.char === 'morrow' ? 'kip' as const : 'morrow' as const, gen: 2, settled: ['long' as const], fresh: null };
   const boss = state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
   set({ mine, boss, review: review(boss, mine.char), who: null });
   narrate('skipToReal');
@@ -328,8 +328,8 @@ function pollDrop(id: number) {
       setReal({ progress: p });
       if (first) { set({ lastWords: p.drop.lastWords }); if (state.real.landed) landedReal(); }
       if (p.gone && !goneSaid && ['reveal', 'proof'].includes(state.step)) { goneSaid = true; narrate('gone', 0, true); }
-      if (p.gone && p.phase === 'READY') return;
-      if (p.gone && p.phase === 'RESTING') return;
+      // Done: the board on the roof gets the new champion.
+      if (p.gone && (p.phase === 'READY' || p.phase === 'RESTING')) { void floor.state().then((f) => f && setReal({ state: f })); return; }
     }
     if (polls++ < 200) window.setTimeout(tick, 700);
   };
@@ -342,12 +342,15 @@ function landedReal() {
   if (!state.lastWords || !p || state.step !== 'rland') return;
   const spoken = sound.voice(p.drop.char, state.lastWords);
   later(Math.max(spoken, 1400) + 500, () => {
-    set({ step: 'reveal' }); sound.pop(); narrate(p.droppedOwn ? 'ownDropped' : 'championBeaten');
+    // A borrowed intern was never "yours", so the narrator keeps those lines for people who raised one.
+    set({ step: 'reveal', say: '' }); sound.pop(); if (!borrowed()) narrate(p.droppedOwn ? 'ownDropped' : 'championBeaten');
     later(4200, () => { set({ step: 'proof' }); if (state.real.progress?.gone && !goneSaid) { goneSaid = true; narrate('gone', 0, true); } });
   });
 }
 
 /* ---------- Friday ---------- */
+/** They came straight here and got an intern from the office. */
+export const borrowed = () => state.drops.length === 0;
 export const canBadge = () => state.drops.length === 3 || (state.real.progress !== null && state.reason !== null);
 export function toBadge() {
   if (!canBadge() || !state.mine) return;
@@ -355,7 +358,12 @@ export function toBadge() {
   if (state.drops.length < 3 && state.reason) {
     // They skipped practice, so the one real reason decides.
     const boss: BossType = ['sorry', 'yes'].includes(state.reason) ? 'bouncer' : ['long', 'emailspeak'].includes(state.reason) ? 'redpen' : 'therapist';
-    set({ boss, review: review(boss, state.mine.char) });
+    // Their borrowed intern may be the one in the basement. The badge shows who is still standing.
+    const p = state.real.progress, name = p?.drop.survivor.split(' ');
+    const mine: Intern = borrowed() && p?.droppedOwn && name
+      ? { char: name[0] === 'Kip' ? 'kip' : 'morrow', gen: Array.from({ length: 200 }, (_, i) => i + 1).find((n) => roman(n) === name[1]) ?? 1, settled: [state.reason], fresh: null }
+      : state.mine;
+    set({ boss, mine, review: review(boss, mine.char) });
   }
   set({ step: 'badge', day: 4 }); narrate('badge'); later(7000, () => narrate('end', 0, true)); }
 export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }

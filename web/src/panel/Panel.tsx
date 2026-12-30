@@ -53,7 +53,7 @@ export function Panel({ st }: { st: d.State }) {
 
   if (s === 'night') return (
     <Head title="Those were practice interns. These two run on real computers." say={st.say}>
-      {st.mine && <p className="note">One is the reigning champion. The other is <b>{internName(st.mine)}</b>, yours. Drop one, and its computer is deleted for good.</p>}
+      {st.mine && <p className="note">One is the reigning champion. The other is <b>{internName(st.mine)}</b>, {st.drops.length ? 'yours' : 'new here'}. Drop one, and its computer is deleted for good.</p>}
       <Big onClick={d.enterFloor}>Enter the real floor</Big>
       <Leave />
     </Head>
@@ -69,7 +69,7 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'replay') return <Head title={st.replay!.kind} say={`${st.replay!.drop.name} was dropped here for real. Reason: ${REASON[st.replay!.drop.reason].label.toLowerCase()}.`} />;
   if (s === 'ask') return <Ask st={st} />;
   if (['think', 'rleft', 'rpick'].includes(s)) return (
-    <Head title={s === 'think' ? 'Both are typing.' : 'Which reply is worse?'} say={st.say || (s === 'think' ? 'Two real computers, one awkward message.' : 'One of these is yours. We are not saying which.')}>
+    <Head title={s === 'think' ? 'Both are typing.' : 'Which reply is worse?'} say={st.say || (s === 'think' ? 'Two real computers, one awkward message.' : (st.drops.length ? 'One of these is yours. We are not saying which.' : 'One of these is the champion. We are not saying which.'))}>
       <div className="two" style={{ opacity: s === 'rpick' ? 1 : 0.5 }}>
         {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon disabled={s === 'think'} onClick={() => d.pullReal(l)}>Drop {l === 'L' ? 'A' : 'B'}</Big>)}
       </div>
@@ -82,7 +82,7 @@ export function Panel({ st }: { st: d.State }) {
     </Head>
   );
   if (s === 'rland') return <Head title={st.lastWords ? 'Last words.' : 'Asking for last words.'} say={st.say} />;
-  if (s === 'reveal') return <Head title={st.real.progress?.droppedOwn ? 'You just dropped your own intern.' : 'Your intern is the new champion.'} say={st.say} />;
+  if (s === 'reveal') return <Head title={d.borrowed() ? (st.real.progress?.droppedOwn ? 'The champion stays.' : 'There is a new champion.') : st.real.progress?.droppedOwn ? 'You just dropped your own intern.' : 'Your intern is the new champion.'} say={st.say} />;
   if (s === 'proof') return <Proof st={st} />;
   return null;
 }
