@@ -1,0 +1,66 @@
+import type { Lane } from '@lis/core';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import * as d from './game/director.ts';
+import { layout } from './stage/geometry.ts';
+import { mailOf, REAL, Stage } from './stage/Stage.tsx';
+import { Panel } from './panel/Panel.tsx';
+import { Badge } from './badge/Badge.tsx';
+import { Tour } from './tour/Tour.tsx';
+
+const MOVING: d.Step[] = ['testfall', 'testland', 'wide', 'fall', 'ride', 'rfall'];
+
+export function App() {
+  const st = useSyncExternalStore(d.subscribe, d.getState);
+  const root = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: innerWidth, h: innerHeight });
+  const [ph, setPh] = useState(190);
+  const [copied, setCopied] = useState<Lane | null>(null);
+
+  useEffect(() => { d.begin(); }, []);
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(() => { const r = root.current!.getBoundingClientRect(); setSize({ w: r.width, h: r.height }); });
+    ro.observe(root.current!); return () => ro.disconnect();
+  }, []);
+  // The camera keeps the trapdoors just above the panel, however tall it is.
+  const moving = MOVING.includes(st.step);
+  useLayoutEffect(() => { if (!moving && panel.current) setPh(panel.current.offsetHeight); }, [st.step, st.say, size, moving]);
+  useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, get state() { return d.getState(); } }; }, []);
+
+  const L = useMemo(() => layout({ ...size, panel: Math.min(ph, size.h * 0.5) }), [size, ph]);
+  const s = st.step, mail = mailOf(st), start = s === 'test', dark = REAL.includes(s) || s === 'badge' || !['pick', 'wide', 'testfall', 'fall'].includes(s);
+  const deep = ['testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal'].includes(s);
+  const night = REAL.includes(s) || s === 'badge';
+
+  async function copy(l: Lane) { try { await navigator.clipboard.writeText(st.real.answers[l]); setCopied(l); setTimeout(() => setCopied(null), 1600); } catch { /* not allowed */ } }
+
+  return (
+    <>
+      <div id="top" ref={root} className={`game ${L.desk ? 'desk' : 'phone'} ${L.compact ? 'compact' : ''} ${dark ? 'on-dark' : ''}`} style={{ ['--u' as string]: L.desk ? Math.max(0.85, Math.min(1.45, size.h / 800)) : 1 }}>
+        <Stage st={st} L={L} onCopy={copy} copied={copied} />
+
+        <header style={{ opacity: s === 'wide' ? 0 : 1 }}>
+          <b className="logo" style={{ opacity: deep || (L.compact && mail) ? 0 : 1 }}>Last Intern Standing</b>
+          <nav style={{ opacity: deep ? 0 : 1, visibility: deep || s === 'wide' ? 'hidden' : 'visible' }}>
+            <button onClick={d.toggleMute}>{st.mute ? 'Sound off' : 'Sound on'}</button>
+            {!night && s !== 'ride' && <button onClick={() => d.skipToReal()}>{L.desk ? 'Skip to the real floor' : 'Real floor'}</button>}
+          </nav>
+        </header>
+        {night && s !== 'badge' && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
+        {!night && !start && !deep && s !== 'wide' && L.desk && <div className="tag">Practice floor</div>}
+
+        {!L.desk && <div className="mail" style={{ top: L.mailTop, opacity: mail ? (s === 'clone' ? 0.35 : 1) : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 ? 'small' : ''}>{mail?.text}</b></div>}
+
+        <div className="title" aria-hidden={s !== 'wide'} style={{ opacity: s === 'wide' ? 1 : 0, transition: s === 'wide' ? 'opacity .6s .7s' : 'opacity .25s' }}>
+          <h1><span>Last Intern</span> <span>Standing</span></h1><p><span>Two AI interns.</span> <span>One trapdoor.</span></p>
+        </div>
+        {(s === 'wide' || s === 'testland') && <button className="skip" onClick={d.skipIntro}>Skip intro</button>}
+
+        {s !== 'badge' && <div ref={panel} className="panel" data-hidden={moving} inert={moving} style={{ left: L.panelX, width: L.panelW }}><Panel st={st} /></div>}
+        <div className="caption" style={{ opacity: moving && st.say ? 1 : 0 }}>{st.say}</div>
+        {s === 'badge' && st.mine && <Badge st={st} />}
+        <div className="rotate">Turn your phone upright. The interns fall downwards.</div>
+      </div>
+      <Tour />
+    </>
+  );
+}

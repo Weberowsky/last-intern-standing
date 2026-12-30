@@ -1,0 +1,359 @@
+import {
+  DAYS, NAME, bossType, copyOf, hire, internName, offeredReasons, promote, settle,
+  type BossType, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
+  type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply,
+} from '@lis/core';
+import { emails, findReply, greeting, lastWords, review, pickNarratorLine } from './content.ts';
+import { sound } from '../sound/sound.ts';
+import * as floor from './floor.ts';
+
+export type Step =
+  | 'test' | 'testfall' | 'testland' | 'wide'
+  | 'mail' | 'left' | 'right' | 'pick' | 'why' | 'fall' | 'land' | 'clone'
+  | 'ride' | 'night' | 'wait' | 'replay' | 'ask' | 'think' | 'rleft' | 'rpick' | 'rwhy' | 'rfall' | 'rland' | 'reveal' | 'proof'
+  | 'badge';
+
+export interface State {
+  step: Step;
+  day: number;
+  pair: Record<Lane, Intern>;
+  emails: Email[];
+  replies: Record<Lane, Reply | null>;
+  gen: number;
+  drops: Drop[];
+  who: Lane | null;
+  reason: Reason | null;
+  lastWords: string;
+  greeting: string;
+  /** What the narrator is saying. Always shown as a caption. */
+  say: string;
+  mute: boolean;
+  returning: boolean;
+  /** The intern who rides to the real floor and ends up on the badge. */
+  mine: Intern | null;
+  boss: BossType;
+  review: string;
+  real: {
+    state: FloorState | null; ticket: string | null; message: string; from: string; answers: Record<Lane, string>;
+    dropId: number | null; progress: DropProgress | null; failed: boolean; landed: boolean;
+  };
+  replay: { drop: RealDrop; kind: 'Replay' | 'Recording' } | null;
+}
+
+const rnd = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
+const today = () => DAYS[Math.min(state.day, 2)];
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+
+function fresh(returning: boolean): State {
+  return {
+    step: returning ? 'mail' : 'test', day: 0,
+    pair: { L: hire('kip'), R: hire('morrow') },
+    emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
+    replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
+    mute: store.get('lis-mute') === '1', returning, mine: null, boss: 'movingtarget', review: '',
+    real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, failed: false, landed: false },
+    replay: null,
+  };
+}
+
+let state: State = fresh(store.get('lis-seen') === '1');
+const listeners = new Set<() => void>();
+export const getState = () => state;
+export const subscribe = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f); };
+function set(patch: Partial<State>) { state = { ...state, ...patch }; listeners.forEach((f) => f()); }
+const setReal = (patch: Partial<State['real']>) => set({ real: { ...state.real, ...patch } });
+
+/* ---------- time ---------- */
+let timers: number[] = [];
+const later = (ms: number, f: () => void) => void timers.push(window.setTimeout(f, ms));
+const stop = () => { timers.forEach(clearTimeout); timers = []; };
+/** From Tuesday on everything is a third faster. */
+const pace = (ms: number) => (calm() ? Math.min(ms, 900) : state.day > 0 && state.step !== 'wide' ? ms * 0.67 : ms);
+
+export const FALL = { chair: 1900, intern: 3300, delay: 120 };
+
+/* ---------- the narrator ---------- */
+const used = new Set<string>();
+let prediction: NarratorLine['predicts'];
+let obeyed: boolean | undefined;
+
+function context(): NarratorWhen {
+  const last = state.drops.at(-1);
+  const same = last ? state.drops.filter((d) => d.reason === last.reason).length : 0;
+  const falling = state.who && ['why', 'fall', 'land', 'clone'].includes(state.step) ? state.pair[state.who] : last?.dropped;
+  const other = state.who ? state.pair[state.who === 'L' ? 'R' : 'L'] : last?.survivor;
+  return {
+    day: today(), char: falling?.char, reason: state.reason ?? undefined, obeyed,
+    sameReason: same === 3 ? 3 : same === 2 ? 2 : undefined,
+    dropped: state.day > 0 && falling && other && falling.gen !== other.gen ? (falling.gen < other.gen ? 'older' : 'newer') : undefined,
+    mondayDropped: state.day > 0 ? state.drops[0]?.dropped.char : undefined,
+  };
+}
+
+/** Says one line for this moment, at most once a game. Returns how long it takes. */
+function narrate(event: NarratorEvent, delay = 0, keep = false): NarratorLine | null {
+  const line = pickNarratorLine(event, context(), used);
+  if (!line) { if (!keep) set({ say: '' }); return null; }
+  used.add(line.id);
+  const go = () => { set({ say: line.text }); sound.narrator(line); };
+  if (delay) later(delay, go); else go();
+  return line;
+}
+
+/* ---------- the chair, the title, three practice days ---------- */
+export function begin() {
+  sound.setMute(state.mute);
+  floor.state().then((s) => setReal({ state: s }));
+  if (state.returning) startDay(narrateReturn);
+  else narrate('safety');
+}
+const narrateReturn = () => narrate('returning');
+
+export function dropChair() {
+  if (state.step !== 'test') return;
+  sound.unlock(); sound.lever(); sound.fall(FALL.chair);
+  set({ step: 'testfall' }); narrate('chairFall');
+  later(calm() ? 50 : FALL.chair + FALL.delay, () => {
+    set({ step: 'testland' }); sound.thump();
+    later(1500, () => { set({ step: 'wide' }); narrate('intro'); later(5600, () => startDay()); });
+  });
+}
+
+export function skipIntro() { stop(); narrate('introSkipped'); store.set('lis-seen', '1'); startDay(() => null, 2200); }
+
+function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: number) {
+  stop(); store.set('lis-seen', '1');
+  const e = state.emails[state.day];
+  obeyed = undefined; prediction = undefined;
+  set({ step: 'mail', who: null, reason: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
+  say();
+  later(pace(firstBeat ?? 2600), () => {
+    set({ step: 'left' }); sound.pop();
+    later(pace(1900), () => {
+      set({ step: 'right' }); sound.pop();
+      later(pace(1500), () => {
+        set({ step: 'pick' });
+        // He keeps quiet while you read, then tells you what you are about to do.
+        const words = `${state.replies.L?.text} ${state.replies.R?.text}`.split(/\s+/).length;
+        later(Math.min(4200, 700 + words * 90), () => { prediction = narrate('predict', 0, true)?.predicts; });
+        later(13_000, () => { sound.nudge(); narrate('waiting9', 0, true); });
+        later(24_000, () => narrate('waiting20', 0, true));
+      });
+    });
+  });
+}
+
+export function pull(lane: Lane) {
+  if (!['mail', 'left', 'right', 'pick'].includes(state.step)) return;
+  const quick = state.step !== 'pick';
+  stop(); sound.unlock(); sound.hush(); sound.lever();
+  const it = state.pair[lane], other = state.pair[lane === 'L' ? 'R' : 'L'];
+  obeyed = prediction === undefined ? undefined
+    : prediction === it.char || (prediction === 'older' && it.gen < other.gen) || (prediction === 'newer' && it.gen > other.gen);
+  set({ step: 'why', who: lane });
+  narrate(quick ? 'quickPick' : 'leverPulled');
+}
+
+export function changeMind() {
+  if (state.step === 'why') { sound.hush(); set({ step: 'pick', who: null }); }
+  if (state.step === 'rwhy') { sound.hush(); set({ step: 'rpick', who: null }); }
+}
+
+export const reasonsNow = (): Reason[] => {
+  if (!state.who) return [];
+  const r = state.replies[state.who];
+  return offeredReasons({ flaws: r?.flaws ?? [] }, state.pair[state.who === 'L' ? 'R' : 'L']);
+};
+
+export function giveReason(reason: Reason) {
+  if (state.step !== 'why' || !state.who) return;
+  stop(); sound.hush();
+  const lane = state.who, dropped = state.pair[lane], survivor = state.pair[lane === 'L' ? 'R' : 'L'];
+  const drops = [...state.drops, { day: today(), dropped, survivor, reason }];
+  set({ step: 'fall', reason, drops, lastWords: lastWords(dropped.char, reason) });
+  sound.trapdoor(); sound.fall(FALL.intern);
+  if (!narrate('reasonGiven', 0, true)) narrate('fall');
+  later(calm() ? 50 : FALL.intern + FALL.delay, () => {
+    set({ step: 'land', say: '' }); sound.thump(); sound.hush();
+    const spoken = sound.voice(dropped.char, state.lastWords);
+    later(Math.max(spoken, 1100) + 250, () => narrate('land'));
+  });
+}
+
+/** After Monday and Tuesday a copy arrives. After Wednesday nobody is copied: the lift goes to the real floor. */
+export function up() {
+  if (state.step !== 'land' || !state.who || !state.reason) return;
+  stop(); sound.hush();
+  const lane = state.who, keep: Lane = lane === 'L' ? 'R' : 'L', survivor = state.pair[keep];
+  if (state.day === 2) {
+    const mine = promote(survivor, state.reason), boss = bossType(state.drops);
+    set({ mine, boss, review: review(boss, mine.char), step: 'ride', say: '' });
+    narrate('promoted');
+    later(calm() ? 1200 : 4200, enterNight);
+    return;
+  }
+  const gen = state.gen + 1, copy = copyOf(survivor, state.reason, gen);
+  set({ step: 'clone', say: '', gen, greeting: greeting(copy), pair: { [keep]: survivor, [lane]: copy } as Record<Lane, Intern> });
+  sound.lift();
+  later(calm() ? 200 : 1500, () => {
+    sound.pop();
+    const spoken = sound.voice(copy.char, state.greeting);
+    later(Math.max(spoken, 1200) + 250, () => narrate('copyArrives'));
+  });
+}
+
+export function nextDay() {
+  if (state.step !== 'clone' || !state.who) return;
+  const lane = state.who, keep: Lane = lane === 'L' ? 'R' : 'L';
+  sound.hush();
+  set({ day: state.day + 1, pair: { ...state.pair, [keep]: settle(state.pair[keep]) } });
+  startDay();
+}
+
+/* ---------- the real floor ---------- */
+export function skipToReal() {
+  if (state.mine && ['night', 'wait', 'ask'].includes(state.step)) return;
+  stop(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
+  // Nobody was raised yet, so the office lends one. A half-finished week keeps its own survivor.
+  const last = state.drops.at(-1);
+  const mine = last ? promote(last.survivor, last.reason) : { char: rnd(['kip', 'morrow'] as const), gen: 2, settled: ['long' as const], fresh: null };
+  const boss = state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
+  set({ mine, boss, review: review(boss, mine.char), who: null });
+  narrate('skipToReal');
+  enterNight(true);
+}
+
+async function enterNight(keepSay?: boolean) {
+  set({ step: 'night', day: 3, who: null });
+  if (keepSay !== true) narrate('floorEnter');
+  const s = await floor.state();
+  setReal({ state: s });
+}
+
+export async function enterFloor() {
+  stop(); sound.hush();
+  const s = await floor.state();
+  setReal({ state: s });
+  if (s?.open && state.mine) {
+    const t = await floor.enter(state.mine);
+    if (t) { setReal({ ticket: t.ticket }); set({ step: 'ask' }); narrate('floorAsk'); return; }
+  }
+  const drop = s?.replay ?? floor.RECORDING;
+  set({ step: 'wait', replay: drop ? { drop, kind: s?.replay ? 'Replay' : 'Recording' } : null });
+  narrate('floorWait'); pollFloor();
+}
+
+function pollFloor() {
+  later(4000, async () => {
+    if (state.step !== 'wait') return;
+    const s = await floor.state(); setReal({ state: s });
+    pollFloor();
+  });
+}
+
+export function watchReplay() {
+  if (!state.replay) return;
+  stop(); sound.hush(); sound.unlock();
+  const d = state.replay.drop;
+  set({ step: 'replay', who: 'L', lastWords: d.lastWords, say: '' });
+  later(900, () => {
+    set({ step: 'rfall' }); sound.trapdoor(); sound.fall(FALL.intern);
+    later(calm() ? 50 : FALL.intern + FALL.delay, () => {
+      sound.thump(); set({ step: 'rland' }); sound.voice(d.char, d.lastWords);
+      later(3600, () => set({ step: 'proof' }));
+    });
+  });
+}
+
+export async function ask(message: string, preset?: Email) {
+  if (state.step !== 'ask' || !state.real.ticket) return;
+  stop(); sound.hush();
+  setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message' });
+  set({ step: 'think', say: '' });
+  const [a] = await Promise.all([floor.ask(state.real.ticket, preset ? { preset: preset.id } : { message }), wait(1500)]);
+  if (!a) return failed();
+  setReal({ answers: { L: a.left, R: a.right } });
+  set({ step: 'rleft' }); sound.pop();
+  later(1500, () => { set({ step: 'rpick' }); sound.pop(); later(2600, () => narrate('floorChoose', 0, true)); });
+}
+
+/** Errors never reach the player. The office shows an earlier drop instead. */
+function failed() {
+  setReal({ failed: true, ticket: null });
+  const drop = state.real.state?.replay ?? floor.RECORDING;
+  set({ step: 'wait', replay: drop ? { drop, kind: state.real.state?.replay ? 'Replay' : 'Recording' } : null });
+  narrate('floorWait'); pollFloor();
+}
+
+export function pullReal(lane: Lane) {
+  if (!['rleft', 'rpick'].includes(state.step)) return;
+  stop(); sound.hush(); sound.lever();
+  set({ step: 'rwhy', who: lane, say: '' });
+}
+
+export async function giveRealReason(reason: Reason) {
+  if (state.step !== 'rwhy' || !state.who || !state.real.ticket) return;
+  stop(); sound.hush();
+  const res = await floor.drop(state.real.ticket, state.who, reason);
+  if (!res) return failed();
+  setReal({ dropId: res.id, progress: null, landed: false });
+  set({ step: 'rfall', reason, lastWords: '' });
+  sound.trapdoor(); sound.fall(FALL.intern); narrate('floorDrop');
+  pollDrop(res.id);
+  later(calm() ? 50 : FALL.intern + FALL.delay, () => { sound.thump(); set({ step: 'rland', say: '' }); setReal({ landed: true }); landedReal(); });
+}
+
+function pollDrop(id: number) {
+  const tick = async () => {
+    const p = await floor.progress(id);
+    if (state.real.dropId !== id) return;
+    if (p) {
+      const first = !state.lastWords && p.drop.lastWords;
+      setReal({ progress: p });
+      if (first) { set({ lastWords: p.drop.lastWords }); if (state.real.landed) landedReal(); }
+      if (p.gone && !goneSaid && ['reveal', 'proof'].includes(state.step)) { goneSaid = true; narrate('gone', 0, true); }
+      if (p.gone && p.phase === 'READY') return;
+      if (p.gone && p.phase === 'RESTING') return;
+    }
+    if (polls++ < 200) window.setTimeout(tick, 700);
+  };
+  let polls = 0; goneSaid = false; tick();
+}
+let goneSaid = false;
+
+function landedReal() {
+  const p = state.real.progress;
+  if (!state.lastWords || !p || state.step !== 'rland') return;
+  const spoken = sound.voice(p.drop.char, state.lastWords);
+  later(Math.max(spoken, 1400) + 500, () => {
+    set({ step: 'reveal' }); sound.pop(); narrate(p.droppedOwn ? 'ownDropped' : 'championBeaten');
+    later(4200, () => { set({ step: 'proof' }); if (state.real.progress?.gone && !goneSaid) { goneSaid = true; narrate('gone', 0, true); } });
+  });
+}
+
+/* ---------- Friday ---------- */
+export function toBadge() { stop(); sound.hush(); setReal({ dropId: null }); set({ step: 'badge', day: 4 }); narrate('badge'); later(7000, () => narrate('end', 0, true)); }
+export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
+
+export function again() {
+  stop(); sound.hush(); used.clear();
+  const mute = state.mute; state = { ...fresh(true), mute }; set({});
+  floor.state().then((s) => setReal({ state: s })); startDay(narrateReturn);
+}
+
+export function toggleMute() {
+  const mute = !state.mute; store.set('lis-mute', mute ? '1' : '0');
+  if (!mute) sound.unlock();
+  set({ mute }); sound.setMute(mute); narrate(mute ? 'muted' : 'unmuted', 0, true);
+}
+
+/** Jump straight to a moment. Used by the screenshot checks, never linked from the page. */
+export function debugJump(patch: Partial<State>) { stop(); set(patch); }
+export const nameOf = (i: Intern) => internName(i);
+export const plain = (i: Intern) => NAME[i.char];
+export type { Day };

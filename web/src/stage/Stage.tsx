@@ -1,0 +1,219 @@
+import { internName, REASON, type Lane } from '@lis/core';
+import { memo, type CSSProperties, type ReactNode } from 'react';
+import { calm, FALL, type State, type Step } from '../game/director.ts';
+import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
+import { artOf, Person, Svg } from './Figure.tsx';
+
+const base = import.meta.env.BASE_URL;
+const is = (s: Step, ...a: Step[]) => a.includes(s);
+export const REAL: Step[] = ['night', 'wait', 'replay', 'ask', 'think', 'rleft', 'rpick', 'rwhy', 'rfall', 'rland', 'reveal', 'proof'];
+const LANES: Lane[] = ['L', 'R'];
+
+export function shotOf(s: Step): Shot {
+  if (s === 'wide') return 'wide';
+  return is(s, 'testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal') ? 'deep' : 'room';
+}
+
+/** What is lit right now. 'all' = the lights are on everywhere. */
+function lightOf(st: State): 'all' | 'L' | 'R' | 'both' | 'none' | 'deepL' | 'deepR' {
+  const { step: s, who } = st;
+  if (is(s, 'testfall', 'wide', 'fall', 'rfall', 'pick')) return 'all';
+  if (s === 'test') return 'L';
+  if (s === 'testland') return 'deepL';
+  if (is(s, 'left', 'rleft')) return 'L';
+  if (s === 'right') return 'R';
+  if (is(s, 'why', 'clone', 'rwhy', 'replay')) return who ?? 'L';
+  if (is(s, 'land', 'rland', 'reveal')) return who === 'R' ? 'deepR' : 'deepL';
+  if (is(s, 'rpick', 'think', 'ask')) return 'both';
+  return 'none';
+}
+
+const cone = (x: number, top: number, bottom: number, a: number, b: number) => `M${x - a} ${top} L${x - b} ${bottom} Q${x} ${bottom + 16} ${x + b} ${bottom} L${x + a} ${top} Z`;
+const ROOM = `M0 176 H${B.w} V702 H0 Z`, DEEP = `M0 1500 H${B.w} V2406 H0 Z`;
+const top = 218, floor = G.feet + 6, mat = G.feet + G.fall + 8;
+const PLANES = {
+  none: ROOM,
+  L: ROOM + cone(G.lane.L, top, floor, 24, 86), R: ROOM + cone(G.lane.R, top, floor, 24, 86),
+  both: ROOM + cone(G.lane.L, top, floor, 24, 86) + cone(G.lane.R, top, floor, 24, 86),
+  deepL: DEEP + cone(G.lane.L, 1836, mat, 34, 96), deepR: DEEP + cone(G.lane.R, 1836, mat, 34, 96),
+};
+
+const Plane = memo(function Plane({ id, on }: { id: keyof typeof PLANES; on: boolean }) {
+  const deep = id.startsWith('deep'), y = deep ? 1500 : 176, h = deep ? 906 : 526;
+  return (
+    <svg className="plane" aria-hidden="true" viewBox={`0 ${y} ${B.w} ${h}`} style={{ top: y, height: h, opacity: on ? (deep ? 0.6 : 0.8) : 0 }}>
+      <path d={PLANES[id]} fillRule="evenodd" fill="#14212e" />
+    </svg>
+  );
+});
+
+function Lids({ lane, open, lit }: { lane: Lane; open: boolean; lit: boolean }) {
+  const x = G.lane[lane];
+  if (ART === 'deep') return null;
+  const flap = (side: -1 | 1): CSSProperties => ({
+    left: side < 0 ? x - 44 : x - 2, top: 632, transformOrigin: side < 0 ? '2px 9px' : '44px 9px', transform: open ? `rotate(${side < 0 ? 88 : -88}deg)` : 'none',
+  });
+  const art = (
+    <svg viewBox="0 0 48 18" width="48" height="18"><rect x="2" y="5" width="42" height="9" fill="#ff5a1f" stroke="#1b2a38" strokeWidth="2.2" />
+      <path d="M8 13 l5 -7 h5 l-5 7 Z M21 13 l5 -7 h5 l-5 7 Z M34 13 l5 -7 h5 l-5 7 Z" fill="#1b2a38" /></svg>
+  );
+  return (
+    <div className="lids" data-open={open} style={{ opacity: lit ? 1 : 0.3 }}>
+      <div className="flap" style={flap(-1)}>{art}</div><div className="flap" style={flap(1)}>{art}</div>
+    </div>
+  );
+}
+
+const at = (lane: Lane, dy = 0): CSSProperties => ({ left: G.lane[lane], top: G.feet + dy });
+const ease = 'cubic-bezier(.45,.02,.8,.86)';
+const fallT = (ms: number) => (calm() ? 'none' : `transform ${ms}ms ${ease} ${FALL.delay}ms`);
+
+function Bubble({ lane, children, y, tone = 'white', wide, dim, show, action }: { lane: Lane; children: ReactNode; y: number; tone?: 'white' | 'yellow'; wide?: boolean; dim?: boolean; show: boolean; action?: ReactNode }) {
+  const w = wide ? 214 : lane === 'L' ? 182 : 170;
+  const x = lane === 'L' ? 14 : B.w - 14 - w;
+  const len = typeof children === 'string' ? children.length : 0;
+  return (
+    <div className={`bubble ${tone}`} style={{ left: x, width: w, bottom: B.h - y, opacity: show ? (dim ? 0.34 : 1) : 0, visibility: show ? 'visible' : 'hidden', fontSize: wide ? 16.5 : len > 125 ? 13.2 : 14.5 }}>
+      {children}{action}
+      <svg aria-hidden="true" viewBox="0 0 26 18" width="26" height="18" style={{ left: G.lane[lane] - x - 15 }}><path d="M1 0 L9 16 L23 0" className="tail" /></svg>
+    </div>
+  );
+}
+
+const DAYNAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+
+export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy: (lane: Lane) => void; copied: Lane | null }) {
+  const { step: s, who } = st, shot = shotOf(s), light = lightOf(st), real = REAL.includes(s) || s === 'badge';
+  const chairDown = is(s, 'testfall', 'testland'), intro = s === 'test' || chairDown || s === 'wide';
+  const falling = is(s, 'fall', 'land', 'rfall', 'rland', 'reveal'), down = falling ? who : null;
+  const deepNow = shot === 'deep', after = s === 'clone';
+  const camT = calm() ? 'none'
+    : is(s, 'testfall', 'testland') ? fallT(FALL.chair) : falling ? fallT(FALL.intern)
+    : `transform ${s === 'wide' ? '1.5s cubic-bezier(.55,0,.1,1)' : '1.35s cubic-bezier(.6,0,.15,1)'}`;
+  const darkCity = light === 'all' ? (real ? 0.62 : 0) : real ? 0.86 : deepNow ? 0.55 : 0.78;
+  const headY = G.feet - 200 * G.scale, deepHead = headY + G.fall;
+  const showReplies = is(s, 'left', 'right', 'pick', 'why');
+  const shake = is(s, 'testland', 'land', 'rland') && !calm();
+  const lastDrop = st.drops.at(-1);
+  const revealed = is(s, 'reveal', 'proof');
+  const drop = st.real.progress?.drop;
+
+  return (
+    <div className="stage" data-step={s}>
+      <div className={shake ? 'shake' : ''} style={{ position: 'absolute', inset: 0 }}>
+        <div className="layer" style={{ width: CITY.w, height: CITY.h, transform: L.city[shot], transition: camT }}>
+          <img src={`${base}art/flat/city.webp`} alt="" width={CITY.w} height={CITY.h} />
+        </div>
+        <div className="dark" style={{ opacity: darkCity }} />
+
+        {L.desk && (
+          <div className="layer boards" style={{ width: CITY.w, height: 10, transform: L.city[shot], transition: camT }}>
+            <MailBoard st={st} />
+            <ChampionBoard st={st} on={is(s, 'clone', 'land', 'ride', 'night', 'wait') || (st.drops.length > 0 && is(s, 'pick'))} hide={s === 'wide'} />
+          </div>
+        )}
+
+        <div className="layer building" style={{ width: B.w, height: B.h, transform: L.cam[shot], transition: camT }}>
+          <img src={`${base}art/flat/building.webp`} alt="" width={B.w} height={B.h} />
+          {(Object.keys(PLANES) as (keyof typeof PLANES)[]).map((id) => <Plane key={id} id={id} on={light === id} />)}
+          {LANES.map((l) => <Lids key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} lit={light === 'all' || light === 'both' || light === l || deepNow} />)}
+
+          {/* basement */}
+          <div className="caretaker" style={{ opacity: s === 'testland' ? 1 : 0 }}><Svg art="caretaker" /></div>
+          <div className="say-works" style={{ opacity: s === 'testland' ? 1 : 0 }}>Works.</div>
+          {lastDrop && is(s, 'land', 'clone') && <div className={`carton ${who}`}><span>{internName(lastDrop.dropped)}</span></div>}
+
+          <div className="actor chair" style={{ ...at('L'), opacity: intro ? 1 : 0, transform: `translate3d(0, ${chairDown || s === 'wide' ? G.fall : 0}px, 0) rotate(${chairDown || s === 'wide' ? -14 : 0}deg)`, transition: chairDown ? fallT(FALL.chair) : 'none' }}><Svg art="chair" /></div>
+
+          {/* practice floor: two people */}
+          {!real && s !== 'ride' && LANES.map((l) => {
+            const it = st.pair[l], arriving = after && who === l, dropped = down === l;
+            const lit = light === 'all' || light === l || deepNow;
+            if (arriving) return (
+              <div key="new" className="shaft"><div className="actor arrive" style={{ left: G.lane[l] - 12, top: G.feet - 216 }}><Person art={artOf(it.char)} gen={it.gen} /></div></div>
+            );
+            return (
+              <div key={l + internName(it)} className="actor" style={{
+                ...at(l), opacity: intro ? 0 : 1,
+                transform: `translate3d(${intro ? (l === 'L' ? -46 : 46) : 0}px, ${dropped ? G.fall : 0}px, 0)`,
+                transition: calm() ? 'none' : falling ? fallT(FALL.intern) : 'transform .6s cubic-bezier(.2,.8,.3,1) .6s, opacity .4s .6s',
+              }}>
+                <div className={dropped && s === 'land' ? 'bounce' : ''}><Person art={artOf(it.char, dropped)} gen={it.gen} lit={lit} /></div>
+              </div>
+            );
+          })}
+          {after && lastDrop && who && <div className="actor" style={at(who, G.fall)}><Person art={artOf(lastDrop.dropped.char)} gen={lastDrop.dropped.gen} /></div>}
+          {falling && !real && who && st.pair[who].char === 'kip' && <Papers lane={who} />}
+
+          {/* the real floor: two boxes with legs */}
+          {real && s !== 'badge' && LANES.filter((l) => s !== 'replay' || l === 'L').map((l) => {
+            const dropped = down === l || (s === 'proof' && who === l);
+            const bare = revealed && drop;
+            return (
+              <div key={'real' + l} className="actor" style={{
+                ...at(l), transform: `translate3d(0, ${dropped ? G.fall : 0}px, 0)`, transition: falling ? fallT(FALL.intern) : 'none',
+              }}>
+                <div className={dropped && s === 'rland' ? 'bounce' : ''}>
+                  {bare && l === who ? <Person art={artOf(drop.char)} /> : <Person art="boxed" lit={light !== 'none'} />}
+                  <div className={`carton-head ${bare && l === who ? 'off' : ''}`}><Person art="box" letter={l === 'L' ? 'A' : 'B'} /></div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* speech */}
+          {!real && LANES.map((l) => (
+            <Bubble key={l} lane={l} y={headY - 12} show={showReplies && (l === 'L' || s !== 'left')} dim={(s === 'right' && l === 'L') || (s === 'why' && who !== l)}>
+              {st.replies[l]?.text ?? ''}
+            </Bubble>
+          ))}
+          {real && LANES.map((l) => (
+            <Bubble key={'r' + l} lane={l} y={headY - 8} show={s === 'think' || (is(s, 'rleft', 'rpick', 'rwhy') && (l === 'L' || s !== 'rleft'))} dim={s === 'rwhy' && who !== l}
+              action={is(s, 'rpick', 'rwhy') ? <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button> : undefined}>
+              {s === 'think' ? '. . .' : st.real.answers[l]}
+            </Bubble>
+          ))}
+          <Bubble lane={who ?? 'L'} y={deepHead - 10} wide show={is(s, 'land', 'rland') && !!st.lastWords}>{st.lastWords}</Bubble>
+          <Bubble lane={who ?? 'L'} y={headY - 10} wide tone="yellow" show={after} key={'g' + st.gen}><span className="late">{st.greeting}</span></Bubble>
+
+          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) ? 0 : 1 }}>
+            {DAYNAMES.map((d, i) => <div key={d} data-on={i === st.day} data-done={i < st.day}>{d}</div>)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Papers({ lane }: { lane: Lane }) {
+  if (calm()) return null;
+  return <>{[0, 1, 2, 3].map((i) => <i key={i} className="paper" style={{ left: G.lane[lane] - 34 + i * 19, top: G.feet - 120 - i * 14, animationDelay: `${180 + i * 90}ms`, ['--fall' as string]: `${G.fall + 96 + i * 12}px`, ['--spin' as string]: `${(i % 2 ? -1 : 1) * (220 + i * 90)}deg` }} />)}</>;
+}
+
+export function mailOf(st: State): { from: string; text: string } | null {
+  if (is(st.step, 'mail', 'left', 'right', 'pick', 'why', 'clone')) return st.emails[Math.min(st.day, 2)];
+  if (is(st.step, 'think', 'rleft', 'rpick', 'rwhy')) return { from: st.real.from, text: st.real.message };
+  return null;
+}
+
+function MailBoard({ st }: { st: State }) {
+  const m = mailOf(st);
+  return (
+    <div className="mail-board" style={{ opacity: m ? (st.step === 'clone' ? 0.35 : 1) : 0 }}>
+      <svg viewBox="0 0 330 260" width="330" height="260" aria-hidden="true"><path d="M142 60 V250 M296 60 V250 M142 160 L296 208 M296 160 L142 208" stroke="#1b2a38" strokeWidth="5" fill="none" /></svg>
+      <div><small>{m?.from}</small><b style={{ fontSize: (m?.text.length ?? 0) > 120 ? 18 : (m?.text.length ?? 0) > 60 ? 23 : 27 }}>{m?.text}</b></div>
+    </div>
+  );
+}
+
+function ChampionBoard({ st, on, hide }: { st: State; on: boolean; hide: boolean }) {
+  const c = st.real.state?.champion ?? { name: 'The champion', char: 'morrow' as const, dropsSurvived: null };
+  return (
+    <div className="champ" style={{ opacity: hide ? 0 : on ? 1 : 0.35 }}>
+      <svg viewBox="0 0 250 120" width="250" height="120" aria-hidden="true"><path d="M60 0 V120 M190 0 V120" stroke="#1b2a38" strokeWidth="5" /></svg>
+      <div><span className="portrait"><Svg art={artOf(c.char)} /></span>
+        <p>Waiting on the real floor<b>{c.name}</b>{c.dropsSurvived === null ? 'Undefeated so far' : c.dropsSurvived === 1 ? '1 drop survived' : `${c.dropsSurvived} drops survived`}</p></div>
+    </div>
+  );
+}
+export { REASON };

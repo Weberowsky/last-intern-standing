@@ -12,7 +12,8 @@
     "@fontsource/b612": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@lis/core": "0.1.0"
+    "@lis/core": "0.1.0",
+    "@lis/content": "0.1.0"
   },
   "devDependencies": {
     "vite": "^8.4.6",

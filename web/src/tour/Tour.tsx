@@ -1,0 +1,60 @@
+import { REASON, REASONS, type Building } from '@lis/core';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import * as floor from '../game/floor.ts';
+import { ART, B } from '../stage/geometry.ts';
+
+const base = import.meta.env.BASE_URL;
+
+/** The rest of the page is the rest of the building. Scrolling down is falling, only slower. */
+function Floor({ n, id, children, side = 'right' }: { n: number; id: string; children: ReactNode; side?: 'left' | 'right' }) {
+  const y = B.floors[n], h = B.floors[n + 1] - y;
+  return (
+    <section className={`floor ${side}`} id={id}>
+      <div className="slice" style={{ aspectRatio: `${B.w} / ${h}` }}><img loading="lazy" alt="" src={`${base}art/${ART}/building.webp`} style={{ top: `${(-y / h) * 100}%` }} /></div>
+      <div className="plaque">{children}</div>
+    </section>
+  );
+}
+
+export function Tour() {
+  const [b, setB] = useState<Building | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); void floor.building().then(setB); } }, { rootMargin: '300px' });
+    io.observe(ref.current!); return () => io.disconnect();
+  }, []);
+  const max = Math.max(1, ...Object.values(b?.accounting.byReason ?? {}));
+  return (
+    <main id="tour" ref={ref} className="tour">
+      <Floor n={1} id="accounting">
+        <h3><i>4</i>Accounting</h3>
+        {b ? <>
+          <p><b>{b.accounting.drops}</b> {b.accounting.drops === 1 ? 'intern' : 'interns'} dropped on the real floor.</p>
+          <ul className="bars">{REASONS.map((r) => <li key={r}><span>{REASON[r].label}</span><em style={{ width: `${((b.accounting.byReason[r] ?? 0) / max) * 100}%` }} /><b>{b.accounting.byReason[r] ?? 0}</b></li>)}</ul>
+        </> : <p>The numbers are kept on the live site. This copy only has the furniture.</p>}
+      </Floor>
+      <Floor n={2} id="how" side="left">
+        <h3><i>3</i>This could have been an email</h3>
+        <p>You read one awkward message and two replies. You drop the worse intern and say why. The survivor is copied, and the copy takes your note far too literally. After three practice days your intern meets the champion on the real floor, where each of them is an agent on its own Fly.io Sprite. The loser’s Sprite is destroyed, and the winner gets copied.</p>
+      </Floor>
+      <Floor n={3} id="servers">
+        <h3><i>2</i>Server room</h3>
+        {b ? <ul className="servers">{b.servers.map((s) => <li key={s.name}><b>{s.name}</b><span>{s.role}</span><em>{s.status}</em></li>)}</ul> : <p>Three Sprites: one boss, two interns. Do not pet the servers.</p>}
+      </Floor>
+      <Floor n={4} id="kitchen" side="left">
+        <h3><i>1</i>Kitchen</h3>
+        {b?.shift ? <><p>The champion has a day job. Every morning it drafts replies for Filip, who built this office.</p><p className="shift">{b.shift.line}</p></>
+          : <p>The champion has a day job. Every morning it drafts replies for Filip, who built this office. Someone also microwaves fish.</p>}
+      </Floor>
+      <Floor n={5} id="basement">
+        <h3><i>B</i>Former interns</h3>
+        {b?.basement.length ? <ul className="shelf">{b.basement.slice(0, 12).map((x) => <li key={x.id}><b>{x.name}</b><span>{REASON[x.reason].label}</span><q>{x.lastWords}</q><code>{x.sprite}</code>{x.mode === 'fake' && <small>demo</small>}</li>)}</ul>
+          : <p>The shelf is empty. Everyone is still employed.</p>}
+      </Floor>
+      <footer>
+        <p><b>What is real:</b> the three practice days use replies written in advance. The real floor runs live on Fly.io Sprites, and a dropped intern’s Sprite is deleted.</p>
+        <a href="#top">Take the lift back up</a>
+      </footer>
+    </main>
+  );
+}
