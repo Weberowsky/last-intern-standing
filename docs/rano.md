@@ -11,7 +11,9 @@ npx vite build web
 $env:MODE="fake"; node boss/src/server.ts
 ```
 
-Potem otwórz http://localhost:8797. Żeby zagrać na telefonie w tej samej sieci, wpisz adres laptopa zamiast `localhost`.
+Potem otwórz http://localhost:8797.
+
+Na telefonie w tej samej sieci: zostaw ten serwer włączony, w drugim oknie uruchom `npx vite web --host --port 5180` i otwórz na telefonie adres, który się wypisze przy „Network”. Windows może zapytać o zgodę na dostęp do sieci. Tego połączenia nie sprawdzałem.
 
 Zrzuty bez uruchamiania: `docs/noc/b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwe-pietro.jpg`, a same piętra w `d-pietra.png`.
 
