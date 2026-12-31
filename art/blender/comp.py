@@ -14,7 +14,7 @@ def seam(c,top=True,bot=True,y0=0):
         if bot: c[-4:,i:j]=INKC
 if want('f5'):
     for n in ('f5c','f5h','f5o'):
-        c,sky=ink(n); c[sky]=INKC*0+c[sky]; seam(c,False,y0=int(np.argmin(sky[:,975]))); save(n,np.dstack([c,np.where(sky,0,255)]))
+        c,al=ink(n); y0=int(np.argmax(al[:,975]>128)); al[y0+6:]=255; seam(c,False,y0=y0); save(n,np.dstack([c,al]))
     b0=shmask(rd('base','sun')[...,1])
     for n,x in SHADOWS:
         k=n+('_L' if x<0 else '_R'); d=np.clip(shmask(rd('sh_'+k,'sun')[...,1])-b0,0,1); d=cv2.morphologyEx(d,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))

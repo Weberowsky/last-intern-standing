@@ -58,13 +58,17 @@ for k,v in PPL.items():
         out(f,shrink(im,w,h),90); out(f.replace('.webp','-look.webp'),shrink(look(im,CUT[n]),w,h),90)
         M['people'].append(entry(f,X,Y,vw*s,vh*s,id=NM[n],floor=k[-1],look=f.replace('.webp','-look.webp')))
 # 6. miasto
-t=rd('town'); e=rd('earth'); cl=cv2.imread('p/clouds.png',-1)
+def clouds():   # p/clouds.png ma wklejone niebo: zamien je na przezroczystosc, zostawiajac wygladzony kontur
+    im=cv2.imread('p/clouds.png').astype(np.float32); sky=im[5,5]; ink=np.array([0x38,0x2a,0x1b],np.float32)
+    near=(np.abs(im-sky).max(-1)<3).astype(np.uint8); _,lab=cv2.connectedComponents(near); bg=lab==lab[5,5]; ed=cv2.dilate(bg.astype(np.uint8),np.ones((5,5),np.uint8)).astype(bool)&~bg
+    al=np.where(bg,0,255).astype(np.float32); t=np.clip(((sky-im)@(sky-ink))/((sky-ink)@(sky-ink)),0,1); al[ed]=t[ed]*255; im[ed|bg]=ink; return np.dstack([im,al]).astype(np.uint8)
+t=rd('town'); e=rd('earth'); cl=clouds()
 out('town-houses.webp',shrink(t,2560,t.shape[0]*2//5),88); out('town-earth.webp',shrink(e,2560,1768),86); out('town-clouds.webp',shrink(cl,2560,480),88)
 M['town']={'w':1280,'h':1700,'ground':816,'layers':[entry('town-clouds.webp',0,0,1280,240),entry('town-houses.webp',0,300,1280,t.shape[0]/5),entry('town-earth.webp',0,816,1280,884)]}
 # 7. swiatlo: granatowa plaszczyzna z ostrym wycieciem
 def cone(x0,x1,y0,y1,a,b,r): return f'M{x0-a} {y0} L{x1-b} {y1} A{b} {r} 0 0 0 {x1+b} {y1} L{x0+a} {y0} Z'
 A,B=cone(106,104,282,620,35,82,16),cone(284,286,282,620,35,82,16); ROOM='M0 196 H390 V702 H0 Z '; DB='M0 1826 H390 V2406 H0 Z '
-P={'L':(ROOM+A,196,506),'R':(ROOM+B,196,506),'both':(ROOM+A+' '+B,196,506),'none':(ROOM,196,506),'deepL':(DB+cone(98,104,1830,2150,40,66,14),1826,580),'deepR':(DB+cone(292,286,1830,2150,40,66,14),1826,580),
+P={'L':(ROOM+A,196,506),'R':(ROOM+B,196,506),'both':(ROOM+A+' '+B,196,506),'none':(ROOM,196,506),'deepL':(DB+cone(98,104,1828,2180,40,72,12),1826,580),'deepR':(DB+cone(292,286,1828,2180,40,72,12),1826,580),
    'message':(ROOM+'M40 196 L4 0 H386 L350 196 Z',0,702)}
 os.makedirs(OUT+'light',exist_ok=True); M['light']={'color':'#1b2a38','masks':{}}
 for n,(p,y,h) in P.items():

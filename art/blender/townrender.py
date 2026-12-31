@@ -7,7 +7,7 @@ IT=OUTD+'t/town_items.json'
 if len(sys.argv)<2:
     C['to']=None; z=Scene('#d4e6ee',D=t.TD,width=t.TW,w=WT); t.town(); z.so.rotation_euler=(Vector((.5,1.0,-.42))).to_track_quat('-Z','Y').to_euler()
     json.dump(t.ITEMS,open(IT,'w')); z.passes({'town':CAM})
-c,sky=ink('town',dd_t=.14)
+c,al=ink('town',dd_t=.14)
 def item(name,x,y,z,k,clip=1):   # z: gora parapetu
     _,vy,_,vh=PJ[name]; put(c,name,x,y,z+(vy+vh*clip-1)/100*k,CAM,D=t.TD,width=t.TW,k=k,clip=clip)
 dep=rd('town','nd')[...,0]*24
@@ -20,5 +20,5 @@ for k,x,y,z,a,b,yd in json.load(open(IT)):
     if k==0: item('cat',x+(a-2)*.05,y,z,.85)
     if k==2: item('wplant',x,y,z,.85)
     if k==5: item(f'per{b}',x-.03,y,z,.72,.62)
-c[-6:][~sky[-6:]]=INKC
-cv2.imwrite(OUTD+'town.png',np.clip(np.dstack([c,np.where(sky,0,255)]),0,255).astype(np.uint8))
+c[-6:]=INKC; al[-6:]=255
+cv2.imwrite(OUTD+'town.png',np.clip(np.dstack([c,al]),0,255).astype(np.uint8))

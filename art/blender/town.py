@@ -28,6 +28,9 @@ def house(x0,x1,ytop,col,trim,cols,seed,yd,roof=None,dep=2.4,door=None,shop=Fals
     L,R=(dc+.36,b-.14) if (door if door is not None else .22)<.5 else (a+.14,dc-.36)
     if shop:
         m=(L+R)/2; w=R-L; box(m,yd-.02,.46,w,.06,.56,wh,0); box(m,yd-.04,.46,w-.1,.06,.46,gl,0); n=max(4,int(w/.16)); 
+        for i,cc in enumerate(('#c9a558','#8fb7a6','#c8506e','#e6e2d3','#5a7fa8')):   # towar na wystawie
+            q=L+.16+(w-.32)*i/4; h=(.2,.14,.24,.17,.21)[i]
+            box(q,yd-.08,.24+h/2,.17,.05,h,M(cc),0) if i%2 else cyl(q,yd-.08,.24+h/2,.075,h,M(cc),bev=0)
         for i in range(n): box(L+w*(i+.5)/n,yd-.2,.84,w/n,.42,.05,t if i%2 else wh,0,(24,0,0))
     else:
         n=max(1,int((R-L)/.75)); 

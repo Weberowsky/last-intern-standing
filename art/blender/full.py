@@ -74,7 +74,7 @@ class Scene:
         sun=bpy.data.lights.new('sun','SUN'); sun.energy=3; sun.angle=.004; z.so=bpy.data.objects.new('sun',sun); S.collection.objects.link(z.so); z.so.rotation_euler=(Vector((.5,1.5,-.36))).to_track_quat('-Z','Y').to_euler(); z.so.hide_render=True; z.bg=S.world.node_tree.nodes['Background']
     def shot(z,tag,name,c,px,s,vt,den=False,filt=.01):
         vis(name[:2] if name[:2] in C else 'f5')
-        S.cycles.samples=s; S.cycles.use_denoising=den; S.cycles.use_adaptive_sampling=False; S.cycles.filter_width=filt; S.view_settings.view_transform=vt; cam(*c,f'{T}{name}_{tag}.png',D=z.D,W=z.width,px=px)
+        S.cycles.samples=s; S.cycles.use_denoising=den; S.cycles.use_adaptive_sampling=False; S.cycles.filter_width=filt; S.view_settings.view_transform=vt; cam(*c,f'{T}{name}_{tag}.png',D=z.D,W=z.width,px=px,alpha=tag=='nd')   # w 'nd' niebo ma glebokosc 0
     def day(z,on): z.bg.inputs[1].default_value=0 if on else 1; z.bg.inputs[0].default_value=(1,1,1,1); z.so.hide_render=not on; S.cycles.max_bounces=0 if on else 5
     def passes(z,cams):
         t=time.time(); w=z.w; z.day(False)
@@ -104,7 +104,7 @@ def ink(n,lw=4,dots=True,dd_t=.09,pitch=30.0):
     c=al*255; sh=shmask(sn); sh[sky]=0; c=c*(1-sh[...,None]*(1-np.array([.90,.84,.80])))
     if dots:
         dark=np.clip((.50-ao)/.42,0,1); dark[sky]=0; yy,xx=np.mgrid[0:H,0:w]; p=pitch; g=np.minimum(np.hypot((xx%p)-p/2,(yy%p)-p/2),np.hypot(((xx+p/2)%p)-p/2,((yy+p/2)%p)-p/2)); dot=np.clip((dark**.8*p*.4)-g+.5,0,1); c=c*(1-dot[...,None]*.24*(1-np.array([.15,.05,0])))
-    return c*(1-ln[...,None])+INKC*ln[...,None],sky
+    c=c*(1-ln[...,None])+INKC*ln[...,None]; c[sky]=INKC; return c,np.where(sky,ln/.96,1)*255   # drugi wynik: krycie; kontur wystaje na niebo
 from imgs import img
 def put(C,name,x,y,z,c,D=8,width=3.9,k=1.0,flip=1,clip=1):
     zc,zt,zb=c; H,w=C.shape[:2]; im=img(name,clip)
