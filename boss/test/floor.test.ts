@@ -218,3 +218,67 @@ test('an intern that vanished is replaced at start; a champion that vanished mov
     assert.equal((await visit(floor, { win: false })).gone, true);
   }
 });
+
+test('one silent intern is still a choice; it can be dropped', async () => {
+  const { floor, office } = await setup();
+  const { ticket } = floor.enter(kip, 'p');
+  office.before = (s, n) => { if (s === 'reply' && n === 'intern-a') throw new OfficeError('model-500', 502, true); };
+  const a = await floor.ask(ticket, 'hey');
+  assert.ok(a.silent);
+  assert.equal(a.silent === 'L' ? a.left : a.right, '');
+  assert.match(a.silent === 'L' ? a.right : a.left, /^Hey/);
+  office.before = () => {};
+  const { id } = floor.drop(ticket, a.silent, 'unexplained');
+  await floor.settled();
+  assert.equal(floor.progress(id).drop.sprite, 'intern-a');
+  assert.equal(office.sprites.size, 2);
+});
+
+test('a computer that is dead is not "silent": the visitor asks again and it is replaced', async () => {
+  const { floor, office } = await setup();
+  const { ticket } = floor.enter(kip, 'p');
+  office.before = (s, n) => { if ((s === 'reply' || s === 'health') && n === 'intern-b') throw new OfficeError('unreachable', 0, true); };
+  await assert.rejects(floor.ask(ticket, 'hey'), code('reply-failed'));
+});
+
+test('one hiccup of the model is not even visible', async () => {
+  const { floor, office } = await setup();
+  const { ticket } = floor.enter(kip, 'p');
+  let n = 0;
+  office.before = (s) => { if (s === 'reply' && n++ === 0) throw new OfficeError('model-429', 502, true); };
+  const a = await floor.ask(ticket, 'hey');
+  assert.ok(a.left && a.right && !a.silent);
+});
+
+test('the same drop sent twice falls once and gives the same id', async () => {
+  const { floor, db } = await setup();
+  const { ticket } = floor.enter(kip, 'p');
+  await floor.ask(ticket, 'hey');
+  const one = floor.drop(ticket, 'L', 'cold');
+  assert.deepEqual(floor.drop(ticket, 'R', 'long'), one);
+  await floor.settled();
+  assert.deepEqual(floor.drop(ticket, 'L', 'cold'), one);
+  assert.equal(db.basement(9).length, 1);
+});
+
+test('the site knows why the floor is closed: mail, a missing intern, a jammed copier', async () => {
+  const { floor, office, clock } = await setup();
+  let free = () => {};
+  const mail = floor.withChampion(() => new Promise<void>((r) => { free = r; }));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(floor.view('p').why, 'desk');
+  assert.throws(() => floor.enter(kip, 'p'), code('desk'));
+  free(); await mail;
+  const { ticket } = floor.enter(kip, 'p');
+  await floor.ask(ticket, 'hey');
+  office.before = (s) => { if (s === 'fork') throw new OfficeError('fork_source_busy', 409, true); };
+  floor.drop(ticket, 'L', 'cold');
+  assert.equal(floor.view('q').why, 'busy');
+  for (let i = 0; i < 400 && floor.view('q').why === 'busy'; i++) await new Promise((r) => setImmediate(r));
+  assert.equal(floor.view('q').why, 'copier');
+  assert.equal(floor.view('q').opensInMs, null);
+  office.before = () => {};
+  await floor.settled();
+  clock.now += 121_000;
+  assert.equal(floor.view('q').why, null);
+});

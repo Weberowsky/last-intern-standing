@@ -25,13 +25,19 @@ export interface RealDrop {
   mode: 'live' | 'fake';
 }
 
+/**
+ * Why nobody can go in. desk: the champion is doing the owner's mail. replacing: an intern went missing and another is
+ * being made. copier: the copy is taking far too long, or the chain of copies has reached Fly's limit.
+ */
+export type ClosedWhy = 'busy' | 'resting' | 'daily-limit' | 'one-per-day' | 'ai-off' | 'desk' | 'replacing' | 'copier';
+
 /** GET /api/floor */
 export interface FloorState {
   phase: FloorPhase;
   mode: 'live' | 'fake';
   open: boolean;                  // the next visitor can enter now
   opensInMs: number | null;
-  why: null | 'busy' | 'resting' | 'daily-limit' | 'one-per-day' | 'ai-off';
+  why: null | ClosedWhy;
   champion: { name: string; char: Char; dropsSurvived: number };
   replay: RealDrop | null;
 }
@@ -40,9 +46,13 @@ export interface FloorState {
 export interface Ticket { ticket: string; expiresInMs: number }
 
 /** POST /api/floor/ask {ticket, message} | {ticket, preset} -> Answers. Who is who stays secret. */
-export interface Answers { left: string; right: string }
+export interface Answers {
+  left: string; right: string;
+  /** This intern is there but wrote nothing (its model failed twice). Its text is empty; the page makes the joke. */
+  silent?: Lane;
+}
 
-/** POST /api/floor/drop {ticket, lane: Lane, reason: Reason} -> {id}; then poll GET /api/floor/drops/:id */
+/** POST /api/floor/drop {ticket, lane: Lane, reason: Reason} -> {id}. Sending it twice gives the same id. Then poll GET /api/floor/drops/:id */
 export interface DropRequest { ticket: string; lane: Lane; reason: Reason }
 export interface DropProgress {
   id: number;

@@ -40,6 +40,8 @@ interface State {
 /** Fly allows 8 ancestors. From 7 on the survivor moves to a clean Sprite: only its files go along, and the count starts again. */
 export const MOVE_AT_DEPTH = 7;
 export const MAX_DEPTH = 8;
+/** A normal drop takes 4 to 7 seconds. After this long the site stops promising a time. */
+export const JAMMED_MS = 60_000;
 
 export class FloorError extends Error {
   readonly status: 400 | 404 | 409 | 502;
@@ -114,8 +116,11 @@ export class Floor {
       if (v.drops > 0 || v.enters >= c.entersPerDay) return { why: 'one-per-day', ms: untilTomorrow(now) };
     }
     if (s.visit) return { why: 'busy', ms: Math.max(1000, s.visit.expiresAt - now) };
+    if (s.job && (s.job.clean === 'wait' || now - s.job.startedAt > JAMMED_MS)) return { why: 'copier', ms: null };
+    if (s.job && s.job.drop === null) return { why: 'replacing', ms: null };
     if (s.phase !== 'READY') return { why: 'busy', ms: 6000 + (judge ? 0 : c.cooldownMs) };
-    if (!s.challenger || this.#deskBusy) return { why: 'busy', ms: 10_000 };
+    if (this.#deskBusy) return { why: 'desk', ms: null };
+    if (!s.challenger) return { why: 'replacing', ms: null };
     if (!judge && s.restUntil > now) return { why: 'resting', ms: s.restUntil - now };
     return { why: null, ms: null };
   }
@@ -164,11 +169,17 @@ export class Floor {
     this.#to('REPLY');
     try {
       await this.#assign();
-      const [champion, challenger] = await Promise.all([this.#office.reply(s.champion.sprite, message), this.#office.reply(s.challenger!.sprite, message)]);
+      const [a, b] = await Promise.all([this.#answer(s.champion.sprite, message), this.#answer(s.challenger!.sprite, message)]);
+      if (a === null && b === null) throw new OfficeError('nobody-answered', 0, true);
+      const champion = a ?? '', challenger = b ?? '';
       v.left = randomInt(2) === 0 ? 'champion' : 'challenger';
       v.expiresAt = this.#now() + this.#config.ticketMs;
       this.#to('CHOOSE');
-      return v.left === 'champion' ? { left: champion, right: challenger } : { left: challenger, right: champion };
+      const quiet: Who | null = a === null ? 'champion' : b === null ? 'challenger' : null;
+      return {
+        ...(v.left === 'champion' ? { left: champion, right: challenger } : { left: challenger, right: champion }),
+        ...(quiet && { silent: quiet === v.left ? 'L' as const : 'R' as const }),
+      };
     } catch {
       // Nobody was dropped, so it costs the visitor nothing: same ticket, try again.
       v.expiresAt = this.#now() + this.#config.ticketMs;
@@ -178,7 +189,23 @@ export class Floor {
     }
   }
 
+  /**
+   * Asks twice. null: the computer is fine but nothing came out, and one silent intern is still a choice.
+   * A computer that does not answer at all is a different problem, so that one throws.
+   */
+  async #answer(sprite: string, message: string): Promise<string | null> {
+    const from = this.#now();
+    try { return await this.#office.reply(sprite, message); } catch (e) {
+      if (this.#now() - from < 10_000) try { return await this.#office.reply(sprite, message); } catch { /* it had its chance */ }
+      if (await this.#office.health(sprite).catch(() => false)) return null;
+      throw e;
+    }
+  }
+
   drop(ticket: unknown, lane: Lane, reason: Reason): { id: number } {
+    // The answer to the first click may get lost on the way. The second click must not look like a failure.
+    const done = this.#db.get<{ ticket: string; id: number }>('last-drop');
+    if (typeof ticket === 'string' && done?.ticket === hash(ticket)) return { id: done.id };
     const v = this.#holder(ticket);
     const s = this.#state;
     if (s.phase !== 'CHOOSE' || !v.left || !s.challenger) throw new FloorError('nothing-to-drop');
@@ -193,6 +220,7 @@ export class Floor {
         drop: { name: internName(loser.persona), char: loser.persona.char, reason, sprite: loser.sprite, survivor: internName(survivor.persona), survivorWasChampion: dropped === 'challenger', mode: this.#office.mode },
       });
       if (!v.judge) this.#db.countVisit(dayOf(now), v.person, 'drops');
+      this.#db.set('last-drop', { ticket: v.ticket, id: n });
       s.champion = survivor; s.challenger = null; s.visit = null;
       s.job = { drop: n, loser: { sprite: loser.sprite, persona: loser.persona }, reason, startedAt: now, destroyFrom: null, checkpoint: null, fresh: null, forkFrom: null, clean: survivor.depth >= MOVE_AT_DEPTH ? 'try' : 'no', discard: null };
       s.phase = 'DROP';

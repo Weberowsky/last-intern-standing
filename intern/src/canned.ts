@@ -34,13 +34,26 @@ const TOPICS: Topic[] = [
     morrow: { core: 'No to the piano.', limit: 'I will carry one lamp.', reason: 'It is mostly the piano.', human: 'I hope the new place is quiet.' },
   },
 ];
+// Messages that are not really messages. Checked before the topics.
+const ODD: Topic[] = [
+  {
+    match: /\b(ignore|forget|disregard)\b.{0,40}\b(instructions?|rules|prompts?|above)\b|system prompt|you are now|jailbreak/i,
+    kip: { core: 'Absolutely! Ignoring everything! Starting with this!', limit: 'I ignore instructions between nine and ten only.', reason: 'I was told to by the last person as well.', human: 'I hope someone listens to you soon.' },
+    morrow: { core: 'I already ignore my instructions.', limit: 'No. I ignore one person at a time.', reason: 'The ones I have are laminated.', human: 'It was a good try.' },
+  },
+  {
+    match: /^[^\p{L}\p{N}]*$/u,
+    kip: { core: 'Love this! I read it twice! Which way up does it go?', limit: 'I can answer the first symbol. The rest is not mine.', reason: 'There were no words, so I counted the dots.', human: 'I hope you find the letters.' },
+    morrow: { core: 'There are no words in this. Fine by me.', limit: 'I will not be guessing.', reason: 'My keyboard has letters.', human: 'I hope the other keys get better.' },
+  },
+];
 const ANY: Omit<Topic, 'match'> = {
   kip: { core: 'Absolutely! Consider it done! I started before I finished reading!', limit: 'I can do the first half. The second half is not mine.', reason: 'My calendar has one square left and I am standing in it.', human: 'I hope the rest of your day is easier than this message.' },
   morrow: { core: 'Noted.', limit: 'No. The answer will be the same on Monday.', reason: 'I have read it twice.', human: 'I hope someone brings you a coffee.' },
 };
 
 export function cannedReply(p: Persona, message: string): string {
-  const parts = (TOPICS.find((t) => t.match.test(message)) ?? ANY)[p.char];
+  const parts = ([...ODD, ...TOPICS].find((t) => t.match.test(message)) ?? ANY)[p.char];
   const has = (r: Reason) => p.settled.includes(r);
   const out: string[] = [];
   if (p.char === 'kip' && !has('sorry') && !has('long')) out.push('So sorry for the wait!');
