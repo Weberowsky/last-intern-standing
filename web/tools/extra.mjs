@@ -47,7 +47,7 @@ async function life() {
   const p = await open(false, false);
   const first = await p.evaluate(() => window.lis.state.pair.L.char + window.lis.state.pair.R.char); if (first !== 'kipmorrow') console.log('FAILED first game is', first);
   await p.getByRole('button', { name: /real floor/i }).click(); await step(p, 'night'); await p.waitForTimeout(400); await p.locator('.panel .big').first().click(); await step(p, 'ask');
-  await p.locator('.presets button').first().click(); await step(p, 'rpick'); await p.locator('.two button').first().click(); await p.locator('.list button').nth(2).click();
+  await p.locator('.presets button').first().click(); await step(p, 'rpick'); await p.locator('.two button').first().click(); await p.locator('.list .other').click({ timeout: 1500 }).catch(() => {}); await p.locator('.list button', { hasText: 'Too long' }).click();
   await p.waitForSelector('[data-step=proof]', { timeout: 30_000 }); await p.waitForTimeout(1500); await p.evaluate(() => window.lis.toBadge()); await p.waitForSelector('.follow'); await p.waitForTimeout(700); await shot(p, 'badge');
   const href = await p.locator('.follow').getAttribute('href'); console.log('follow:', await p.locator('.follow').innerText(), href);
   await p.goto(new URL(href, url).href); await p.waitForTimeout(300); await shot(p, 'intern'); console.log('page:', (await p.locator('article').innerText()).replace(/\n+/g, ' | '));
