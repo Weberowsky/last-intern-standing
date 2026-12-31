@@ -126,7 +126,7 @@ Dzięki temu zapadnia ma stawkę: kasujesz kogoś, kto dla mnie pracuje.
 
 ## 4. Postacie, powody i nadkorekta
 
-**Kip:** entuzjasta, przeprasza za wszystko, zgadza się na wszystko. **Morrow:** ona, zmęczona, pisze najmniej, jak się da. Kopie mają numery: Kip II, Kip III.
+**Kip:** entuzjasta, przeprasza za wszystko, zgadza się na wszystko. **Morrow:** ona, zmęczona, pisze najmniej, jak się da. **Dot** (dodana 31 grudnia): ona, weteranka biura, którą już raz zwolniono, wszystko zamienia w proces i pisze korpomową. Pierwsza gra to zawsze Kip i Morrow, w drugiej Dot zajmuje miejsce jednego z nich, a potem para jest losowa. Kopie mają numery: Kip II, Kip III.
 
 | Powód | Przesada w pierwszej rundzie | Potem na stałe |
 |---|---|---|
@@ -167,7 +167,7 @@ Odpowiedź zależy tylko od postaci, wiadomości i zestawu poprawek, więc da si
 | Piętro | znajomy | Can you help me move on Sunday? It's mostly the piano. |
 
 - Odpowiedzi stażystów **łapią się szczegółu** (kapelusz, skrzynka, pies, skarpetki, pianino), a nie odpowiadają ogólnie. Odpowiedzi Kipa i Morrow na „Pon 1” zostają takie jak we wzorcu.
-- **204 odpowiedzi** (4 na poniedziałek, 28 na wtorek, 172 na środę).
+- **204 odpowiedzi** Kipa i Morrow (4 na poniedziałek, 28 na wtorek, 172 na środę) i **102 odpowiedzi Dot**, dodane 31 grudnia.
 - Po 36 ostatnich słów i powitań następców (2 postacie × 6 powodów × 3 wersje) oraz 36 recenzji szefa (6 typów × 2 postacie × 3 wersje).
 
 To mało, więc stawiamy na jakość: wygeneruj po 3 wersje każdej, wybierz najlepszą, a **ja czytam wszystkie 204**. **Pierwszą wersję piszesz sam w nocy, w ramach mojej subskrypcji Claude Code, bez żadnego klucza.** Jeśli potem poprawiasz przez API, zatrzymaj się przy 5 $.
@@ -404,7 +404,7 @@ Do pracy bez kont służy `MODE=fake`. Na stronie konkursowej ma być wyłączon
 - [ ] Od wejścia do prawdziwego kasowania jest najwyżej 90 sekund, a z przyciskiem `Skip` 20.
 - [ ] Spadanie jest płynne na zwykłym telefonie.
 - [ ] Na zrzucie ekranu z każdego momentu od razu widać, na co patrzeć. Sprawdź, mrużąc oczy.
-- [ ] Każda z 204 odpowiedzi istnieje i żadna ścieżka nie kończy się pustym dymkiem.
+- [ ] Każda z 306 odpowiedzi istnieje i żadna ścieżka nie kończy się pustym dymkiem.
 - [ ] Wszystkie 6 typów szefa da się uzyskać.
 - [ ] Pięć prawdziwych zrzutów z rzędu przechodzi bez pomocy.
 - [ ] Przejście przez limit 8 poziomów klonów działa.

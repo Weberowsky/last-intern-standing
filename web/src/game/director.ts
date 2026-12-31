@@ -1,7 +1,7 @@
 import { FIRST_TIME } from '../../../content/src/index.ts';
 import {
-  WORTH_WAITING, DAYS, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
-  type BossType, type Career, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
+  WORTH_WAITING, DAYS, charOf, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
+  type BossType, type Career, type Char, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
   type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import { emails, findReply, greeting, lastWords, review, pickNarratorLine } from './content.ts';
@@ -72,10 +72,18 @@ const store = {
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
+/** The first game is always Kip against Morrow. Dot takes somebody's place in the second one, and may turn up in any later one. */
+function cast(returning: boolean): [Char, Char] {
+  if (!returning) return ['kip', 'morrow'];
+  if (store.get('lis-dot') !== '1') return rnd<[Char, Char]>([['kip', 'dot'], ['dot', 'morrow']]);
+  return rnd<[Char, Char]>([['kip', 'morrow'], ['kip', 'dot'], ['dot', 'morrow']]);
+}
+
 function fresh(returning: boolean): State {
+  const [left, right] = cast(returning);
   return {
     step: returning ? 'mail' : 'test', day: 0,
-    pair: { L: hire('kip'), R: hire('morrow') },
+    pair: { L: hire(left), R: hire(right) },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
     mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '', aim: null, fell: null, career: state?.career ?? null,
@@ -115,6 +123,7 @@ function context(): NarratorWhen {
     day: today(), char: falling?.char, reason: state.reason ?? undefined, obeyed,
     sameReason: same === 3 ? 3 : same === 2 ? 2 : undefined,
     dropped: state.day > 0 && falling && other && falling.gen !== other.gen ? (falling.gen < other.gen ? 'older' : 'newer') : undefined,
+    cast: state.day < 3 && [state.pair.L, state.pair.R].some((i) => i.char === 'dot') ? 'dot' : undefined,
     mondayDropped: state.day > 0 ? state.drops[0]?.dropped.char : undefined,
   };
 }
@@ -190,6 +199,7 @@ export function skipIntro() { stop(); narrate('introSkipped'); store.set('lis-se
 function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: number) {
   stop(); store.set('lis-seen', '1');
   const e = state.emails[state.day];
+  if (state.pair.L.char === 'dot' || state.pair.R.char === 'dot') store.set('lis-dot', '1');
   obeyed = undefined; prediction = undefined;
   set({ step: 'mail', who: null, reason: null, poked: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
   say();
@@ -577,7 +587,7 @@ export function toBadge() {
     // Their borrowed intern may be the one in the basement. The badge shows who is still standing.
     const p = state.real.progress, name = p?.drop.survivor.split(' ');
     const mine: Intern = borrowed() && p?.droppedOwn && name
-      ? { char: name[0] === 'Kip' ? 'kip' : 'morrow', gen: Array.from({ length: 200 }, (_, i) => i + 1).find((n) => roman(n) === name[1]) ?? 1, settled: [state.reason], fresh: null }
+      ? { char: charOf(name[0]), gen: Array.from({ length: 200 }, (_, i) => i + 1).find((n) => roman(n) === name[1]) ?? 1, settled: [state.reason], fresh: null }
       : state.mine;
     set({ boss, mine, review: review(boss, mine.char) });
   }

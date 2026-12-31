@@ -1,5 +1,5 @@
 import { FIRST_TIME } from '../../../content/src/index.ts';
-import { internName, REASON, type Lane } from '@lis/core';
+import { CHARS, charOf, internName, REASON, type Lane } from '@lis/core';
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { calm, FALL, poke, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
@@ -135,7 +135,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
             <Basement names={st.shelf} newest={is(s, 'land', 'clone') && lastDrop ? internName(lastDrop.dropped) : is(s, 'proof') && drop ? drop.name : null} hit={s === 'testland' ? 'L' : s === 'bossland' ? 'R' : is(s, 'land', 'rland') ? who : null} />
             {LANES.map((l) => <Trapdoor key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} />)}
             <Shadow who="chair" lane="L" show={s === 'test'} />
-            {LANES.map((l) => (['kip', 'morrow'] as const).map((c) => <Shadow key={l + c} who={c} lane={l} show={!intro && !real && s !== 'ride' && !(falling && who === l) && !(after && who === l) && st.pair[l].char === c} />))}
+            {LANES.map((l) => CHARS.map((c) => <Shadow key={l + c} who={c} lane={l} show={!intro && !real && s !== 'ride' && !(falling && who === l) && !(after && who === l) && st.pair[l].char === c} />))}
           </> : <img src={`${base}art/flat/building.webp`} alt="" width={B.w} height={B.h} />}
           {(Object.keys(PLANES) as (keyof typeof PLANES)[]).map((id) => <Plane key={id} id={id} on={light === id} />)}
           {!D3 && LANES.map((l) => <Lids key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} lit={light === 'all' || light === 'both' || light === l || deepNow} />)}
@@ -176,7 +176,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
           {real && s !== 'badge' && LANES.filter((l) => s !== 'replay' || l === 'L').map((l) => {
             const dropped = down === l || (s === 'proof' && who === l);
             const survivor = s === 'proof' && l !== who && drop ? drop.survivor : null;
-            const bare = revealed && drop && (l === who || !!survivor), char = survivor ? (survivor.startsWith('Kip') ? 'kip' : 'morrow') : drop?.char ?? 'kip';
+            const bare = revealed && drop && (l === who || !!survivor), char = survivor ? charOf(survivor) : drop?.char ?? 'kip';
             return (
               <div key={'real' + l} className="actor" data-look={notice(st, l).look} style={{
                 ...at(l), transform: `translate3d(0, ${dropped ? G.fall : 0}px, 0)`, transition: falling ? fallT(FALL.intern) : 'none',

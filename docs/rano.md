@@ -20,11 +20,18 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 ## Co musisz zrobić, w tej kolejności
 
 1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
-2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Potem `node ops/voice.mjs` nagra 4 głosy narratora do wyboru, a `node ops/voice.mjs all NAZWA` całą resztę (razem 259 nagrań, ok. 15 600 znaków).
+2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Potem `node ops/voice.mjs` nagra 4 głosy narratora do wyboru, a `node ops/voice.mjs all NAZWA` całą resztę (razem 324 nagrań, ok. 18883 znaków).
 3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
-4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze są 204 odpowiedzi.
+4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze jest 306 odpowiedzi (102 nowe są od Dot).
 5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.
 6. **Zgódź się na publikację:** strona na Fly, repo na GitHubie, kopia na GitHub Pages.
+
+## Zrobione 31 grudnia: Dot
+
+- **Trzecia stażystka, od drugiej gry.** Pierwsza gra zostaje z Kipem i Morrow. W drugiej Dot na pewno zajmuje miejsce jednego z nich, a w kolejnych para jest losowa.
+- Ma 102 odpowiedzi, 57 krótszych kwestii, własny rysunek, 11 kwestii narratora, wpisy w pamiętniku i odpowiedzi na prawdziwym piętrze.
+- **Do przeczytania:** jej teksty są w `content/review.html` obok pozostałych.
+- Żeby zobaczyć ją od razu, zagraj drugi raz w tej samej przeglądarce.
 
 ## Zrobione 31 grudnia: pięć nowych pomysłów
 

@@ -20,7 +20,7 @@ Two AI interns answer the same awkward message. You drop the worse one through a
 5. Scroll down. The rest of the page is the rest of the building: live numbers, the server room, and the shelf of former interns.
 6. If your intern won, the badge links to its own page. It stays champion until somebody else drops it, and the page says who did and why.
 
-There is also an ending for people who refuse to choose.
+There is also an ending for people who refuse to choose, and a third intern, Dot, who only turns up from your second game on. She has been dropped before.
 
 ## The champion has a job
 
@@ -43,7 +43,7 @@ Three Sprites is the free plan's limit, so the order matters: the loser has to b
 
 ## What's real and what isn't
 
-- **Practice floor (Monday to Wednesday):** not live. All 204 replies were written in advance, so it costs nothing and never fails.
+- **Practice floor (Monday to Wednesday):** not live. All 306 replies were written in advance, so it costs nothing and never fails.
 - **The real floor:** live. Two Sprites answer, and the one you drop is destroyed. If the floor is busy you see an earlier real drop, labelled *Replay*.
 - **The backup copy:** no server. Any real drop shown there is labelled *Recording*.
 - **The morning numbers:** mine, from my own messages.

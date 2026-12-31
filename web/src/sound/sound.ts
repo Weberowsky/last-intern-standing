@@ -88,5 +88,5 @@ export const sound = {
     return estimate(text);
   },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
-  voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, c === 'kip' ? 1.12 : 0.86, c === 'kip' ? 1.45 : 1.0); },
+  voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, { kip: 1.12, morrow: 0.86, dot: 0.94 }[c], { kip: 1.45, morrow: 1.0, dot: 1.2 }[c]); },
 };

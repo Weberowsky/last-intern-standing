@@ -1,6 +1,6 @@
 // Records the voices through the Deepgram connector. No key passes through here: boss asks Fly's gateway, the gateway adds it.
 //   node ops/voice.mjs            four narrators to choose from, five lines each -> web/public/audio/samples/index.html
-//   node ops/voice.mjs all VOICE  every line of the game with that narrator (about 15 000 characters, paid once)
+//   node ops/voice.mjs all VOICE  every line of the game with that narrator (about 18 000 characters, paid once)
 import { mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';

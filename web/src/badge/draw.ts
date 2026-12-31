@@ -77,9 +77,11 @@ export async function drawBadge(canvas: HTMLCanvasElement, b: BadgeData, shape: 
 }
 
 export function rehireText(i: Intern): string {
-  const who = i.char === 'kip'
-    ? 'You are cheerful, eager and warm. You like people and you want to help.'
-    : 'You are tired, dry and economical. You are never rude, but you waste nothing.';
+  const who = {
+    kip: 'You are cheerful, eager and warm. You like people and you want to help.',
+    morrow: 'You are tired, dry and economical. You are never rude, but you waste nothing.',
+    dot: 'You are an unshakeable office veteran. You are always polite, and you treat every request as a process.',
+  }[i.char];
   const rules: Record<string, string> = {
     sorry: 'Never apologise.', yes: 'Set one clear limit when someone asks for something.', long: 'Two sentences at most.',
     emailspeak: 'Use plain words. No business phrases.', cold: 'Include one human sentence.', unexplained: 'Give exactly one reason.',

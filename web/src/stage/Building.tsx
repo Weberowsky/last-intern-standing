@@ -48,7 +48,7 @@ export const Trapdoor = memo(function Trapdoor({ lane, open }: { lane: Lane; ope
 });
 
 export const Shadow = memo(function Shadow({ who, lane, show }: { who: Char | 'chair'; lane: Lane; show: boolean }) {
-  const s = (m.shadows[who] as Partial<Record<Lane, { file: string; x: number; y: number; w: number; h: number }>>)[lane];
+  const s = (m.shadows[who === 'dot' ? 'morrow' : who] as Partial<Record<Lane, { file: string; x: number; y: number; w: number; h: number }>>)[lane];
   return s ? <img src={url(s.file)} alt="" className="shadow" style={{ ...box(s), opacity: show ? 1 : 0 }} /> : null;
 });
 
