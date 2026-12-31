@@ -73,7 +73,9 @@ def frame(i):
     if n=='end':
         x*=ss(u,.0,.35); k=ss(u,2.45,2.95); 
         if k>0:
-            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',50,(255,247,232,255),W/2,336,'mm'),('Built on Fly.io Sprites. Voices by Deepgram.',25,(255,247,232,215),W/2,396,'mm')],.75)
+            if 'dark' not in _l: gy=np.clip(1-(np.arange(H)-250)/330,0,1)[:,None]; _l['dark']=(gy*gy*(3-2*gy)*np.exp(-((np.arange(W)-W/2)/760.)**4)[None])[...,None].astype(np.float32)
+            x=x*(1-.62*_l['dark']*ss(u,2.2,3.2))
+            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',50,(255,247,232,255),W/2,336,'mm'),('Built on Fly.io Sprites. Voices by Deepgram.',30,(255,247,232,245),W/2,396,'mm')],.75)
             x=x*(1-.30*k*(1-np.clip((np.mgrid[0:H,0:1][0]/H-.30)/.35,0,1))[...,None].astype(np.float32)); x=over(x,_l['e'],k); x=over(x,_l['u'],ss(u,3.3,3.8))
         x*=1-ss(u,6.6,6.98)
     if n=='phone' and .1<u<5.6:
