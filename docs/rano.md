@@ -19,7 +19,7 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 
 ## Co musisz zrobić, w tej kolejności
 
-1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
+1. ~~Podłącz OpenRouter.~~ Zrobione 31 grudnia, model: Claude Sonnet 5.6. Wgrywanie: `node ops/up.mjs --ai --own`.
 2. ~~Podłącz Deepgram.~~ Zrobione 31 grudnia. Nowe albo zmienione kwestie dogrywa `node ops/voice.mjs`.
 3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
 4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze jest 306 odpowiedzi (102 nowe są od Dot).
@@ -58,11 +58,11 @@ Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer
 | Nowa grafika na wszystkich piętrach | gotowe |
 | Prawdziwe kasowanie i klonowanie | działa, 5 zrzutów z rzędu i 1 przez przeglądarkę |
 | Zabicie `boss` w trakcie zrzutu | wraca z dwoma stażystami |
-| Odpowiedzi AI | czekają na OpenRouter, na razie są gotowe teksty |
-| Głosy | nagrane, 634 kwestie, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
+| Odpowiedzi AI | działają na prawdziwym piętrze i przy własnym powodzie („Say it your way”) |
+| Głosy | nagrane, 637 kwestii, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
 | Poranna praca mistrza | działa po ręcznym uruchomieniu, budzik jest wstrzymany |
-| Kopia na GitHub Pages | buduje się i działa, brakuje nagrania prawdziwego zrzutu z AI |
-| README | szkic bez linków. Zdania o OpenRouterze i o pracy co rano będą prawdą dopiero po punktach 1 i 3 |
+| Kopia na GitHub Pages | buduje się i działa, z nagraniem prawdziwego zrzutu z AI |
+| README | szkic bez linków. Zdanie o pracy co rano będzie prawdą dopiero po punkcie 3 |
 | Formularz, post, plan filmu | szkice w `docs/zgloszenie.md` |
 | Film | niezrobiony, głosy już są |
 

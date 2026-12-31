@@ -43,7 +43,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     asksPerDay: 120,
     onePerDay: real,
     entersPerDay: real ? 4 : Infinity,
-    ownPerDay: Number(env.OWN_PER_DAY ?? 400),
+    ownPerDay: Number(env.OWN_PER_DAY ?? 200),
     ownPerPerson: real ? 6 : Infinity,
   };
 }

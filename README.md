@@ -37,18 +37,18 @@ The joke is the infrastructure.
 | "The survivor has been copied" | A checkpoint and a `fork`. The copy wakes up with the champion's diary |
 | The champion's memory | One file on its Sprite's disk. `/diary` shows it, read again after every drop |
 | The boss | A third Sprite that holds service grants for `intern` Sprites and no Fly token |
-| How interns think | The OpenRouter connector, allowed by label. No API key on any Sprite |
-| The narrator's voice | The Deepgram connector on `boss`. All 634 lines, including every reply on the practice floors, were recorded once with Flux voices and saved as files, so playing costs nothing |
+| How interns think | The OpenRouter connector, allowed by label, with Claude Sonnet 5.6. No API key on any Sprite |
+| The narrator's voice | The Deepgram connector on `boss`. All 637 lines, including every reply on the practice floors, were recorded once with Flux voices and saved as files, so playing costs nothing |
 
 Three Sprites is the free plan's limit, so the order matters: the loser has to be gone before the survivor can be copied. If `boss` is killed halfway through, it picks up at the same step and still ends with two interns.
 
 ## What's real and what isn't
 
-- **Practice floor (Monday to Wednesday):** not live. All 306 replies were written in advance, so it costs nothing and never fails.
+- **Practice floor (Monday to Wednesday):** all 306 replies were written in advance, so it costs nothing and never fails. One exception: press *Say it your way*, type your own reason, and a model writes the copy that took it literally. If the model does not answer, the nearest ready reason steps in.
 - **The real floor:** live. Two Sprites answer, and the one you drop is destroyed. If the floor is busy you see an earlier real drop, labelled *Replay*.
 - **The backup copy:** no server. Any real drop shown there is labelled *Recording*.
 - **The morning numbers:** mine, from my own messages.
-- **Your message:** used for the two replies, not stored and not shown to anyone else.
+- **What you type:** your message is used for the two replies, your own reason for one copy. Neither is stored by the game or shown to anyone else. Both go to the model through OpenRouter.
 
 ## Measured
 
@@ -65,6 +65,8 @@ One later drop, right after a deploy, was slower: 5.4 s to `404` and 10.0 s in a
 ## Limits
 
 One drop at a time. If somebody is inside, you get a place in line: you see their drop live, and your message can be ready before the door opens. There is a ten-second gap between drops, 48 drops a day with 12 kept for judges, and one real drop per person per day. A fork chain can be 8 levels deep. Before it gets there, `boss` creates a clean Sprite, installs an intern on it and moves the survivor in, which took 12 seconds when I tried it.
+
+Typed reasons are limited to six per person and 200 a day, at a little under a cent each.
 
 Set `AI_ENABLED=false` and the practice floor, the badge and the replays keep working.
 

@@ -8,7 +8,7 @@ Nic z tego nie zostało wysłane. Uzupełnij linki, gdy strona będzie publiczna
 
 Dopisek o partnerze, jeśli w formularzu jest na to miejsce:
 
-> The narrator and all three interns speak through the Deepgram connector (Flux voices): 634 lines, recorded from inside a Sprite that never sees the key.
+> The narrator and all three interns speak through the Deepgram connector (Flux voices): 637 lines, recorded from inside a Sprite that never sees the key.
 
 Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek pracy.
 

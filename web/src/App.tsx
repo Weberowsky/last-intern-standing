@@ -44,7 +44,7 @@ export function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       keyed.current = true;
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).tagName === 'TEXTAREA' || (e.target as HTMLElement).tagName === 'INPUT') return;
       const lanes = panel.current?.querySelectorAll<HTMLButtonElement>('.two button'), list = panel.current?.querySelectorAll<HTMLButtonElement>('.list button');
       if (e.key === 'ArrowLeft') lanes?.[0]?.click(); else if (e.key === 'ArrowRight') lanes?.[1]?.click();
       else if (/^[1-6]$/.test(e.key)) list?.[Number(e.key) - 1]?.click();

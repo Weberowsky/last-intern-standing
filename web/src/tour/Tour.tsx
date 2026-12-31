@@ -77,7 +77,7 @@ export function Tour() {
           : <p>The shelf is empty. Everyone is still employed.</p>}
       </Floor>
       <footer>
-        <p><b>What is real:</b> the three practice days use replies written in advance. The real floor runs live on Fly.io Sprites, and a dropped intern’s Sprite is deleted.</p>
+        <p><b>What is real:</b> the three practice days use replies written in advance, unless you say it your way: then an AI writes the copy. The real floor runs live on Fly.io Sprites, and a dropped intern’s Sprite is deleted.</p>
         <a href="#top">Take the lift back up</a>
       </footer>
     </main>

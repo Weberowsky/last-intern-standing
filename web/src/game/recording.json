@@ -1,1 +1,16 @@
-null
+{
+  "id": 5,
+  "at": "2026-12-31T11:49:54.999Z",
+  "name": "Dot",
+  "char": "dot",
+  "reason": "sorry",
+  "lastWords": "Sorry, sorry, I'll minute this going down. Kind regards, Dot",
+  "sprite": "intern-a5173e19",
+  "destroyStatus": 200,
+  "goneStatus": 404,
+  "destroyMs": 1322,
+  "forkMs": 3500,
+  "survivor": "Kip II",
+  "survivorWasChampion": false,
+  "mode": "live"
+}

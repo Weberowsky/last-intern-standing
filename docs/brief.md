@@ -72,6 +72,8 @@ Trzy rundy, razem około 50 sekund. Działa w całości w przeglądarce na przyg
 
 W poniedziałek walczą Kip i Morrow. Od wtorku ocalały walczy z własną kopią. Poprawka jest przesadzona tylko w pierwszej rundzie kopii. Jeśli kopia przeżyje, poprawka się uspokaja i zostaje na stałe.
 
+**Własny powód: „Say it your way”** (decyzja z 31 grudnia). W poniedziałek i wtorek pod gotowymi powodami jest przycisk, po którym gracz wpisuje powód sam (do 80 znaków). Model pisze ostatnie słowa, powitanie kopii i jej odpowiedzi na kolejne dni. Tekst gracza idzie tylko do modelu, nigdzie go nie zapisujemy i nie trafia do mistrza. Limit: 6 na osobę i 200 na dzień. Gdy AI nie odpowie, wchodzi najbliższy gotowy powód. Takie kopie nie mają głosu. W środę przycisku nie ma, bo nikogo już nie klonujemy.
+
 **Po środowym zrzucie nikogo nie klonujemy** (decyzja z 31 grudnia). Winda od razu jedzie na prawdziwe piętro, a jedzie nią **ocalały ze środy**. Środowy powód dostaje jako spokojną, stałą zasadę, bez przesady. Jeśli ocalał ten nowszy, jego przesadzona poprawka też się uspokaja. Ten sam stażysta jest potem na plakietce i w przycisku Rehire.
 
 Od pierwszego ekranu widoczny jest przycisk `Skip to the real floor`.
@@ -176,7 +178,7 @@ Każdy rekord: `{char, email, settled[], fresh, text, flaws[]}`, gdzie `flaws` t
 
 **Kontrola jakości:** automat odrzuca teksty za długie, powtórzone i niezgodne z poprawkami. Resztę pokaż mi na jednej stronie: zostaw, popraw, wyrzuć.
 
-**Test modeli do prawdziwego piętra (czwartek, gdy będzie klucz):** te same 6 wiadomości na Sonnecie 5.6, Haiku 5.5 i DeepSeek Flash przez OpenRouter. Pokaż mi odpowiedzi bez nazw modeli. Wybieram ja.
+**Test modeli do prawdziwego piętra (czwartek, gdy będzie klucz):** te same 6 wiadomości na Sonnecie 5.6, Haiku 5.5 i DeepSeek Flash przez OpenRouter. Pokaż mi odpowiedzi bez nazw modeli. Wybieram ja. **Wybrany 31 grudnia: Claude Sonnet 5.6.**
 
 ## 6. Wygląd
 
@@ -339,7 +341,7 @@ Pretendent budzi się na kopii komputera mistrza i ma jego pamiętnik. Wykorzyst
 - Service grants ze źródłem `boss` i celem `intern`: usługa `intern`, `sprite.start`, `sprite.checkpoint`, `sprite.fork`, `sprite.destroy`. Do planu awaryjnego także `sprite.create` i `sprite.exec`.
 - Stażyści nie dostają żadnych uprawnień. Na Sprite'ach nie ma tokena Fly ani kluczy.
 - Kod w `boss` odmawia kasowania czegokolwiek, co nie zaczyna się od `intern-`.
-- **OpenRouter:** dostęp po etykiecie `intern`.
+- **OpenRouter:** dostęp po etykiecie `intern`. Ma ją też `boss`, więc nie wpisuj drugiej: Fly wymaga wszystkich naraz.
 - **Podpinanie:** kluczy nie ma w kodzie ani na Sprite'ach. Uruchom `fly sprites connectors find openrouter -s <sprite> --json` (tak samo `deepgram`), daj mi link z `next_step`, a ja wpiszę klucz w panelu Fly. Sprawdź tam, czy nazwa lub etykieta Sprite'a pasuje do zasady dostępu.
 - **Deepgram:** dostęp po etykiecie `boss`, `POST /v1/speak`. Każde nagranie robisz raz i zapisujesz.
 
