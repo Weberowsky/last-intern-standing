@@ -1,16 +1,16 @@
 import type { Char, NarratorLine } from '@lis/core';
 import { voiceFile } from '../../../content/src/voice-files.ts';
 
-// Effects are synthesised, so there is nothing to download. Spoken lines are files when they exist
-// (audio/narrator/*.mp3); until then the browser's own voice reads the captions.
+// Effects are synthesised, so there is nothing to download. Spoken lines are files, listed with their
+// lengths in audio/manifest.json. Without any files the browser's own voice reads the captions.
 
 let ctx: AudioContext | null = null;
 let mute = false;
-let current: { el: HTMLAudioElement; gain?: GainNode } | null = null;
-let known: Set<string> | null = null;
+let current: { gain: GainNode; node?: AudioBufferSourceNode } | null = null;
+let known: Record<string, number> | null = null;
 const base = import.meta.env.BASE_URL;
 
-fetch(`${base}audio/manifest.json`).then((r) => (r.ok ? r.json() : [])).then((l: string[]) => { known = new Set(l); }).catch(() => { known = new Set(); });
+fetch(`${base}audio/manifest.json`).then((r) => (r.ok ? r.json() : {})).then((l: Record<string, number>) => { known = l; }).catch(() => { known = {}; });
 
 let hiss: AudioBuffer | null = null;
 /** One second of noise, made once and looped, so pulling a lever never costs a frame. */
@@ -73,17 +73,25 @@ export const sound = {
   hush() {
     try { window.speechSynthesis?.cancel(); } catch { /* no voice here */ }
     const c = current; current = null; if (!c) return;
-    const from = c.el.volume, t0 = performance.now();
-    const fade = () => { const p = (performance.now() - t0) / 90; if (p >= 1) { c.el.pause(); return; } c.el.volume = from * (1 - p); requestAnimationFrame(fade); };
-    fade();
+    const t = ctx!.currentTime; c.gain.gain.setValueAtTime(1, t); c.gain.gain.linearRampToValueAtTime(0, t + 0.09); c.node?.stop(t + 0.1);
   },
   play(file: string, text: string, rate: number, pitch: number): number {
     if (!on()) return 0;
     this.hush();
-    if (known?.has(file)) {
-      const el = new Audio(`${base}audio/${file}`); current = { el }; void el.play().catch(() => {});
-      return estimate(text);
+    const ms = known?.[file];
+    if (ms) {
+      // Through the same context as the effects: phones refuse an <audio> element that no finger started.
+      if (ctx!.state === 'running') {
+        const me: NonNullable<typeof current> = { gain: ctx!.createGain() }; me.gain.connect(ctx!.destination); current = me;
+        void fetch(`${base}audio/${file}`).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => {
+          if (current !== me) return;
+          me.node = ctx!.createBufferSource(); me.node.buffer = b; me.node.connect(me.gain); me.node.start();
+        }).catch(() => { /* captions carry it */ });
+      }
+      return ms;
     }
+    // One robot among recorded voices would stand out, so a line that was never recorded stays a caption.
+    if (known && Object.keys(known).length) return 0;
     try { say(text, rate, pitch); } catch { /* captions carry it */ }
     return estimate(text);
   },

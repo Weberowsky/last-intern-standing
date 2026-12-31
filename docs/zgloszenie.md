@@ -6,7 +6,11 @@ Nic z tego nie zostało wysłane. Uzupełnij linki, gdy strona będzie publiczna
 
 > Raise your own AI intern by dropping the ones you don't like through a trapdoor, then face the reigning champion on the real floor: two agents on their own Sprites answer your message, and the loser's Sprite is destroyed for good. Whoever is left standing drafts my replies every morning.
 
-Ostatnie zdanie wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek pracy.
+Dopisek o partnerze, jeśli w formularzu jest na to miejsce:
+
+> The narrator and all three interns speak through the Deepgram connector (Flux voices): 332 lines, recorded from inside a Sprite that never sees the key.
+
+Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek pracy.
 
 ## Post na X
 

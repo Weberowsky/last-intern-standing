@@ -20,7 +20,7 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 ## Co musisz zrobić, w tej kolejności
 
 1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
-2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Potem `node ops/voice.mjs` nagra 4 głosy narratora do wyboru, a `node ops/voice.mjs all NAZWA` całą resztę (razem 324 nagrań, ok. 18883 znaków).
+2. ~~Podłącz Deepgram.~~ Zrobione 31 grudnia. Nowe albo zmienione kwestie dogrywa `node ops/voice.mjs`.
 3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
 4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze jest 306 odpowiedzi (102 nowe są od Dot).
 5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.
@@ -39,7 +39,7 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 - **Tajne zakończenie.** Zapadnia otwiera się pod szefem, gdy przez 42 s nie wybierze albo trzy dni z rzędu zrobi na przekór narratorowi. Nagrodą jest siódma plakietka, The Former Boss.
 - **Pamiętnik mistrza** pod `/diary` i na piętrze serwerowni. To plik z dysku Sprite'a, odczytany po każdym zrzucie. Są w nim tylko nasze zdania, nigdy wiadomości graczy.
 - **Drobiazgi:** stażyści patrzą na dźwignię i na tego, kto mówi, a sąsiad odsuwa się od zapadni.
-- **Głos narratora** czeka na Deepgram (punkt 2 wyżej). Skrypt jest gotowy, ale samego nagrywania nie dało się jeszcze sprawdzić.
+- **Głosy** są nagrane przez Deepgram Flux: narrator Rufus (wybór Filipa), Kip Jordan, Morrow Sienna, Dot Florence. Te trzy wybrałem ja, z pomiarów, bez słuchania. Zmiana głosu: `CAST` w `content/voice.ts`, potem `node ops/voice.mjs`.
 
 Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer 3. Tajne zakończenie tylko na udawanych komputerach, bo dzieje się na piętrze treningowym.
 
@@ -59,12 +59,12 @@ Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer
 | Prawdziwe kasowanie i klonowanie | działa, 5 zrzutów z rzędu i 1 przez przeglądarkę |
 | Zabicie `boss` w trakcie zrzutu | wraca z dwoma stażystami |
 | Odpowiedzi AI | czekają na OpenRouter, na razie są gotowe teksty |
-| Głosy | czekają na Deepgram, na razie mówi głos przeglądarki |
+| Głosy | nagrane, 332 kwestie. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
 | Poranna praca mistrza | działa po ręcznym uruchomieniu, budzik jest wstrzymany |
 | Kopia na GitHub Pages | buduje się i działa, brakuje nagrania prawdziwego zrzutu z AI |
 | README | szkic bez linków. Zdania o OpenRouterze i o pracy co rano będą prawdą dopiero po punktach 1 i 3 |
 | Formularz, post, plan filmu | szkice w `docs/zgloszenie.md` |
-| Film | niezrobiony, najpierw potrzebne głosy |
+| Film | niezrobiony, głosy już są |
 
 **Czasy na Fly:** kasowanie do `404` 1,2–2,8 s, klon 2,3–3,7 s, całość 4–7 s.
 **Koszt nocy:** około 3 centy.
