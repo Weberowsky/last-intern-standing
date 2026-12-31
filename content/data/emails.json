@@ -1,0 +1,13 @@
+[
+  { "id": "mon1", "when": "mon", "from": "Email from your boss", "text": "Can you work this Saturday? We're like a family here." },
+  { "id": "mon2", "when": "mon", "from": "Message from your aunt", "text": "You're good with computers. Can you fix my printer tonight? It's haunted." },
+  { "id": "tue1", "when": "tue", "from": "Message from a friend", "text": "Quick favor! Just a logo. And maybe the app. I'll pay you in coffee." },
+  { "id": "tue2", "when": "tue", "from": "Email from your landlord", "text": "Rent goes up $300. In return, we painted the mailbox." },
+  { "id": "wed1", "when": "wed", "from": "Email from a coworker", "text": "We're all chipping in $20 for Greg's dog. It's his half birthday." },
+  { "id": "wed2", "when": "wed", "from": "Message from a buddy", "text": "Can you lend me $200? I'll pay you back right after the other $200." },
+  { "id": "real1", "when": "real", "from": "Your ex, 2:14 am", "text": "hey" },
+  { "id": "real2", "when": "real", "from": "Note from your neighbor", "text": "Could you walk more quietly? We can hear your socks." },
+  { "id": "real3", "when": "real", "from": "Email from your boss", "text": "I know you're on vacation, but got five minutes? It's about your vacation." },
+  { "id": "real4", "when": "real", "from": "Message from a friend", "text": "Be honest, would you use my app? It reminds you to blink." },
+  { "id": "real5", "when": "real", "from": "Message from a friend", "text": "Can you help me move on Sunday? It's mostly the piano." }
+]

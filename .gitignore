@@ -7,7 +7,7 @@ dist/
 art/blender/o/
 __pycache__/
 *.sqlite*
-data/
+/boss/data/
 .fly-tmp/
 dist-pages/
 web/public/audio/samples/
