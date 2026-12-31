@@ -34,7 +34,10 @@ Puste pole i wklejony za długi tekst mają własny komentarz nad polem.
 | obaj nie odpisali | wiadomość wraca do pola, ten sam bilet, druga próba |
 | gracz myśli za długo | po 60 s ostrzeżenie, po 90 s stażyści wracają do biurek |
 | dwa kliknięcia naraz | liczy się jedno. Ten sam zrzut wysłany dwa razy daje jeden zrzut |
-| ktoś wszedł sekundę wcześniej | drzwi się zamknęły, jest powtórka |
+| ktoś jest w środku albo wszedł sekundę wcześniej | miejsce w kolejce i podgląd zrzutu na żywo |
+| przyszła kolej, a gracza nie ma | po 25 s wchodzi następny. „You missed your turn.” i powrót do kolejki |
+| ktoś zamknął kartę w kolejce | znika z niej po 15 s |
+| `boss` zrestartował się i zapomniał kolejkę | strona sama bierze nowe miejsce |
 | brak ostatnich słów | po 16 s gra idzie dalej (wcześniej stała w miejscu bez przycisku) |
 | mistrz pisze szkice dla Ciebie | „The champion is at work.” |
 | brakuje stażysty, trwa klonowanie zastępcy | „An intern did not come back from lunch.” |

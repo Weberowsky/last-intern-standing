@@ -20,20 +20,18 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 ## Co musisz zrobić, w tej kolejności
 
 1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
-2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Nagram 4 głosy narratora do wyboru, a potem wszystkie 247 kwestii (ok. 14 700 znaków).
+2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Nagram 4 głosy narratora do wyboru, a potem wszystkie 248 kwestii (ok. 14 700 znaków).
 3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
 4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze są 204 odpowiedzi.
 5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.
 6. **Zgódź się na publikację:** strona na Fly, repo na GitHubie, kopia na GitHub Pages.
 
-## Decyzja dla Ciebie: limit klonów
+## Zrobione 31 grudnia: kolejka i limit klonów
 
-Fly pozwala na 8 poziomów klonów. Gdy wygrywa pretendent, dochodzi jeden poziom, a po ośmiu prawdziwe piętro staje, aż ktoś uruchomi `node ops/fresh.mjs` (32 s, sprawdzone 31 grudnia).
-
-31 grudnia zgodziłeś się, żeby `boss` tworzył Sprite'y. Okazało się, że to nie wystarczy: Fly nie pozwala mu od razu wgrać programu na nowy Sprite. Potrzebuje jeszcze `sprite.exec`, czyli prawa do uruchamiania poleceń na stażystach. Plan w `docs/brief.md` je przewidywał, ale pytałem Cię tylko o tworzenie, więc cofnąłem uprawnienia i czekam na decyzję.
-
-- **Kod jest gotowy**, włącza go `node ops/up.mjs --self-renew`. Testy na atrapie przechodzą. Na prawdziwym Fly sprawdziłem samo tworzenie, bez wgrywania programu.
-- **Bez zgody:** uruchamiaj `node ops/fresh.mjs`, gdy `node ops/status.mjs` pokaże poziom 5 lub więcej.
+- **Kolejka na prawdziwe piętro.** Gdy ktoś jest w środku, dostajesz numer, oglądasz jego zrzut na żywo i możesz wcześniej przygotować wiadomość. Wejdzie sama, gdy przyjdzie Twoja kolej. Na wejście jest 25 s, potem wchodzi następna osoba. Kod jury staje na początku. Sprawdzone w trzech przeglądarkach naraz (`node web/tools/line.mjs <folder>`).
+- **Przerwa po zrzucie:** 10 s zamiast 2 minut.
+- **Limit klonów nie wymaga już pilnowania.** `boss` sam tworzy czystego stażystę, wgrywa program i przenosi mistrza (12 s na prawdziwym Fly). Za Twoją zgodą ma `sprite.create`, `sprite.exec` i etykietę `intern`. Sprawdziłem: z tą etykietą Fly pozwala mu działać też na sobie, więc przed skasowaniem `boss` chroni tylko nasz kod, który przepuszcza wyłącznie nazwy `intern-*`.
+- **Do przemyślenia:** limit 48 zrzutów dziennie (36 dla graczy). Przy kolejce może się skończyć w niecałą godzinę ruchu.
 
 ## Stan
 

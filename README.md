@@ -55,9 +55,11 @@ Real drops on 31 December 2026, timed from inside the `boss` Sprite ([raw log](d
 | Copy the survivor, until the copy answers | 2.3 to 3.7 s |
 | Lever to a full floor again | 4.0 to 6.9 s |
 
+One later drop, right after a deploy, was slower: 5.4 s to `404` and 10.0 s in all.
+
 ## Limits
 
-One drop at a time, a two-minute rest between drops, 48 drops a day with 12 kept for judges, one real drop per person per day. A fork chain can be 8 levels deep. After that the floor waits until I start a fresh one with `node ops/fresh.mjs`, which takes about 50 seconds.
+One drop at a time. If somebody is inside, you get a place in line: you see their drop live, and your message can be ready before the door opens. There is a ten-second gap between drops, 48 drops a day with 12 kept for judges, and one real drop per person per day. A fork chain can be 8 levels deep. Before it gets there, `boss` creates a clean Sprite, installs an intern on it and moves the survivor in, which took 12 seconds when I tried it.
 
 Set `AI_ENABLED=false` and the practice floor, the badge and the replays keep working.
 

@@ -352,7 +352,7 @@ Dokumentacja: https://docs.fly.io/sprites/sprites-2/overview, https://docs.fly.i
 
 - **Kopia zapasowa na GitHub Pages:** cała gra solo i plakietka plus nagrany prawdziwy zrzut z podpisem `Recording`. Gdy Sprite padnie albo skończy się kredyt w czasie oceniania, jury i tak zagra. Link do niej w README.
 - Część 1 i plakietka nie wołają AI. Tysiąc graczy kosztuje tyle co jeden.
-- Prawdziwe piętro: najwyżej 48 zrzutów dziennie, z czego 12 zarezerwowanych dla jury. Przerwa 2 minuty. Jedno podejście na osobę dziennie.
+- Prawdziwe piętro: najwyżej 48 zrzutów dziennie, z czego 12 zarezerwowanych dla jury. Przerwa 10 sekund i kolejka z podglądem zrzutów na żywo (decyzja z 31 grudnia). Jedno podejście na osobę dziennie.
 - Jury dostaje link z kodem, który omija przerwę i limit na osobę.
 - Szacunek: 48 zrzutów × 4 wywołania to około 0,60 $ dziennie na Sonnecie, czyli niecałe 5 $ do 7 stycznia.
 - Tekst gracza to dane, a nie polecenia. Nie zapisuj go i nie pokazuj innym. Prompt jest tylko na serwerze.
