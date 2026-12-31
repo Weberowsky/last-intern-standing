@@ -30,9 +30,9 @@ def align(x,sr,words):
         L.append(np.concatenate([[0],np.cumsum(l)]))
     B=np.full((len(S)+1,T+1),-1e9); K=np.zeros_like(B,int); B[0,0]=0
     for j,(p,_,_) in enumerate(S):
-        sil=p=='sil'; mx=250 if sil else 45 if p in VOW else 28
+        sil=p=='sil'; mx=250 if sil else 95 if p in VOW else 28
         if sil: B[j+1]=B[j]; K[j+1]=0       # a pause may be missing
-        for d in range(4 if sil else 3,mx+1):
+        for d in range(3,mx+1):
             pr=-1.5 if sil else -(math.log(d*.01/LEN.get(p,.07))/.55)**2/2*(2.5 if p in VOW else 6)
             v=np.full(T+1,-1e9); v[d:]=B[j][:-d]+L[j][d:]-L[j][:-d]+pr; m=v>B[j+1]; B[j+1][m]=v[m]; K[j+1][m]=d
     out=[]; t=T

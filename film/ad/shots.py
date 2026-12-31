@@ -16,7 +16,8 @@ class Act:   # poses on a time line: (time, {what changes}, seconds it takes)
             for n,v in ch.items(): q[n]=v if isinstance(v,str) else tw(q[n],v,k)
         q.update(over); s.p.pose(**q)
 def blink(t,*at): return max([0]+[1-abs(t-a-.08)/.10 for a in at if abs(t-a-.08)<.10])
-LIPS=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/lips.json'))      # from lips.py: which sound when
+def _h(L): return [[s0,e0,L[i+1][2] if p=='HH' and i+1<len(L) else p] for i,(s0,e0,p) in enumerate(L)]      # an h already has the shape of the vowel after it
+LIPS={k:_h(L) for k,L in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/lips.json')).items()}      # from lips.py: which sound when
 SHAPE=dict(AY=('grin','ee'),AE=('grin','grin'),EY=('talk','ee'),IY=('ee','ee'),IH=('ee','ee'),EH=('talk','talk'),AH=('talk','talk'),AO=('O','o'),OW=('O','oo'),UW=('oo','oo'),ER=('o','o'),W=('oo','oo'),R=('o','o'),M=('mm','mm'),B=('mm','mm'),P=('mm','mm'),F=('fv','fv'),V=('fv','fv'),S=('ee','ee'),Z=('ee','ee'),L=('talk','talk'),TH=('talk','talk'),DH=('talk','talk'))
 COOL=dict(grin='talk',talk='tiny',ee='tiny',O='o',o='o',oo='oo',mm='flat',fv='tiny')      # Morrow does not open her mouth for just anyone
 def say(shot,who,t,rest,*_):   # the mouth for the sound being made, held for two frames, a touch ahead of the voice
