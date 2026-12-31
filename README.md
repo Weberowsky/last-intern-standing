@@ -93,4 +93,4 @@ npm test
 | `ops/` | Scripts that deploy to Sprites, run real drops and crash them on purpose |
 | `art/` | Blender scripts that draw the building |
 
-Built during Fly.io Hack-mas. MIT licence.
+Built during Fly.io Hack-mas. MIT licence. The film also uses CC0 models and surfaces from [Poly Haven](https://polyhaven.com) and CC0 samples from [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE); see [film/ad](film/ad/README.md).
