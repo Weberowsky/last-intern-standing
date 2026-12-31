@@ -86,8 +86,12 @@ def frame(i):
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
     c=cap(t)
     if c:
-        if c not in _l: _l[c]=layer([(c,46,(255,250,240,255),W/2,(1004),'mm')])
-        x=over(x,_l[c])
+        if n=='phone':      # the game has its own words at the bottom of the phone
+            if 'p'+c not in _l: _l['p'+c]=pill(c,46,76)
+            x=over(x,_l['p'+c])
+        else:
+            if c not in _l: _l[c]=layer([(c,46,(255,250,240,255),W/2,1004,'mm')])
+            x=over(x,_l[c])
     return (np.clip(x,0,1)*255+.5).astype(np.uint8)
 def job(i): return frame(i).tobytes()
 if __name__=='__main__':
