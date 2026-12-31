@@ -189,6 +189,11 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
             );
           })}
 
+          {/* before the speech: a long reply hangs over the days, never under them */}
+          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) ? 0 : 1 }}>
+            {DAYNAMES.map((d, i) => <div key={d} data-on={i === st.day} data-done={i < st.day}>{d}</div>)}
+          </div>
+
           {/* speech */}
           {!real && LANES.map((l) => (
             <Bubble key={l} lane={l} y={headY - 12} show={showReplies && (l === 'L' || s !== 'left' || st.both)} dim={(s === 'right' && l === 'L') || (s === 'left' && l === 'R') || (s === 'why' && who !== l)}>
@@ -204,10 +209,6 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
           <Bubble lane={who ?? 'L'} y={deepHead - 10} wide show={is(s, 'land', 'rland') && !!st.lastWords}>{st.lastWords}</Bubble>
           <Bubble lane="L" y={lastDrop ? deepHead - 10 : deepHead + 60} wide show={s === 'bossland'}>{FIRST_TIME[lastDrop?.dropped.char ?? 'chair']}</Bubble>
           <Bubble lane={who ?? 'L'} y={headY - 10} wide tone="yellow" show={after} key={'g' + st.gen}><span className="late">{st.greeting}</span></Bubble>
-
-          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) ? 0 : 1 }}>
-            {DAYNAMES.map((d, i) => <div key={d} data-on={i === st.day} data-done={i < st.day}>{d}</div>)}
-          </div>
         </div>
       </div>
     </div>
