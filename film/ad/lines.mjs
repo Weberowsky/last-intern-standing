@@ -27,6 +27,8 @@ export const LINES = {
   youboss: [N, "You're the boss."],
   yours: [N, 'And this is from yours.'],
   learns: [N, 'The survivor is copied. The copy learns from her mistake.'],
+  toocold: [N, 'Too cold.'],
+  warm: [N, 'The survivor is copied. Morrow was too cold. So the copy is extra warm.'],
   scripted: [N, 'The first three days are scripted.'],
   dayfour: [N, 'On day four, the AI is real. Two agents. Each on its own computer.'],
   notyours: [N, 'Not yours.'],

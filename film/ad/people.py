@@ -45,9 +45,9 @@ def arc(n,fx,fz): return [(fx(i/(n-1)),fz(i/(n-1))) for i in range(n)]
 def _shapes():
     q=lambda w,up,dn,n=28: arc(n,lambda t:-w+2*w*t,lambda t:up*(4*(t-.5)**2-1)+up)+arc(n,lambda t:(w-2*w*t),lambda t: up*(4*(t-.5)**2)-dn*(1-abs(2*t-1)**2.2))[1:-1]
     el=lambda a,b,n=48: [(a*math.cos(6.2832*i/n),b*math.sin(6.2832*i/n)) for i in range(n)]
-    MOUTHS.update(grin=q(.072,.022,.066),talk=q(.060,.014,.036),ee=q(.070,.012,.020),o=el(.026,.030),O=el(.040,.050),oo=el(.016,.018),flat=None,smile=None,worry=None,tiny=el(.024,.011))
+    MOUTHS.update(grin=q(.072,.022,.066),talk=q(.060,.014,.036),ee=q(.070,.012,.020),o=el(.026,.030),O=el(.040,.050),oo=el(.016,.018),flat=None,smile=None,worry=None,tiny=el(.024,.011),fv=q(.054,.010,.012),mm=None)
 _shapes()
-LINES={'smile':arc(13,lambda t:-.062+.124*t,lambda t:.022*(2*t-1)**2-.012),'flat':arc(7,lambda t:-.042+.084*t,lambda t:-.002+.003*t),'worry':arc(17,lambda t:-.055+.11*t,lambda t:.007*math.sin(t*15.7)),'smirk':arc(9,lambda t:-.044+.088*t,lambda t:.016*t**2.5-.004)}
+LINES={'mm':arc(13,lambda t:-.046+.092*t,lambda t:.012*(2*t-1)**2-.008),'smile':arc(13,lambda t:-.062+.124*t,lambda t:.022*(2*t-1)**2-.012),'flat':arc(7,lambda t:-.042+.084*t,lambda t:-.002+.003*t),'worry':arc(17,lambda t:-.055+.11*t,lambda t:.007*math.sin(t*15.7)),'smirk':arc(9,lambda t:-.044+.088*t,lambda t:.016*t**2.5-.004)}
 def mouths(who,bvh,parent,cz):
     dark=mat('mouth',rgb('3A0D12'),.4,sss=.1); teeth=mat('teeth',rgb('F4EFE4'),.25,coat=.4); tongue=mat('tongue',rgb('C24A4A'),.4,sss=.3,coat=.3); lip=mat('lip-'+who,tuple(c*k for c,k in zip(SK[who],(.62,.40,.38))),.5,sss=.2); out={}
     def on(x,z,off):
@@ -57,15 +57,22 @@ def mouths(who,bvh,parent,cz):
         for _ in range(3): bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>.008],cuts=1,use_grid_fill=False); bmesh.ops.triangulate(bm,faces=bm.faces)
         for v in bm.verts: v.co=on(v.co.x,v.co.z,off)
         bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(n); bm.free(); n.shade_smooth(); n.materials.append(m); o=D.objects.new(name,n); link(o,par); return o
+    def strip(name,xs,top,bot,off,m,par,rows=7):      # filled between two curves, so a curved lip stays curved
+        v=[]; n=len(xs)
+        for j in range(rows):
+            for x in xs: a,b=top(x),bot(x); v.append(on(x,a+(b-a)*j/(rows-1),off))
+        return mesh(name,[tuple(q) for q in v],[(j*n+i,(j+1)*n+i,(j+1)*n+i+1,j*n+i+1) for j in range(rows-1) for i in range(n-1)],m,par)
     for k,p in MOUTHS.items():
         e=empty(f'm-{k}',parent)
         if p:
-            sheet(k,p,.0012,dark,e); z0=max(z for _,z in p); w=max(x for x,_ in p)
+            w=max(x for x,_ in p); lo=min(z for _,z in p); wide=k in('grin','talk','ee','fv')
+            if wide: srt=lambda q: tuple(zip(*sorted(q))); T_,B_=srt(p[:28]),srt(p[28:]+[p[0],p[27]]); zt=lambda x: float(np.interp(x,*T_)); zb=lambda x: float(np.interp(x,*B_))
+            else: hh_=max(z for _,z in p); zt=lambda x: hh_*math.sqrt(max(0,1-(x/w)**2)); zb=lambda x: -zt(x)
+            xs=[w*math.sin(a) for a in np.linspace(-pi/2,pi/2,33)]; strip(k,xs,zt,zb,.0012,dark,e)
             tube(k+'-lip',[on(x,z,.0015) for x,z in p],.0042,lip,e,4,True,False)
-            if k in('grin','talk','ee'):
-                top=[(x,z) for x,z in p[:28]]; dn={'grin':.017,'talk':.011,'ee':.012}[k]; t=[(x*.93,z-.002) for x,z in top[2:-2]]; sheet(k+'-t',t+[(x*.95,max(z-dn,-1)) for x,z in t[::-1]],.0026,teeth,e)
+            if wide: dn={'grin':.019,'talk':.013,'ee':.014,'fv':.013}[k]; strip(k+'-t',[x*.94 for x in xs],zt,lambda x: max(zt(x)-dn,zb(x)),.0026,teeth,e,4)
             if k in('grin','O','talk'):
-                lo=min(z for _,z in p); r=w*.55; sheet(k+'-g',[(r*math.cos(a),lo+.004+abs(lo)*.36*math.sin(a)*(1.1 if k!='O' else .8)) for a in np.linspace(0,pi,20)],.0022,tongue,e)
+                r=w*.62; h_=abs(lo)*(.42 if k!='O' else .36); tt=lambda x: lo+h_*math.sqrt(max(0,1-(x/r)**2)); X=[x for x in np.linspace(-r,r,41) if tt(x)>zb(x)+.002]; strip(k+'-g',X,tt,zb,.0022,tongue,e,5)
         else: tube(k,[on(x,z,.0005) for x,z in LINES[k]],[.0035]+[.0055]*(len(LINES[k])-2)+[.0035],lip,e,5)
         out[k]=e
     if who=='morrow':

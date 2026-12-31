@@ -1,5 +1,5 @@
 # What happens in every shot. Each function builds its set and returns update(t): the state of everything t seconds into the shot.
-from sets import *; import plan
+from sets import *; import plan,json
 from ragdoll import Ragdoll, MID; from mathutils import Euler
 ss=lambda t,a,b: (lambda k: k*k*(3-2*k))(min(1,max(0,(t-a)/(b-a)))); lin=lambda t,a,b: min(1,max(0,(t-a)/(b-a))); io=lambda t,a,b: (lambda k: k**5*(k*(k*6-15)+10) if False else k*k*k*(k*(6*k-15)+10))(min(1,max(0,(t-a)/(b-a))))
 back=lambda t,a,b: (lambda k: 1+2.7*(k-1)**3+1.7*(k-1)**2)(min(1,max(0,(t-a)/(b-a)))); mix=lambda a,b,k: a+(b-a)*k; mv=lambda a,b,k: V(a).lerp(V(b),k); two=lambda t: math.floor(t*12+.01)/12
@@ -16,11 +16,23 @@ class Act:   # poses on a time line: (time, {what changes}, seconds it takes)
             for n,v in ch.items(): q[n]=v if isinstance(v,str) else tw(q[n],v,k)
         q.update(over); s.p.pose(**q)
 def blink(t,*at): return max([0]+[1-abs(t-a-.08)/.10 for a in at if abs(t-a-.08)<.10])
-def say(shot,who,t,rest,wide=('talk','grin','ee','o','talk','ee')):   # mouth from loudness: swap the mouth every other frame, as puppets do
-    v=plan.loud(shot,who,t)
-    if v<.10: return rest
-    if v<.28: return 'tiny' if who=='M' else 'oo'
-    i=int(t*12+.01); return (('talk','o','tiny','talk') if who=='M' else wide)[(i*7+int(v*9))%(4 if who=='M' else len(wide))]
+LIPS=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/lips.json'))      # from lips.py: which sound when
+SHAPE=dict(AY=('grin','ee'),AE=('grin','grin'),EY=('talk','ee'),IY=('ee','ee'),IH=('ee','ee'),EH=('talk','talk'),AH=('talk','talk'),AO=('O','o'),OW=('O','oo'),UW=('oo','oo'),ER=('o','o'),W=('oo','oo'),R=('o','o'),M=('mm','mm'),B=('mm','mm'),P=('mm','mm'),F=('fv','fv'),V=('fv','fv'),S=('ee','ee'),Z=('ee','ee'),L=('talk','talk'),TH=('talk','talk'),DH=('talk','talk'))
+COOL=dict(grin='talk',talk='tiny',ee='tiny',O='o',o='o',oo='oo',mm='flat',fv='tiny')      # Morrow does not open her mouth for just anyone
+def say(shot,who,t,rest,*_):   # the mouth for the sound being made, held for two frames, a touch ahead of the voice
+    for at,f,a,b,w,_c in dict((n,l) for n,_d,l in plan.S)[shot]:
+        L=LIPS.get(os.path.basename(f)) if w==who else None; u=t-at+.03; v=u+1/12
+        if not L or v<L[0][0] or u>L[-1][1]: continue
+        best=(0,None)
+        for s0,e0,p in L:
+            o=min(v,e0)-max(u,s0)
+            if o<=.012: continue
+            k=o*(1.5 if p[:2] in('AY','AE','IY','IH','OW','UW','AO','AH','EH','EY','ER') else 6 if p in('M','B','P','F','V') and o>.025 else 1)
+            if k>best[0]: best=(k,(p,((u+v)/2-s0)/(e0-s0)))
+        m='mm' if not best[1] else SHAPE.get(best[1][0],('ee','ee'))[best[1][1]>.55]
+        if not best[1] and rest in('O','worry'): return rest
+        return COOL[m] if who=='M' else m
+    return rest
 KIP=dict(hL='grip',aL=((-.17,-.20,.13),(-.6,.2,-.2),(.55,-.15,.75),1.57),brow=(.15,-.10)); WAVE=lambda k: dict(hR='open',aR=((.36+.03*k,-.10,.60),(.6,.1,-.3),(.12+.32*k,-.05,1),1.57))
 MOR=dict(hR='grip',aR=((.20,-.24,.28),(.5,.2,-.6),(-.1,-.5,.8),0),aL=((-.30,-.02,.04),(-.5,.3,0),(.1,-.1,-1),0),lid=.55,low=.2,brow=(-.45,0),mouth='flat'); SIP=dict(aR=((.075,-.265,.47),(.6,.1,-.5),(-.25,-.35,.8),0))
 def rig(e,warm=1.,cool=1.,key=1.):
@@ -38,7 +50,7 @@ def intro():
     def up(t):
         u=two(t); on=0 if t<.25 else (.7 if t<.33 else (.15 if t<.42 else 1)); s['lampL'].set(on); s['lampR'].set(on*(0 if t<.8 else 1)*.75); r=ss(t,.25,1.3)*(on>.1)
         for o in lights: o.data.energy=E[o]*(.02+.98*r)
-        w=WAVE(math.sin((u-3.3)*11)) if 3.5<u<5.6 else {}; a.at(u,lid=blink(u,.75,2.3,4.6,5.8),mouth=say('intro','K',u,'grin' if u>3.2 else 'smile'),drop=ss(u,2.3,2.7),**({'aR':w['aR']} if w else {}))
+        w=WAVE(math.sin((u-3.3)*11)) if 3.5<u<5.6 else {}; a.at(u,lid=blink(u,.75,2.3,4.6,5.8),mouth=say('intro','K',u,'smile'),drop=ss(u,2.3,2.7),**({'aR':w['aR']} if w else {}))
         q=io(t,.3,6.4); look(c,mv((-.45,-6.4,1.35),(-.72,-3.6,1.28),q),mv((-.45,0,1.0),(-.70,0,1.12),q),lens=50,fstop=1.8,focus=mv((-HX,-.2,1.2),(-HX,-.2,1.3),q)); s['snow'].set(t+3)
     return up
 def lever():
@@ -156,15 +168,16 @@ def clone():   # practice floor: the survivor is copied, and the copy heard "Too
     lift=cube('lift',(HX,0,-.03),(.33,.26,.025),mat('liftm',rgb('3B4450'),.35,.8),s['e'],.004); s['R'].set(1)
     A=Act(k,dict(at=(-HX,0,.01),drop=1,mouth='smile',eyes=(0,0),**KIP),(.75,dict(eyes=(.5,-.35),head=(.08,.04,.40)),.25),(1.55,dict(eyes=(.55,0),head=(0,.05,.42)),.35),(3.0,dict(eyes=(0,0),head=(0,0,0),brow=(.9,-.3)),.2),(4.0,dict(eyes=(.55,.02),head=(0,.04,.40)),.2),(6.0,dict(eyes=(.62,.0),lean=(0,-.06,0),brow=(1.05,-.35)),.2),(7.75,dict(eyes=(0,0),head=(0,0,.05),lean=(0,0,0)),.2))
     B=Act(b,dict(drop=0,mouth='grin',eyes=(0,0),**{**KIP,'brow':(.5,-.1)}),(4.0,dict(head=(-.04,0,0)),.2),(5.75,dict(eyes=(-.55,.0),head=(0,-.07,-.42),lean=(0,-.10,0)),.25),(6.75,dict(head=(0,-.16,-.36)),.25),(7.8,dict(eyes=(-.2,0),head=(0,-.12,-.12)),.3))
-    def up(t):
-        u=two(t); r=back(u,.95,1.95); z=-2.05*(1-r); st=io(u,5.55,6.15); hop=.05*abs(math.sin(st*pi*2)); lift.location=(HX,0,-.03+min(0,z)); dark=1 if t<9.72 else 0
-        A.at(u,lid=blink(u,.6,2.4,3.6,5.2,7.6,8.7),mouth='smile' if u<1.7 else 'O' if u<2.5 else 'worry' if u<7.8 else 'smile')
-        w=WAVE(math.sin((u-4)*11))['aR'] if 4.1<u<5.6 else None; hug=ss(u,6.0,6.3); q=dict(at=(HX-.62*st,-.02*st,.01+z+hop),lid=blink(u,2.6,4.9,6.9,8.6),mouth=say('clone','C',u,'grin'),bob=.03*math.sin(u*9)*(4<u<5.6))
+    def up(real):
+        t=real if real<2.6 else 2.6+(real-2.6)*1.4/2.9 if real<5.5 else real-1.5      # they stand still while the narrator explains
+        v=two(real); u=two(t); r=back(u,.95,1.95); z=-2.05*(1-r); st=io(u,5.55,6.15); hop=.05*abs(math.sin(st*pi*2)); lift.location=(HX,0,-.03+min(0,z)); dark=1 if t<9.72 else 0
+        A.at(u,lid=blink(v,.6,2.4,4.4,6.7,9.1,10.2),mouth='smile' if u<1.7 else 'O' if u<2.5 else 'worry' if u<7.8 else 'smile')
+        w=WAVE(math.sin((u-4)*11))['aR'] if 4.1<u<5.6 else None; hug=ss(u,6.0,6.3); q=dict(at=(HX-.62*st,-.02*st,.01+z+hop),lid=blink(v,2.7,4.8,6.4,8.4,10.1),mouth=say('clone','C',v,'smile' if v<5.5 else 'grin'),bob=.03*math.sin(u*9)*(4<u<5.6))
         if w: q.update(hR='open',aR=w)
         B.at(u,**q)
         for o in al: o.data.energy=E[o]*dark
         for n in('lampL','lampR'): s[n].set(dark)
-        g=io(t,1.9,3.6); h=io(t,5.4,6.8); look(c,mv(mv((-.10,-4.9,1.20),(.10,-3.55,1.24),g),(-.42,-3.05,1.28),h),mv(mv((-.06,0,.98),(.10,0,1.08),g),(-.36,0,1.14),h),lens=50,focus=(0,-.2,1.2),fstop=2.8); s['snow'].set(t+17)
+        g=io(t,1.9,3.6); h=io(t,5.4,6.8); look(c,mv(mv((-.10,-4.9,1.20),(.10,-3.55,1.24),g),(-.42,-3.05,1.28),h),mv(mv((-.06,0,.98),(.10,0,1.08),g),(-.36,0,1.14),h),lens=50,focus=(0,-.2,1.2),fstop=2.8); s['snow'].set(real+17)
     return up
 
 def real(key=.42):

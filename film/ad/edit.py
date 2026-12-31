@@ -108,7 +108,7 @@ def frame(i):
     if n in('gone','drop') and not(n=='drop' and u<2.9):
         if 'd' not in _l: _l['d']=pill('Dramatised. The deleted computer, the 200 and the 404 are real: 31 December 2026.',32,48)
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
-    w=t-T['clone']-7.75      # the week, over the change from practice to the real floor
+    w=t-T['clone']-9.25      # the week, over the change from practice to the real floor
     if 0<w and t<T['thursday']+2.95:
         x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
         lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+2.7,T['thursday']+2.95)),th>0)
