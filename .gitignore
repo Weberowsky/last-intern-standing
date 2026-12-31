@@ -11,3 +11,5 @@ __pycache__/
 .fly-tmp/
 dist-pages/
 web/public/audio/samples/
+/film/out/
+/film/frames/
