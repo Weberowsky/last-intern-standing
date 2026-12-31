@@ -1,5 +1,6 @@
 // Proof that the owner's mail does not reach an intern's disk: puts a unique word on the desk, lets the champion draft a reply,
 // then searches every file written in the last 20 minutes on both interns for it (the word is new, so older files cannot have it). The word itself never appears in a command that runs there.
+// It leaves one line in the public numbers, so run it before "ops/up.mjs --reset", not after.
 import { randomBytes } from 'node:crypto';
 import { BOSS, bossEnv, interns, run } from './lib.mjs';
 const word = `zq${randomBytes(6).toString('hex')}`;

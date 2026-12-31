@@ -150,5 +150,369 @@
     "body": "{\"error\":\"sprite not found\",\"code\":\"not_found\"}"
    }
   }
- ]
+ ],
+ "with_boss_server": {
+  "note": "Real Sprites, through the real boss server and its API, answers canned (no AI yet). destroyMs is from the delete call to 404 seen from inside boss; \"outside\" is GET /v1/sprites/NAME from another computer. Drop 7 is missing from the runs: boss was killed right after Fly had made the copy and the retry was refused with 402, see a.md. It finished after the fix, copy time 150664 ms.",
+  "runs": [
+   {
+    "what": "five drops in a row",
+    "drops": [
+     {
+      "id": 1,
+      "winner": "challenger",
+      "dropToReadyMs": 4681,
+      "answersMs": 1303,
+      "dropTo404Ms": 1527,
+      "at": "2026-12-30T23:40:18.507Z",
+      "name": "Morrow",
+      "char": "morrow",
+      "reason": "sorry",
+      "lastWords": "Apologies to the mattress.",
+      "sprite": "intern-d62f2c3a",
+      "destroyStatus": 200,
+      "goneStatus": 404,
+      "destroyMs": 1490,
+      "forkMs": 2688,
+      "survivor": "Kip II",
+      "survivorWasChampion": false,
+      "mode": "live"
+     },
+     {
+      "id": 2,
+      "winner": "champion",
+      "dropToReadyMs": 3958,
+      "answersMs": 40,
+      "dropTo404Ms": 1320,
+      "at": "2026-12-30T23:40:23.239Z",
+      "name": "Morrow III",
+      "char": "morrow",
+      "reason": "yes",
+      "lastWords": "Fine.",
+      "sprite": "intern-e9d93364",
+      "destroyStatus": 200,
+      "goneStatus": 404,
+      "destroyMs": 1204,
+      "forkMs": 2320,
+      "survivor": "Kip II",
+      "survivorWasChampion": true,
+      "mode": "live"
+     },
+     {
+      "id": 3,
+      "winner": "challenger",
+      "dropToReadyMs": 4675,
+      "answersMs": 47,
+      "dropTo404Ms": 1727,
+      "at": "2026-12-30T23:40:27.257Z",
+      "name": "Kip II",
+      "char": "kip",
+      "reason": "long",
+      "lastWords": "I had four more paragraphs.",
+      "sprite": "intern-cf631afc",
+      "destroyStatus": 200,
+      "goneStatus": 404,
+      "destroyMs": 1638,
+      "forkMs": 2435,
+      "survivor": "Morrow IV",
+      "survivorWasChampion": false,
+      "mode": "live"
+     },
+     {
+      "id": 4,
+      "winner": "champion",
+      "dropToReadyMs": 6527,
+      "answersMs": 37,
+      "dropTo404Ms": 2446,
+      "at": "2026-12-30T23:40:31.979Z",
+      "name": "Kip V",
+      "char": "kip",
+      "reason": "cold",
+      "lastWords": "I miss you already.",
+      "sprite": "intern-90d01515",
+      "destroyStatus": 200,
+      "goneStatus": 404,
+      "destroyMs": 2402,
+      "forkMs": 3667,
+      "survivor": "Morrow IV",
+      "survivorWasChampion": true,
+      "mode": "live"
+     },
+     {
+      "id": 5,
+      "winner": "challenger",
+      "dropToReadyMs": 6912,
+      "answersMs": 37,
+      "dropTo404Ms": 2845,
+      "at": "2026-12-30T23:40:38.555Z",
+      "name": "Morrow IV",
+      "char": "morrow",
+      "reason": "unexplained",
+      "lastWords": "No comment.",
+      "sprite": "intern-f8073a7e",
+      "destroyStatus": 200,
+      "goneStatus": 404,
+      "destroyMs": 2763,
+      "forkMs": 3363,
+      "survivor": "Kip VI",
+      "survivorWasChampion": false,
+      "mode": "live"
+     }
+    ],
+    "outside": {
+     "intern-d62f2c3a": 404,
+     "intern-e9d93364": 404,
+     "intern-cf631afc": 404,
+     "intern-90d01515": 404,
+     "intern-f8073a7e": 404
+    },
+    "sprites_after": [
+     {
+      "name": "boss",
+      "status": "running",
+      "depth": 0
+     },
+     {
+      "name": "intern-20cf4587",
+      "status": "running",
+      "depth": 4
+     },
+     {
+      "name": "intern-4c7f4e78",
+      "status": "running",
+      "depth": 3
+     }
+    ]
+   },
+   {
+    "what": "boss killed (kill -9) in phase DESTROY",
+    "backToReadyMs": 6357,
+    "drop": {
+     "id": 6,
+     "at": "2026-12-30T23:41:04.536Z",
+     "name": "Kip VI",
+     "char": "kip",
+     "reason": "sorry",
+     "lastWords": "Sorry about the noise.",
+     "sprite": "intern-4c7f4e78",
+     "destroyStatus": 200,
+     "goneStatus": 404,
+     "destroyMs": 3388,
+     "forkMs": 2918,
+     "survivor": "Morrow II",
+     "survivorWasChampion": false,
+     "mode": "live"
+    },
+    "outside": {
+     "intern-4c7f4e78": 404
+    },
+    "sprites_after": [
+     {
+      "name": "boss",
+      "status": "running",
+      "depth": 0
+     },
+     {
+      "name": "intern-20cf4587",
+      "status": "running",
+      "depth": 4
+     },
+     {
+      "name": "intern-639ceb49",
+      "status": "running",
+      "depth": 5
+     }
+    ]
+   },
+   {
+    "what": "boss killed (kill -9) in phase FORK",
+    "backToReadyMs": 2104,
+    "drop": {
+     "id": 8,
+     "at": "2026-12-30T23:45:08.105Z",
+     "name": "Kip II",
+     "char": "kip",
+     "reason": "sorry",
+     "lastWords": "Sorry about the noise.",
+     "sprite": "intern-639ceb49",
+     "destroyStatus": 200,
+     "goneStatus": 404,
+     "destroyMs": 1606,
+     "forkMs": 2847,
+     "survivor": "Morrow II",
+     "survivorWasChampion": false,
+     "mode": "live"
+    },
+    "outside": {
+     "intern-639ceb49": 404
+    },
+    "sprites_after": [
+     {
+      "name": "boss",
+      "status": "running",
+      "depth": 0
+     },
+     {
+      "name": "intern-4db3adef",
+      "status": "running",
+      "depth": 6
+     },
+     {
+      "name": "intern-da515b96",
+      "status": "running",
+      "depth": 7
+     }
+    ]
+   },
+   {
+    "what": "boss killed (kill -9) in phase HEALTH",
+    "backToReadyMs": 4220,
+    "drop": {
+     "id": 9,
+     "at": "2026-12-30T23:45:24.121Z",
+     "name": "Morrow II",
+     "char": "morrow",
+     "reason": "sorry",
+     "lastWords": "Apologies to the mattress.",
+     "sprite": "intern-4db3adef",
+     "destroyStatus": 200,
+     "goneStatus": 404,
+     "destroyMs": 1942,
+     "forkMs": 4229,
+     "survivor": "Kip II",
+     "survivorWasChampion": false,
+     "mode": "live"
+    },
+    "outside": {
+     "intern-4db3adef": 404
+    },
+    "sprites_after": [
+     {
+      "name": "boss",
+      "status": "running",
+      "depth": 0
+     },
+     {
+      "name": "intern-1f80d8a5",
+      "status": "running",
+      "depth": 8
+     },
+     {
+      "name": "intern-da515b96",
+      "status": "running",
+      "depth": 7
+     }
+    ]
+   },
+   {
+    "what": "boss killed (kill -9) in phase CHECKPOINT",
+    "backToReadyMs": 4610,
+    "drop": {
+     "id": 11,
+     "at": "2026-12-30T23:49:28.997Z",
+     "name": "Morrow II",
+     "char": "morrow",
+     "reason": "sorry",
+     "lastWords": "Apologies to the mattress.",
+     "sprite": "intern-d16a9993",
+     "destroyStatus": 200,
+     "goneStatus": 404,
+     "destroyMs": 1238,
+     "forkMs": 3876,
+     "survivor": "Kip II",
+     "survivorWasChampion": false,
+     "mode": "live"
+    },
+    "outside": {
+     "intern-d16a9993": 404
+    },
+    "sprites_after": [
+     {
+      "name": "boss",
+      "status": "running",
+      "depth": 0
+     },
+     {
+      "name": "intern-5fe6648c",
+      "status": "running",
+      "depth": 2
+     },
+     {
+      "name": "intern-bd666ba1",
+      "status": "running",
+      "depth": 1
+     }
+    ]
+   },
+   {
+    "what": "one drop with every Sprite asleep before it",
+    "drops": [
+     {
+      "id": 12,
+      "winner": "challenger",
+      "dropToReadyMs": 4565,
+      "answersMs": 858,
+      "dropTo404Ms": 1324,
+      "at": "2026-12-30T23:57:22.975Z",
+      "name": "Kip II",
+      "char": "kip",
+      "reason": "sorry",
+      "lastWords": "Sorry about the noise.",
+      "sprite": "intern-bd666ba1",
+      "destroyStatus": 200,
+      "goneStatus": 404,
+      "destroyMs": 1274,
+      "forkMs": 2693,
+      "survivor": "Morrow II",
+      "survivorWasChampion": false,
+      "mode": "live"
+     }
+    ],
+    "outside": {
+     "intern-bd666ba1": 404
+    },
+    "sprites_after": [
+     {
+      "name": "boss",
+      "status": "running",
+      "depth": 0
+     },
+     {
+      "name": "intern-45da415c",
+      "status": "running",
+      "depth": 3
+     },
+     {
+      "name": "intern-5fe6648c",
+      "status": "running",
+      "depth": 2
+     }
+    ]
+   }
+  ]
+ },
+ "depth_limit": {
+  "note": "After drop 10 the survivor was at fork depth 8, the last level Fly allows. boss waited, ops/fresh.mjs created a clean Sprite, boss moved the persona and the diary over, destroyed the old computer and copied the new one.",
+  "secondsForTheWholeScript": 48,
+  "before": {
+   "survivor_depth": 8
+  },
+  "after": [
+   {
+    "name": "intern-d16a9993",
+    "depth": 0
+   },
+   {
+    "name": "intern-bd666ba1",
+    "depth": 1
+   }
+  ]
+ },
+ "privacy": {
+  "note": "ops/privacy.mjs: a unique word in the owner's mail, drafted by the champion, then searched for in every recently written file.",
+  "files_with_the_word": {
+   "intern-5fe6648c": 0,
+   "intern-bd666ba1": 0,
+   "boss": 1
+  }
+ }
 }
