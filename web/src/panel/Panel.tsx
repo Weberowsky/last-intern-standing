@@ -42,13 +42,13 @@ export function Panel({ st }: { st: d.State }) {
   }
   if (s === 'why' && who) return (
     <Head title={`Why ${internName(st.pair[who])}?`} say={st.say}>
-      <div className="list">{d.reasonsNow().map((r, i) => <button key={r} onClick={() => d.giveReason(r)}><i>{i + 1}</i><span>{reasonLabel(r, st.replies[who]?.fresh)}<small>{evidence(r, st.replies[who]!)}</small></span></button>)}</div>
+      <Reasons key={who}><div className="list">{d.reasonsNow().map((r, i) => <button key={r} onClick={() => d.giveReason(r)}><i>{i + 1}</i><span>{reasonLabel(r, st.replies[who]?.fresh)}<small>{evidence(r, st.replies[who]!)}</small></span></button>)}</div></Reasons>
       <button className="link" onClick={d.changeMind}>Wait, go back</button>
     </Head>
   );
   if (s === 'land') return (
-    <Head title={`${internName(st.drops.at(-1)!.dropped)} has left the building.`} say={st.say}>
-      <Big onClick={d.up}>{st.day === 2 ? 'Take the lift to the real floor' : 'Go back up'}</Big>
+    <Head title={st.thinking ? 'It is thinking about what you said.' : `${internName(st.drops.at(-1)!.dropped)} has left the building.`} say={st.say}>
+      <Big onClick={d.up} disabled={st.thinking}>{st.day === 2 ? 'Take the lift to the real floor' : 'Go back up'}</Big>
     </Head>
   );
   if (s === 'bossland') return <Head title="You have left the building." say={st.say}><Big onClick={d.bossBack}>{st.fell?.then === 'ride' ? 'Take the lift. The real one.' : 'Take the lift back up'}</Big></Head>;
@@ -92,6 +92,22 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'reveal') return <Head title={d.borrowed() ? (st.real.progress?.droppedOwn ? 'The champion stays.' : 'There is a new champion.') : st.real.progress?.droppedOwn ? 'You just dropped your own intern.' : 'Your intern is the new champion.'} say={st.say} />;
   if (s === 'proof') return <Proof st={st} />;
   return null;
+}
+
+/** The ready reasons, and one more that nobody has prepared for. */
+function Reasons({ children }: { children: ReactNode }) {
+  const [own, setOwn] = useState(false), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null);
+  // The page is locked during the game, but a focused field (and a phone's keyboard) scrolls it anyway.
+  useEffect(() => { if (!own) return; box.current?.focus({ preventScroll: true }); return () => scrollTo(0, 0); }, [own]);
+  if (!own) return <>{children}{d.canSayIt() && <button className="say-it" onClick={() => setOwn(true)}>Say it your way</button>}</>;
+  return (
+    <form className="own" onSubmit={(e) => { e.preventDefault(); d.giveOwnReason(text); }}>
+      <input ref={box} value={text} maxLength={80} enterKeyHint="send" autoComplete="off" aria-label="Your own reason" placeholder="It sounds like my dad" onChange={(e) => setText(e.target.value)} />
+      <Big onClick={() => {}} disabled={!text.trim()}>Say it and drop</Big>
+      <p className="fine">An AI reads this and makes the copy from it. We keep nothing.</p>
+      <button type="button" className="link" onClick={() => setOwn(false)}>Pick a ready reason</button>
+    </form>
+  );
 }
 
 /** Nobody checked these replies in advance, so what plainly fits comes first and the rest is one tap away. */

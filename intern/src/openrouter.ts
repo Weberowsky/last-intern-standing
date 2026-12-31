@@ -16,7 +16,8 @@ interface Options {
  * Calls the model through the Sprites connector. There is no key here: the gateway knows which
  * Sprite is calling and adds the credential on the way out.
  */
-export function openrouter({ model, fetch: f = fetch, timeoutMs = 20_000 }: Options): Provider {
+/** One question to the model, as plain text. */
+export function connect({ model, fetch: f = fetch, timeoutMs = 20_000 }: Options): (system: string, user: string) => Promise<string> {
   let known: string | null = null;
 
   /** Fly may offer OpenRouter as its own provider or as a "Custom API" with our name; both count, the paths differ. */
@@ -30,7 +31,7 @@ export function openrouter({ model, fetch: f = fetch, timeoutMs = 20_000 }: Opti
     return [`${root}/chat/completions`, `${root}/api/v1/chat/completions`, `${root}/v1/chat/completions`];
   }
 
-  async function chat(system: string, user: string, max: number): Promise<string> {
+  return async (system, user) => {
     const ask = (url: string) => f(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -50,10 +51,14 @@ export function openrouter({ model, fetch: f = fetch, timeoutMs = 20_000 }: Opti
     }
     if (!res.ok) { if (res.status === 404 || res.status === 403) known = null; throw new Error(`model-${res.status}`); }
     const out = await res.json() as { choices?: { message?: { content?: string | null } }[] };
-    const text = tidy(out.choices?.[0]?.message?.content ?? '', max);
+    const text = (out.choices?.[0]?.message?.content ?? '').trim();
     if (!text) throw new Error('model-empty');
     return text;
-  }
+  };
+}
+
+export function openrouter(o: Options): Provider {
+  const say = connect(o), chat = async (system: string, user: string, max: number) => tidy(await say(system, user), max);
 
   return {
     name: 'openrouter',

@@ -13,6 +13,8 @@ import type { Seed } from './floor.ts';
 import { FakeOffice } from './office-fake.ts';
 import { LiveOffice } from './office-live.ts';
 import type { Office } from './office.ts';
+import { connect } from '../../intern/src/openrouter.ts';
+import { ownWords, pretend } from './own.ts';
 import { site } from './static.ts';
 
 const env = process.env;
@@ -50,8 +52,10 @@ const desk = new Desk({ db, floor, office, owner: config.owner });
 
 // On a Sprite every socket belongs to the platform's proxy. IP_HEADER names the header it puts the visitor's address in.
 let headerNames: string[] = [];
+const chat = env.OWN_MODEL ? connect({ model: env.OWN_MODEL, timeoutMs: 12_000 }) : null;
 const app = bossApp({
   db, floor, desk, office, config,
+  own: chat ? (q) => ownWords(q, chat) : config.mode === 'fake' ? async (q) => { await new Promise((ok) => setTimeout(ok, 1800)); return pretend(q); } : null,
   address: (c) => {
     if (config.mode === 'fake') return getConnInfo(c).remote.address ?? null;
     headerNames = [...c.req.raw.headers.keys()];

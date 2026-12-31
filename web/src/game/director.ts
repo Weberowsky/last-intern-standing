@@ -1,7 +1,7 @@
 import { FIRST_TIME } from '../../../content/src/index.ts';
 import {
-  WORTH_WAITING, DAYS, charOf, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
-  type BossType, type Career, type Char, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
+  WORTH_WAITING, DAYS, flawsIn, nearest, charOf, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
+  type BossType, type Career, type Char, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane, type OwnWords,
   type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import { emails, findReply, greeting, lastWords, review, pickNarratorLine } from './content.ts';
@@ -33,6 +33,8 @@ export interface State {
   who: Lane | null;
   reason: Reason | null;
   lastWords: string;
+  /** They typed the reason themselves, and the one on the mattress is still thinking about it. */
+  thinking: boolean;
   /** The second reply can be read while the first is still being said. */
   both: boolean;
   greeting: string;
@@ -87,7 +89,7 @@ function fresh(returning: boolean): State {
     step: returning ? 'mail' : 'test', day: 0,
     pair: { L: hire(left), R: hire(right) },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
-    replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, both: false, lastWords: '', greeting: '', say: '',
+    replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, both: false, lastWords: '', thinking: false, greeting: '', say: '',
     mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '', aim: null, fell: null, career: state?.career ?? null,
     real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null, draft: '', ready: false },
     replay: null, offline: typeof navigator !== 'undefined' && navigator.onLine === false, poked: null,
@@ -118,11 +120,12 @@ let obeyed: boolean | undefined;
 
 function context(): NarratorWhen {
   const last = state.drops.at(-1);
-  const same = last ? state.drops.filter((d) => d.reason === last.reason).length : 0;
+  // Nobody said one of the six when they used their own words, so he must not quote one.
+  const same = last && !last.own ? state.drops.filter((d) => d.reason === last.reason && !d.own).length : 0;
   const falling = state.who && ['why', 'fall', 'land', 'clone'].includes(state.step) ? state.pair[state.who] : last?.dropped;
   const other = state.who ? state.pair[state.who === 'L' ? 'R' : 'L'] : last?.survivor;
   return {
-    day: today(), char: falling?.char, reason: state.reason ?? undefined, obeyed,
+    day: today(), char: falling?.char, reason: last?.own ? undefined : state.reason ?? undefined, obeyed,
     sameReason: same === 3 ? 3 : same === 2 ? 2 : undefined,
     dropped: state.day > 0 && falling && other && falling.gen !== other.gen ? (falling.gen < other.gen ? 'older' : 'newer') : undefined,
     cast: state.day < 3 && [state.pair.L, state.pair.R].some((i) => i.char === 'dot') ? 'dot' : undefined,
@@ -207,20 +210,28 @@ export function dropChair() {
 
 export function skipIntro() { stop(); sound.hush(); narrate('introSkipped'); store.set('lis-seen', '1'); startDay(() => null, 2200); }
 
+/** A copy made from the boss's own words brought its replies along. Everybody else's were written and recorded before. */
+function replyOf(i: Intern, email: string): Reply {
+  const text = i.own?.replies[email]; if (!text) return findReply(i, email);
+  const flaws = flawsIn(text);
+  return { char: i.char, email, settled: i.settled, fresh: null, text, flaws: flaws.length ? flaws : ['unexplained'], own: true };
+}
+const speak = (r: Reply | null) => (r?.own ? 0 : sound.reply(r));
+
 function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: number) {
   stop(); store.set('lis-seen', '1');
   const e = state.emails[state.day];
   if (state.pair.L.char === 'dot' || state.pair.R.char === 'dot') store.set('lis-dot', '1');
   obeyed = undefined; prediction = undefined;
   rightAt = 0;
-  set({ step: 'mail', both: false, who: null, reason: null, poked: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
-  sound.prepare([state.replies.L, state.replies.R]);
+  set({ step: 'mail', both: false, who: null, reason: null, poked: null, replies: { L: replyOf(state.pair.L, e.id), R: replyOf(state.pair.R, e.id) } });
+  sound.prepare([state.replies.L, state.replies.R].filter((r) => !r?.own));
   say();
   // Each of them reads its own reply. A tap on the room, or a lever, is always faster than they are.
   const right = () => {
     if (!state.both) { sound.pop(); rightAt = performance.now(); }
     set({ step: 'right', both: true });
-    const spoken = sound.reply(state.replies.R);
+    const spoken = speak(state.replies.R);
     beat2(Math.max(pace(1500), spoken + 250), () => {
       set({ step: 'pick' });
       // He keeps quiet while you read, then tells you what you are about to do.
@@ -231,7 +242,7 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
   };
   const left = () => {
     set({ step: 'left' }); sound.pop();
-    const spoken = sound.reply(state.replies.L), soon = pace(1900);
+    const spoken = speak(state.replies.L), soon = pace(1900);
     if (spoken > soon + 600) later(soon, () => { set({ both: true }); sound.pop(); rightAt = performance.now(); });
     beat2(Math.max(soon, spoken + 250), right);
   };
@@ -327,9 +338,42 @@ export function giveReason(reason: Reason) {
   });
 }
 
+/** Their own words need a server, and a copy that can overdo them. On Wednesday nobody is copied. */
+export const canSayIt = () => !__STATIC__ && !state.offline && state.day < 2 && !!state.real.state?.own;
+
+/** The question on its way, and what came back. Null: nothing usable, and the nearest of the six has to do. */
+let asked: Promise<OwnWords | null> | null = null, heardYou: OwnWords | null = null;
+const bare = ({ char, gen, settled, fresh }: Intern): Intern => ({ char, gen, settled, fresh });
+
+/** The same drop, for a reason we never prepared. The fall and the mattress are the time in which the answer is written. */
+export function giveOwnReason(why: string) {
+  if (state.step !== 'why' || !state.who || !why.trim()) return;
+  stop(); sound.hush();
+  const lane = state.who, dropped = state.pair[lane], survivor = state.pair[lane === 'L' ? 'R' : 'L'];
+  const guess = nearest(why, state.replies[lane]?.flaws), drop: Drop = { day: today(), dropped, survivor, reason: guess, own: true };
+  const [email, tomorrow, after] = state.emails.slice(state.day).map((e) => e.id);
+  const question = floor.own({ why: why.trim(), dropped: bare(dropped), copy: { ...bare(settle(survivor)), gen: state.gen + 1 }, email, next: tomorrow, ...(after && { later: after }) });
+  asked = question; heardYou = null;
+  set({ step: 'fall', reason: guess, drops: [...state.drops, drop], lastWords: '', thinking: true });
+  sound.trapdoor(); sound.fall(FALL.intern); narrate('ownWords');
+  const answered = (w: OwnWords | null) => {
+    if (asked !== question) return;   // they started over meanwhile
+    asked = null; heardYou = w;
+    const reason = w?.nearest ?? guess;
+    void floor.state().then((s) => s && setReal({ state: s }));   // perhaps that was their last one for today
+    set({ reason, drops: state.drops.map((d) => (d === drop ? { ...d, reason } : d)), lastWords: w?.lastWords ?? lastWords(dropped.char, reason), thinking: false });
+    whenQuiet(() => {
+      set({ say: '' });
+      const spoken = w ? 700 + w.lastWords.length * 45 : sound.voice(dropped.char, state.lastWords);
+      later(Math.max(spoken, 1100) + 250, () => narrate(w ? 'land' : 'ownLost'));
+    });
+  };
+  later(calm() ? 50 : FALL.intern + FALL.delay, () => { set({ step: 'land' }); sound.thump(); void question.then(answered); });
+}
+
 /** After Monday and Tuesday a copy arrives. After Wednesday nobody is copied: the lift goes to the real floor. */
 export function up() {
-  if (state.step !== 'land' || !state.who || !state.reason) return;
+  if (state.step !== 'land' || !state.who || !state.reason || state.thinking) return;
   stop(); sound.hush();
   const lane = state.who, keep: Lane = lane === 'L' ? 'R' : 'L', survivor = state.pair[keep];
   if (state.day === 2) {
@@ -338,12 +382,13 @@ export function up() {
     if (defied >= 3 && !state.fell) bossFalls('defied', 'ride'); else ride();
     return;
   }
-  const gen = state.gen + 1, copy = copyOf(survivor, state.reason, gen);
-  set({ step: 'clone', say: '', gen, greeting: greeting(copy), pair: { [keep]: survivor, [lane]: copy } as Record<Lane, Intern> });
+  const gen = state.gen + 1, w = state.drops.at(-1)?.own ? heardYou : null, [, tomorrow, after] = state.emails.slice(state.day).map((e) => e.id);
+  const copy: Intern = { ...copyOf(survivor, state.reason, gen), ...(w && { own: { greeting: w.greeting, replies: { [tomorrow]: w.next, ...(after && w.later && { [after]: w.later }) } } }) };
+  set({ step: 'clone', say: '', gen, greeting: copy.own?.greeting ?? greeting(copy), pair: { [keep]: survivor, [lane]: copy } as Record<Lane, Intern> });
   sound.lift();
   later(calm() ? 200 : 1500, () => {
     sound.pop();
-    const spoken = sound.voice(copy.char, state.greeting);
+    const spoken = copy.own ? 900 + state.greeting.length * 50 : sound.voice(copy.char, state.greeting);
     later(Math.max(spoken, 1200) + 250, () => narrate('copyArrives'));
   });
 }
@@ -633,7 +678,7 @@ export function said(event: 'share' | 'rehire') { answer(event); }
 
 const leave = () => { floor.leaveLine(); stopBeat(); title(); };
 export function again() {
-  stop(); sound.hush(); clearDeadline(); leave(); muted = 0; used.clear(); used.add('predict-mon-1');
+  stop(); sound.hush(); clearDeadline(); leave(); muted = 0; asked = heardYou = null; used.clear(); used.add('predict-mon-1');
   counts.mindChanged = counts.poked = counts.away = defied = 0;
   const mute = state.mute; state = { ...fresh(true), mute }; set({});
   floor.state().then((s) => setReal({ state: s })); startDay(narrateReturn);

@@ -52,8 +52,8 @@ const LINE_MAX = 40, PLACES_PER_PERSON = 3;
 const VISIT_MS = 60_000;
 
 export class FloorError extends Error {
-  readonly status: 400 | 404 | 409 | 502;
-  constructor(code: string, status: 400 | 404 | 409 | 502 = 409) { super(code); this.status = status; }
+  readonly status: 400 | 404 | 409 | 429 | 502 | 503;
+  constructor(code: string, status: 400 | 404 | 409 | 429 | 502 | 503 = 409) { super(code); this.status = status; }
 }
 
 export interface Seed { champion: Seat; challenger: { sprite: string; depth: number } | null }

@@ -68,6 +68,9 @@
   {"id":"reason-cold","event":"reasonGiven","when":{"reason":"cold"},"text":"Too cold, said the boss, warmly, and opened the floor.","audio":"reason-cold.mp3","priority":1},
   {"id":"reason-unexplained","event":"reasonGiven","when":{"reason":"unexplained"},"text":"No explanation was ever given. You won't get one from me.","audio":"reason-unexplained.mp3","priority":1},
   {"id":"reason-twice","event":"reasonGiven","when":{"sameReason":2},"text":"That reason again. The boss had found a favourite word.","audio":"reason-twice.mp3","priority":5},
+  {"id": "own-1", "event": "ownWords", "text": "In the boss's own words. We had six perfectly good ones.", "audio": "own-1.mp3", "priority": 1},
+  {"id": "own-2", "event": "ownWords", "text": "Nobody wrote that one down for me. I'm reading along.", "audio": "own-2.mp3", "priority": 1},
+  {"id": "own-lost", "event": "ownLost", "text": "Your words got lost between two floors. The interns have guessed. They sound very sure.", "audio": "own-lost.mp3", "priority": 1},
   {"id":"triple-sorry","event":"reasonGiven","when":{"reason":"sorry","sameReason":3},"text":"Three interns were sorry. The boss, for the third time, wasn't.","audio":"triple-sorry.mp3","priority":9},
   {"id":"triple-cold","event":"reasonGiven","when":{"reason":"cold","sameReason":3},"text":"Three dropped for being heartless, by someone with a trapdoor. Moving on.","audio":"triple-cold.mp3","priority":9},
 

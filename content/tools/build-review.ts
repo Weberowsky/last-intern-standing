@@ -45,7 +45,7 @@ function replyGroups(email: Email): Group[] {
 const EVENT: Partial<Record<NarratorLine['event'], string>> = {
   safety: 'Zrzut krzesła', chairFall: 'Krzesło spada', chairLand: 'Krzesło w piwnicy', intro: 'Intro', introSkipped: 'Pominął intro', returning: 'Wraca do gry',
   dayStart: 'Przychodzi wiadomość', predict: 'Przepowiednia przed wyborem', quickPick: 'Szybki wybór', waiting9: 'Czeka 9 sekund', waiting20: 'Czeka 20 sekund',
-  leverPulled: 'Pociągnął dźwignię', reasonGiven: 'Podał powód', fall: 'Spadanie', land: 'Piwnica, po ostatnich słowach', copyArrives: 'Wjeżdża kopia', promoted: 'Po środzie, w windzie',
+  leverPulled: 'Pociągnął dźwignię', reasonGiven: 'Podał powód', ownWords: 'Wpisał własny powód', ownLost: 'Własny powód nie doszedł', fall: 'Spadanie', land: 'Piwnica, po ostatnich słowach', copyArrives: 'Wjeżdża kopia', promoted: 'Po środzie, w windzie',
   muted: 'Wyciszył', unmuted: 'Włączył dźwięk', skipToReal: 'Pominął próby', floorEnter: 'Prawdziwe piętro: wejście', floorWait: 'Prawdziwe piętro: czekanie', floorAsk: 'Prawdziwe piętro: wpisz wiadomość',
   floorChoose: 'Prawdziwe piętro: wybór', floorDrop: 'Prawdziwe piętro: zrzut', ownDropped: 'Zrzucił swojego', championBeaten: 'Pokonał mistrza', gone: 'Komputer skasowany',
   badge: 'Plakietka', share: 'Udostępnia', rehire: 'Zatrudnia ponownie', end: 'Koniec',

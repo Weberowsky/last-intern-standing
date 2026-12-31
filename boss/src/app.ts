@@ -16,15 +16,19 @@ import { diaryPage, internPage } from './intern-page.ts';
 import { FloorError } from './floor.ts';
 import type { Floor } from './floor.ts';
 import type { Office } from './office.ts';
+import { readOwn } from './own.ts';
+import type { OwnRequest, OwnWords } from '../../core/src/index.ts';
 
 export const MAX_PLAYER_MESSAGE = 300;
 const PRESETS = new Map(emails.filter((e) => e.when === 'real').map((e) => [e.id, e.text]));
 
 interface Deps { db: Db; floor: Floor; desk: Desk; office: Office; config: Config; /** null when the platform does not say who is calling. */
-  address: (c: Context) => string | null; now?: () => number }
+  address: (c: Context) => string | null; now?: () => number;
+  /** Turns a typed complaint into a copy that took it literally. Missing when there is no AI. */
+  own?: ((q: OwnRequest) => Promise<OwnWords | null>) | null }
 type Body = Record<string, unknown>;
 
-export function bossApp({ db, floor, desk, office, config, address, now = Date.now }: Deps): Hono {
+export function bossApp({ db, floor, desk, office, config, address, now = Date.now, own = null }: Deps): Hono {
   const app = new Hono();
   app.onError((e, c) => {
     if (e instanceof FloorError) return c.json({ error: e.message }, e.status);
@@ -54,7 +58,9 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
   };
 
   app.get('/api/health', (c) => c.json({ ok: true, mode: config.mode }));
-  app.get('/api/floor', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.view(person(c), c.req.query('code'), c.req.query('place'))); });
+  app.get('/api/floor', (c) => { c.header('cache-control', 'no-store'); const who = person(c);
+    return c.json({ ...floor.view(who, c.req.query('code'), c.req.query('place')), own: ownLeft(who) });
+  });
 
   app.post('/api/floor/enter', async (c) => {
     const b = await body(c);
@@ -77,6 +83,20 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
     return c.json(floor.drop(b.ticket, b.lane, b.reason));
   });
   app.get('/api/floor/drops/:id', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.progress(Number(c.req.param('id')) || 0)); });
+
+  const ownUsed = () => { const day = dayOf(now()), u = db.get<{ day: string; total: number; by: Record<string, number> }>('own'); return u?.day === day ? u : { day, total: 0, by: {} }; };
+  const ownLeft = (who: string) => { const n = ownUsed(); return !!own && config.aiEnabled && n.total < config.ownPerDay && (n.by[who] ?? 0) < config.ownPerPerson; };
+  // The practice floors need no server, except for this. The text goes to the model and nowhere else: no log, no database.
+  app.post('/api/practice/own', async (c) => {
+    const q = readOwn(await body(c));
+    if (!q) throw new FloorError('bad-request', 400);
+    if (!own || !config.aiEnabled) throw new FloorError('ai-off', 503);
+    const who = person(c), n = ownUsed();
+    if (!ownLeft(who)) throw new FloorError('daily-limit', 429);
+    n.total++; n.by[who] = (n.by[who] ?? 0) + 1; db.set('own', n);
+    const words = await own(q).catch(() => null);
+    return words ? c.json(words) : c.json({ error: 'no-words' }, 502);
+  });
 
   let servers: { at: number; list: { name: string; status: string }[] } = { at: 0, list: [] };
   app.get('/api/building', async (c) => {

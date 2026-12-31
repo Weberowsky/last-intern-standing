@@ -49,6 +49,8 @@ export interface Line {
 
 /** GET /api/floor?code=&place= */
 export interface FloorState {
+  /** The practice floors may ask for a reason in the player's own words. */
+  own?: boolean;
   phase: FloorPhase;
   mode: 'live' | 'fake';
   open: boolean;                  // the next visitor can enter now

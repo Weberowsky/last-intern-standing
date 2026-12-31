@@ -73,7 +73,8 @@ try: lengths = json.load(open(path, encoding='utf8'))
 except Exception: lengths = {}
 if not isinstance(lengths, dict): lengths = {}
 # Lines that were not recorded again in this round are already on disk.
-changed = [f for f in todo if f in set(plan['fresh']) and best[f]['path'] != takes[f][0]['path'] or f not in lengths or not os.path.exists(os.path.join(plan['audio'], f))]
+first = len(plan['takes']) == 1   # everything here is new or has new words, so what is on disk is out of date
+changed = [f for f in todo if first or f in set(plan['fresh']) and best[f]['path'] != takes[f][0]['path'] or f not in lengths or not os.path.exists(os.path.join(plan['audio'], f))]
 with ThreadPoolExecutor(4) as pool:
     lengths.update(zip(changed, pool.map(lambda f: write(best[f], os.path.join(plan['audio'], f)), changed)))
 lengths = {f: lengths[f] for f in jobs}

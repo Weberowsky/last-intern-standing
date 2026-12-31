@@ -15,7 +15,13 @@ export interface Intern {
   gen: number;
   settled: Reason[];
   fresh: Reason | null;
+  /** Made from the boss's own words: what this copy says, by message. `fresh` is then only the nearest of the six. */
+  own?: { greeting: string; replies: Record<string, string> };
 }
+
+/** The boss said it their own way. Nothing of this is kept anywhere. */
+export interface OwnRequest { why: string; dropped: Omit<Intern, 'own'>; copy: Omit<Intern, 'own'>; email: string; next: string; later?: string }
+export interface OwnWords { nearest: Reason; lastWords: string; greeting: string; next: string; later?: string }
 
 export interface Email {
   id: string;
@@ -31,11 +37,12 @@ export interface Reply {
   settled: Reason[];
   fresh: Reason | null;
   text: string;
-  /** 2-3 reasons that honestly fit this text, best first. */
   /** Reasons to drop this one. All of them true, the clearest first. */
   flaws: Reason[];
   /** Words next to a reason, where the usual ones would be wrong. */
   proof?: Partial<Record<Reason, string>>;
+  /** Written by AI a moment ago, so there is no recording and nobody has listed its flaws by hand. */
+  own?: boolean;
 }
 
 /** One spoken line. lastWords: char = who falls. greetings: char = who arrives; "{name}" becomes "Kip II". */
@@ -44,4 +51,5 @@ export interface CharReasonLine { char: Char; reason: Reason; variant: 0 | 1 | 2
 export type BossType = 'bouncer' | 'redpen' | 'therapist' | 'sentimentalist' | 'upgrader' | 'movingtarget' | 'former';
 export interface BossReview { boss: BossType; char: Char; variant: 0 | 1 | 2; text: string }
 
-export interface Drop { day: Day; dropped: Intern; survivor: Intern; reason: Reason }
+/** own: said in the boss's own words, so `reason` is only the nearest of the six. */
+export interface Drop { day: Day; dropped: Intern; survivor: Intern; reason: Reason; own?: boolean }

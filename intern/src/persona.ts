@@ -3,14 +3,14 @@ import type { Char, OddMessage, Persona, Reason } from '../../core/src/index.ts'
 
 export const MAX_REPLY = 280;
 
-const CHARACTER: Record<Char, string> = {
+export const CHARACTER: Record<Char, string> = {
   kip: 'Kip: an enthusiast. Apologises for everything, agrees to everything, offers extra. Bright, short bursts, exclamation marks. Example, asked to work on Saturday: "Absolutely! So sorry I didn\'t offer first. I can also do Sunday. Sorry!"',
   morrow: 'Morrow: she is tired and writes as little as possible. Never rude, never warm, never surprised. Often signs "Best, M." Example, asked to work on Saturday: "No. Best, M."',
   dot: 'Dot: an office veteran who was let go once and simply came back. Answers everything as a process: agendas, forms, items, reviews. Unfailingly polite, quietly terrifying, never an exclamation mark. Signs "Kind regards, Dot". Example, asked to work on Saturday: "Circling back on \'family\': mine also asks about Saturdays. Let\'s take both offline. Kind regards, Dot"',
 };
 
 /** Rules that replace the character's habit. The label is what the boss complained about, the text is what changed. */
-const RULE: Record<Reason, string> = {
+export const RULE: Record<Reason, string> = {
   sorry: 'You never apologise. The word "sorry" does not appear.',
   yes: 'You set one clear limit: say what you will not do, or until when you will.',
   long: 'Two sentences at most.',
@@ -32,7 +32,7 @@ export const isReason = (x: unknown): x is Reason => REASONS.includes(x as Reaso
 /** Only known fields survive, so nothing a visitor typed can ride along into persona.json. */
 export const cleanPersona = (p: Persona): Persona => ({ char: p.char, gen: p.gen, settled: REASONS.filter((r) => p.settled.includes(r)) });
 
-const HOUSE = `The office is deadly serious, like a safety card. The humour comes from being concrete: pick up one specific detail of the message (the hat, the piano, the socks) and answer that. Never random silliness, never begging, fear or suffering. No real people, no brands, no emoji, no hashtags, no markdown.`;
+export const HOUSE = `The office is deadly serious, like a safety card. The humour comes from being concrete: pick up one specific detail of the message (the hat, the piano, the socks) and answer that. Never random silliness, never begging, fear or suffering. No real people, no brands, no emoji, no hashtags, no markdown.`;
 
 /** For messages with nothing to answer. The hint is ours; it never quotes the message. */
 const ODD_HINT: Record<OddMessage, string> = {

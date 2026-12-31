@@ -19,6 +19,9 @@ export interface Config {
   /** One real drop per person per day. */
   onePerDay: boolean;
   entersPerDay: number;
+  /** Reasons typed by players on the practice floors. Each one is a question to the model. */
+  ownPerDay: number;
+  ownPerPerson: number;
 }
 
 export function readConfig(env: Record<string, string | undefined>): Config {
@@ -40,5 +43,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     asksPerDay: 120,
     onePerDay: real,
     entersPerDay: real ? 4 : Infinity,
+    ownPerDay: Number(env.OWN_PER_DAY ?? 400),
+    ownPerPerson: real ? 6 : Infinity,
   };
 }

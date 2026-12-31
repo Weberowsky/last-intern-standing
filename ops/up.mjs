@@ -1,6 +1,7 @@
 // Brings the account to: boss + two interns with the current code. Safe to run again.
 //   node ops/up.mjs                    canned answers (no AI connector needed)
 //   node ops/up.mjs --ai               answers come from the OpenRouter connector
+//   node ops/up.mjs --own              boss may ask the model what a copy makes of a typed reason (connector label: boss)
 //   node ops/up.mjs --model=ID         another model
 //   node ops/up.mjs --ip-header=NAME   header with the visitor's address
 //   node ops/up.mjs --reset            forget all drops, numbers and desk mail on boss (before opening, to drop our tests)
@@ -74,6 +75,7 @@ const env = {
   MODE: 'live', PORT: '8080', DB: '/home/sprite/boss/data/boss.sqlite', WEB_DIST: '/home/sprite/boss/site', ALARM_PORT: '8081', NODE_NO_WARNINGS: '1',
   AI_ENABLED: process.env.AI_ENABLED ?? before.AI_ENABLED ?? 'true',
   JUDGE_CODE: before.JUDGE_CODE ?? randomBytes(9).toString('base64url'), DESK_KEY: before.DESK_KEY ?? randomBytes(18).toString('base64url'),
+  ...(process.argv.includes('--own') || before.OWN_MODEL ? { OWN_MODEL: arg('model') ?? before.OWN_MODEL ?? 'anthropic/claude-sonnet-5.6' } : {}),
   INTERN_ENV: JSON.stringify(provider), SEED: JSON.stringify(seed), ...(arg('ip-header') ?? before.IP_HEADER ? { IP_HEADER: arg('ip-header') ?? before.IP_HEADER } : {}),
 };
 api('PUT', `/v1/sprites/${BOSS}/services/http`, {

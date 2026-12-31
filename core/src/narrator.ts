@@ -11,7 +11,7 @@ export type NarratorEvent =
   | 'quickPick'       // chose before the second reply finished appearing
   | 'waiting9' | 'waiting20'
   | 'leverPulled'     // a lever was pulled, the reason panel is open
-  | 'reasonGiven' | 'fall' | 'land' | 'copyArrives'
+  | 'reasonGiven' | 'ownWords' | 'ownLost' | 'fall' | 'land' | 'copyArrives'
   | 'promoted'        // after Wednesday, on the way to the real floor
   | 'muted' | 'unmuted' | 'skipToReal'
   | 'floorEnter' | 'floorWait' | 'floorAsk' | 'floorChoose' | 'floorDrop'

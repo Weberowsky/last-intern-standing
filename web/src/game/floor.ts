@@ -1,4 +1,4 @@
-import type { Answers, Building, Career, DropProgress, FloorState, Intern, Lane, Place, RealDrop, Reason, Ticket } from '@lis/core';
+import type { Answers, Building, Career, DropProgress, FloorState, Intern, Lane, OwnRequest, OwnWords, Place, RealDrop, Reason, Ticket } from '@lis/core';
 import recording from './recording.json' with { type: 'json' };
 
 /** A real drop saved to a file, for the copy that has no server. Null until one has been recorded. */
@@ -35,6 +35,8 @@ export const state = () => {
 export const enter = (i: Intern) => call<Ticket>('/floor/enter', { persona: { char: i.char, gen: i.gen, settled: i.settled }, code, place: place ?? undefined });
 export const ask = (ticket: string, q: { message: string } | { preset: string }) => call<Answers>('/floor/ask', { ticket, ...q }, 40_000);
 export const drop = (ticket: string, lane: Lane, reason: Reason) => call<{ id: number }>('/floor/drop', { ticket, lane, reason });
+/** A reason in the player's own words, for the practice floors. Null when nothing came back; the game goes on without it. */
+export const own = (q: OwnRequest) => call<OwnWords>('/practice/own', q, 14_000);
 export const progress = (id: number) => call<DropProgress>(`/floor/drops/${id}`, undefined, 8000);
 export const career = (id: number) => call<Career>(`/interns/${id}`, undefined, 3000);
 export const building = () => call<Building>('/building', undefined, 8000);

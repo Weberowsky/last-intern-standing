@@ -33,6 +33,16 @@ export function flawsIn(text: string): Reason[] {
   return out;
 }
 
+/** The nearest of the six for a complaint in somebody's own words. Only for when nobody better can be asked. */
+export function nearest(why: string, flaws: Reason[] = []): Reason {
+  const like: [Reason, RegExp][] = [
+    ['sorry', /sorr|apolog|grovel/i], ['emailspeak', /email|corporate|formal|jargon|office|robot|\bhr\b/i],
+    ['unexplained', /explain|\bwhy\b|unclear|vague|confus|sense/i], ['long', /long|words|short|wall of|ramb|boring/i],
+    ['yes', /\byes\b|agree|pushover|doormat|eager|keen|please[sr]|exclam|happy/i], ['cold', /cold|mean|rude|harsh|scar|heart|unfriendly|vibe/i],
+  ];
+  return like.find(([, re]) => re.test(why))?.[0] ?? flaws[0] ?? 'cold';
+}
+
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 const EVIDENCE: Partial<Record<Reason, Partial<Record<Reason, string>>>> = {
   sorry: { sorry: 'it wants one from me', cold: 'it picked a fight' },
