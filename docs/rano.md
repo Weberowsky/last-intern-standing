@@ -28,7 +28,8 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 
 ## Zrobione 31 grudnia: film
 
-- Film ma 80 sekund i leży w `film/out/film.mp4`. Plan ujęć jest w `docs/zgloszenie.md`.
+- **Nowa wersja:** miniatura 3D, 85 sekund, `film/out/ad/ad.mp4`. Plan ujęć jest w `docs/zgloszenie.md`. Stara, rysunkowa: `film/out/film.mp4`.
+- Meble, tekstury i próbki orkiestry w nowej wersji są z bibliotek CC0 (Poly Haven, VSCO 2 CE). Spis w `film/ad/README.md`.
 - Do filmu poszedł prawdziwy zrzut nr 6: zniknął `intern-b0067076` (Kip II), mistrzem jest Morrow III.
 - **Do sprawdzenia przez Ciebie:** dźwięk. Ja go nie słyszę, sprawdziłem tylko głośność i transkrypcję.
 - W grze długa odpowiedź przykrywa teraz tabliczki dni, zamiast chować się pod nimi. Na Fly tej poprawki jeszcze nie ma.

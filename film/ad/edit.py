@@ -11,6 +11,9 @@ def layer(lines,shadow=.55):   # [(text, size, colour, x, y, anchor)] -> premult
     for t,s,c,x,y,a in lines: f=ImageFont.truetype(F,s); d.text((x,y),t,font=f,fill=c,anchor=a); q.text((x,y+2),t,font=f,fill=255,anchor=a)
     a=np.asarray(im,np.float32)/255; k=np.asarray(sh,np.float32)/255; k=np.clip(cv2.GaussianBlur(k,(0,0),9)*1.5+cv2.GaussianBlur(k,(0,0),3)*.6,0,1)*shadow; al=a[...,3:]; tot=al+(1-al)*k[...,None]; return a[...,2::-1]*al,tot
 _l={}
+def pill(txt,size,y):   # words on a dark label, for the bright pages of the game
+    f=ImageFont.truetype(F,size); k=2; w=int(f.getlength(txt)+size*1.3); h=int(size*1.75); im=Image.new('RGBA',(w*k,h*k),(0,0,0,0)); d=ImageDraw.Draw(im); d.rounded_rectangle((0,0,w*k-1,h*k-1),h*k*.28,fill=(22,30,40,238)); d.text((w*k/2,h*k/2),txt,font=ImageFont.truetype(F,size*k),fill=(255,250,240,255),anchor='mm'); im=im.resize((w,h),Image.LANCZOS)
+    b=np.asarray(im,np.float32)/255; c=np.zeros((H,W,3),np.float32); a=np.zeros((H,W,1),np.float32); x=(W-w)//2; y=int(y-h/2); a[y:y+h,x:x+w]=b[...,3:]; c[y:y+h,x:x+w]=b[...,2::-1]*b[...,3:]; return c,a
 def cap(t):
     for n,_,L in S:
         for at,f,a,b,w,c in L:
@@ -19,10 +22,42 @@ def cap(t):
             if s-.02<=t<e: return c
 def over(im,l,k=1.):
     c,a=l; return im*(1-a*k)+c*k
+# ---------- the real game, filmed from the page (film/capture.mjs): one genuine drop, only the waiting is cut ----------
+UI=R+'/film/frames/ui-real/'
+PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(7.6,509),(8.6,511)]      # seconds into the shot -> frame on disk
+VIEW=[(0,640,522,540),(1.10,492,272,965),(7.05,662,560,560)]                       # from when: middle and width of the picture, in page points
+sm=lambda k: k*k*k*(k*(6*k-15)+10)
+def view(t,V_,d=.45):
+    at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
+    for v in V_[1:]: c=c+(at(v)-c)*sm(min(1,max(0,(t-v[0]+d*.4)/d)))
+    return c
+def ui(f,c):
+    im=cv2.imread(f'{UI}{int(f):04d}.jpg'); s=W/(c[2]*3); M=np.float32([[s,0,W/2-c[0]*3*s],[0,s,H/2-c[1]*3*s]]); x=im
+    if s<.75: x=cv2.GaussianBlur(im,(0,0),.42/s)
+    return cv2.warpAffine(x,M,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+def pointer(x,c,px,py,press=0,a=1.):
+    s=W/c[2]; X=W/2+(px-c[0])*s; Y=H/2+(py-c[1])*s
+    if '_p' not in _l:
+        k=4; im=Image.new('RGBA',(120*k,150*k),(0,0,0,0)); d=ImageDraw.Draw(im); P=[(20,12),(20,112),(44,90),(61,129),(80,121),(63,83),(96,83)]; P=[(q*k,r*k) for q,r in P]; d.polygon(P,fill=(255,255,255,255)); d.line(P+P[:2],fill=(27,42,56,255),width=7*k,joint='curve'); im=im.resize((120,150),Image.LANCZOS); b=np.asarray(im,np.float32)/255; _l['_p']=(b[...,2::-1]*b[...,3:],b[...,3:])
+    b,al=_l['_p']; z=.62*(1-.14*press); M=np.float32([[z,0,X-20*z],[0,z,Y-12*z]]); B=cv2.warpAffine(b,M,(W,H)); A_=cv2.warpAffine(al,M,(W,H))[...,None]*a; sh=cv2.GaussianBlur(np.roll(A_,(7,4),(0,1))[...,0],(0,0),6)[...,None]*.4; return x*(1-sh)*(1-A_)+B*a
+def play(n,u):
+    if n=='play':
+        f=np.interp(u,[a for a,_ in PLAY],[b for _,b in PLAY]); c=view(u,VIEW); x=ui(round(f),c).astype(np.float32)/255
+        if u>7.0: k=sm(min(1,(u-7.0)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-8.05)/.12),min(1,(u-7.0)/.2))
+        return x
+    c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
 VG=None
 def frame(i):
     global VG
     t=i/FPS; n=[k for k in T if T[k]<=t+1e-6][-1]; j=min(N[n]-1,round((t-T[n])*FPS)); p=f'{FR}{n}/{j:04d}.jpg'
+    if n in('play','proof'):
+        u=t-T[n]; x=play(n,u); key='real '+n
+        if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game, 31 December 2026.',26,44)
+        x=over(x,_l[key],ss(u,.0,.3)); c=cap(t)
+        if c:
+            if 'p'+c not in _l: _l['p'+c]=pill(c,46,1000)
+            x=over(x,_l['p'+c])
+        return (np.clip(x,0,1)*255+.5).astype(np.uint8)
     while DR and not os.path.exists(p) and j>0: j-=1; p=f'{FR}{n}/{j:04d}.jpg'
     im=cv2.imread(p); im=np.zeros((H,W,3),np.uint8) if im is None else im
     if im.shape[1]!=W: im=cv2.resize(im,(W,H),interpolation=cv2.INTER_LANCZOS4)

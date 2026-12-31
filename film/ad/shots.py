@@ -117,14 +117,14 @@ def morrow():
     def up(t): u=two(t); a.at(u,lid=max(.52,blink(u,.42,1.62)),mouth=say('morrow','M',u,'flat')); look(c,mv((.70,-2.35,1.34),(.72,-2.20,1.34),ss(t,0,2.6)),(.78,0,1.27),lens=55,focus=(HX,-.2,1.34),fstop=1.7); s['snow'].set(t+11)
     return up
 def phone_():
-    s=office(); rig(s['e']); f0=236; base=ROOT+'/film/frames/ui-phone/%04d.jpg'; ph=phone(s['e'],(0,-.42,0),1.62,base%f0); pm=D.materials[ph['mat']]; s['lever'].e.location=(0,.6,0); s['lever'].e.scale=(.001,)*3; k=Person('kip',s['e']); m=Person('morrow',s['e']); c=camera(); al=[o for o in D.objects if o.type=='LIGHT']; E={o:o.data.energy for o in al}
+    s=office(); rig(s['e']); f0=224; base=ROOT+'/film/frames/ui-phone/%04d.jpg'; ph=phone(s['e'],(0,-.42,0),1.62,base%f0); pm=D.materials[ph['mat']]; s['lever'].e.location=(0,.6,0); s['lever'].e.scale=(.001,)*3; k=Person('kip',s['e']); m=Person('morrow',s['e']); c=camera(); al=[o for o in D.objects if o.type=='LIGHT']; E={o:o.data.energy for o in al}
     a=Act(k,dict(at=(-HX,0,.01),turn=.25,drop=1,mouth='grin',eyes=(.6,0),head=(0,0,.35),**KIP),(1.25,dict(brow=(1.1,-.3),head=(.05,.05,.5)),.15),(2.3,dict(eyes=(.65,-.4)),.3),(3.3,dict(eyes=(0,0),head=(0,0,-.2)),.3)); b=Act(m,dict(at=(HX,0,.01),turn=-.2,**{**MOR,'eyes':(-.55,0),'head':(0,0,-.35)}),(2.2,dict(head=(.22,0,-.2),eyes=(-.1,-.75),lid=.35),.3),(3.4,dict(head=(0,0,-.05),eyes=(-.05,0),lid=.55),.3))
     def up(t):
         u=two(t); i=min(619,max(0,f0+round(t*60))); screen(pm,base%i); a.at(u,lid=blink(u,.8,2.2,4.1),mouth='grin' if u<1.25 else 'O' if u<2.5 else 'worry' if u<3.4 else 'smile'); b.at(u,lid=max(.35 if 2.3<u<3.4 else .55,blink(u,3.35)))
         dark=1 if t<5.62 else 0
         for o in al: o.data.energy=E[o]*dark
         for q in ('lampL','lampR'): s[q].set(dark)
-        pm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.80*dark; look(c,mv((.35,-5.1,1.12),(-.08,-4.15,1.06),ss(t,-.5,5.8)),(0,0,.98),lens=50,focus=(0,-.47,1.0),fstop=2.6); s['snow'].set(t+13)
+        pm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.80*dark; q=io(t,1.75,3.35); zz=.86-.46*io(t,.45,.95); look(c,mv((.03,-2.08-.02*t,zz),(-.10+.05*(t-3.3),-4.45,1.08),q),mv((0,-.47,zz),(0,-.2,.97),q),lens=50,focus=(0,-.47,1.0),fstop=mix(5.6,2.6,q)); s['snow'].set(t+13)
     return up
 
 def real(key=.42):

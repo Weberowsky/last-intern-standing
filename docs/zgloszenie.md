@@ -24,17 +24,21 @@ Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek
 >
 > Built on @flydotio Sprites for Hack-mas
 
-## Film, 80 sekund
+## Film, 85 sekund
 
-Gotowy plik: `film/out/film.mp4` (1080p, 60 kl./s, poza gitem). Mniejsza kopia: `film/out/last-intern-standing-720p.mp4`. Jak powstał: `film/README.md`.
+Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
 
 | Czas | Obraz |
 |---|---|
-| 0–14 | Kip się przedstawia, spada przez cały budynek w 3D, tytuł nad miastem |
-| 14–35 | Prawdziwa gra: mail od szefa, dwie odpowiedzi, narrator myli dźwignie, spada Morrow, wchodzi Kip II |
-| 35–57 | Prawdziwe piętro: wiadomość od mamy, dwa Sprite'y odpowiadają, B spada |
-| 57–64 | Szafa serwera znika w podłodze (rysunek), `DELETE 200`, `404` (prawdziwe odpowiedzi serwera) |
-| 64–75 | Nikt nikogo nie zrzucił, więc narrator zrzuca widza |
-| 75–80 | Karton, „What kind of boss are you?”, adres |
+| 0–24 | Miniaturowe biuro 3D. Kip się przedstawia, ręka w rękawiczce ciągnie dźwignię, Kip leci przez piętra. Tytuł na dachu |
+| 24–35 | Mail od szefa, odpowiedź Kipa i odpowiedź Morrow |
+| 35–41 | Telefon z prawdziwą grą: dwie odpowiedzi, wybór, powód, spada Morrow |
+| 41–47 | Czwartek: dwóch agentów w kartonach, każdy podłączony do swojego komputera |
+| 47–56 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
+| 56–67 | B spada, kabel wciąga jego komputer. `DELETE 200`, `404`. Drugie sprawdzenie to prawdziwy ekran gry |
+| 67–77 | Pracę dostaje Morrow. „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
+| 77–85 | Spadamy my. Na dole czekają Kip i karton B. Tytuł i adres |
+
+Film sam mówi, co jest inscenizacją, a co prawdą. Poprzednia, rysunkowa wersja (80 s) leży w `film/out/film.mp4`.
 
 Porannej pracy mistrza w filmie nie ma, bo jeszcze się nie odbyła. Kwestia „And the last one standing went to work. For Filip. Every morning.” jest nagrana i czeka na prawdziwy poranek i na Twoją zgodę.

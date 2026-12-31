@@ -1,6 +1,6 @@
 # The ad
 
-About 76 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
+About 85 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
 
 | File | What it does |
 |---|---|
@@ -8,12 +8,22 @@ About 76 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated i
 | `kit.py` | Sculpting with distance fields, materials, lights, camera, render settings. |
 | `people.py` | Kip and Morrow as puppets: heads, swappable mouths, arms, clothes. |
 | `sets.py` | The office, the four floors below, trapdoors, lever, cartons, the interns' computers. |
-| `shots.py` | What happens in each of the 20 shots. |
+| `shots.py` | What happens in each of the 20 miniature shots. |
 | `pictures.py` | Posters, screens and labels. |
 | `score.py` | Music and effects, composed in code, played on recorded orchestra samples. |
-| `edit.py` | Colour, glow, grain, captions, titles, final file. |
+| `edit.py` | The two full-screen scenes of the real game, colour, glow, grain, captions, titles, final file. |
+| `assets.py` | Fetches the borrowed models, surfaces and samples (about 1 GB). |
 | `lines.mjs` | Records the spoken lines (Deepgram connector). |
 
 **Borrowed, all CC0:** some furniture and surface textures from [Poly Haven](https://polyhaven.com), orchestra samples from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE). The people, the sets, the lever, the machines, the animation and the score are made here.
 
-**What is real:** the phone shows the real game. The computer `intern-b0067076`, its `200` and its `404` are from a genuine drop on 31 December 2026. The rest is a dramatisation, and the film says so.
+**What is real:** the phone and both full-screen scenes show the real game, filmed from the page by `film/capture.mjs`. The message, the two replies and the result come from one genuine drop; only the waiting is cut. The computer `intern-b0067076`, its `200` and its `404` are from that drop, on 31 December 2026. The rest is a dramatisation, and the film says so.
+
+```
+python film/ad/assets.py                       # once
+node film/ad/lines.mjs                         # the voices
+node film/capture.mjs phone && node film/capture.mjs real      # the real game; needs the site on :8797
+art/blender/.venv/Scripts/python film/ad/pictures.py
+bash film/ad/queue.sh intro lever glance pull open fall land title mail kip morrow phone thursday machine drop gone job boss plunge end   # about 1.5 hours on a laptop RTX 5060
+cd film/ad && python score.py && python edit.py
+```

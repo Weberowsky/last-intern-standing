@@ -1,4 +1,6 @@
-# The film
+# The first film
+
+The film we submit is the miniature one in [`ad/`](ad/README.md). This is the earlier, drawn version.
 
 About 80 seconds, 1920x1080, 60 fps, made from scratch for Hack-mas.
 

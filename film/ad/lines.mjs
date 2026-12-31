@@ -13,6 +13,7 @@ export const LINES = {
   reply: [N, 'Two AI interns reply. You drop the worse one.'],
   game: [N, "It's a game. Until Thursday."],
   real: [N, "On Thursday, they're real. Two AI agents. Each on its own computer."],
+  avoid: [N, "Send them a message you've been avoiding. They both answer."],
   drop: [N, 'Drop one, and its computer is deleted.'],
   checked: [N, 'We checked.'],
   twice: [N, 'Twice.'],
