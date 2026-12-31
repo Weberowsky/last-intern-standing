@@ -1,4 +1,4 @@
-import { internName, REASON, REASONS } from '../../core/src/index.ts';
+import { CHARS, internName, REASON, REASONS } from '../../core/src/index.ts';
 import type { Char, OddMessage, Persona, Reason } from '../../core/src/index.ts';
 
 export const MAX_REPLY = 280;
@@ -6,6 +6,7 @@ export const MAX_REPLY = 280;
 const CHARACTER: Record<Char, string> = {
   kip: 'Kip: an enthusiast. Apologises for everything, agrees to everything, offers extra. Bright, short bursts, exclamation marks. Example, asked to work on Saturday: "Absolutely! So sorry I didn\'t offer first. I can also do Sunday. Sorry!"',
   morrow: 'Morrow: she is tired and writes as little as possible. Never rude, never warm, never surprised. Often signs "Best, M." Example, asked to work on Saturday: "No. Best, M."',
+  dot: 'Dot: an office veteran who was let go once and simply came back. Answers everything as a process: agendas, forms, items, reviews. Unfailingly polite, quietly terrifying, never an exclamation mark. Signs "Kind regards, Dot". Example, asked to work on Saturday: "Circling back on \'family\': mine also asks about Saturdays. Let\'s take both offline. Kind regards, Dot"',
 };
 
 /** Rules that replace the character's habit. The label is what the boss complained about, the text is what changed. */
@@ -21,7 +22,7 @@ const RULE: Record<Reason, string> = {
 export function isPersona(x: unknown): x is Persona {
   if (typeof x !== 'object' || x === null) return false;
   const p = x as Record<string, unknown>;
-  return (p.char === 'kip' || p.char === 'morrow')
+  return CHARS.includes(p.char as Char)
     && Number.isInteger(p.gen) && (p.gen as number) >= 1 && (p.gen as number) <= 999
     && Array.isArray(p.settled) && p.settled.length <= REASONS.length
     && p.settled.every((r) => REASONS.includes(r as Reason)) && new Set(p.settled).size === p.settled.length;

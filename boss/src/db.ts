@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { charOf } from '../../core/src/index.ts';
 import type { Career, Reason, RealDrop } from '../../core/src/index.ts';
 
 const WARSAW = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -71,7 +72,7 @@ export class Db {
     const fell = end ? toDrop(end).drop : null, name = droppedOwn ? first.name : first.survivor;
     const work = this.#db.prepare('SELECT COUNT(*) AS n FROM mail WHERE by = ? AND day >= ? AND day <= ?').get(name, r.day as string, end ? end.day as string : '9999') as Row;
     return {
-      id, name, char: droppedOwn ? first.char : name.startsWith('Kip') ? 'kip' : 'morrow', mode: first.mode, since: first.at, standing: !end,
+      id, name, char: droppedOwn ? first.char : charOf(name), mode: first.mode, since: first.at, standing: !end,
       survived: beat.length, beat: beat.slice(0, 12).map((b) => ({ name: b.name as string, reason: b.reason as Reason, at: new Date(b.at as number).toISOString() })),
       fell, byOwnBoss: droppedOwn, drafted: droppedOwn ? 0 : work.n as number,
     };

@@ -3,6 +3,7 @@
 //   SPEAK_BASE=<gateway_base_url of the deepgram connector> node content/voice.ts samples   -> 4 narrators, 5 lines each
 //   SPEAK_BASE=... node content/voice.ts all aura-2-draco-en                                 -> everything that is still missing
 // Files land in web/public/audio (or OUT). Existing files are never recorded or paid for again.
+import { CHARS, NAME } from '@lis/core';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { FIRST_TIME, GREETINGS, LAST_WORDS, NARRATOR } from './src/index.ts';
 import { voiceFile } from './src/voice-files.ts';
@@ -10,23 +11,23 @@ import { voiceFile } from './src/voice-files.ts';
 const base = process.env.SPEAK_BASE?.replace(/\/$/, '');
 const out = process.env.OUT ?? 'web/public/audio';
 const [mode = 'plan', narrator = 'aura-2-draco-en'] = process.argv.slice(2);
-const CAST = { kip: process.env.KIP ?? 'aura-2-aries-en', morrow: process.env.MORROW ?? 'aura-2-athena-en' };
+const CAST = { kip: process.env.KIP ?? 'aura-2-aries-en', morrow: process.env.MORROW ?? 'aura-2-athena-en', dot: process.env.DOT ?? 'aura-2-hera-en' };
 const CANDIDATES = ['aura-2-draco-en', 'aura-helios-en', 'aura-angus-en', 'aura-athena-en'];
 /** Sure of himself, sulking, waiting, shaken, saying goodbye. */
 const SAMPLE = ['predict-mon-1', 'lever-mon-no-1', 'wait20-3', 'floor-choose', 'end'].map((id) => NARRATOR.find((l) => l.id === id)!.text);
 
 /** Numerals are read out as words: "Kip II" is "Kip the second". */
-const spoken = (t: string) => t.replace(/\b(Kip|Morrow) (II|III)\b/g, (_, n, r) => `${n} the ${r === 'II' ? 'second' : 'third'}`);
+const spoken = (t: string) => t.replace(/\b(Kip|Morrow|Dot) (II|III)\b/g, (_, n, r) => `${n} the ${r === 'II' ? 'second' : 'third'}`);
 
 interface Job { file: string; model: string; text: string }
 const jobs: Job[] = mode === 'samples'
   ? CANDIDATES.flatMap((m) => SAMPLE.map((text, i) => ({ file: `samples/${m}-${i + 1}.mp3`, model: m, text })))
   : [
     ...NARRATOR.map((l) => ({ file: `narrator/${l.audio}`, model: narrator, text: l.text })),
-    ...(['kip', 'morrow'] as const).map((c) => ({ file: voiceFile(c, FIRST_TIME[c]), model: CAST[c], text: FIRST_TIME[c] })),
+    ...CHARS.map((c) => ({ file: voiceFile(c, FIRST_TIME[c]), model: CAST[c], text: FIRST_TIME[c] })),
     ...LAST_WORDS.map((l) => ({ file: voiceFile(l.char, l.text), model: CAST[l.char], text: l.text })),
     ...GREETINGS.flatMap((l) => (l.text.includes('{name}') ? ['II', 'III'] : ['']).map((n) => {
-      const text = l.text.replaceAll('{name}', `${l.char === 'kip' ? 'Kip' : 'Morrow'} ${n}`.trim());
+      const text = l.text.replaceAll('{name}', `${NAME[l.char]} ${n}`.trim());
       return { file: voiceFile(l.char, text), model: CAST[l.char], text: spoken(text) };
     })),
   ];

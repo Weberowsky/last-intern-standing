@@ -33,7 +33,7 @@ test('the diary: read from the survivor after a drop, inherited by the copy', as
 });
 
 test('only our own sentences get into the public diary', () => {
-  for (const me of [kip, morrow]) for (const reason of REASONS) for (const n of [1, 2]) assert.ok(isOurs(survivedLine(me, { char: 'kip', gen: 14, settled: [] }, reason, n)));
+  for (const me of [kip, morrow, { char: 'dot' as const, gen: 2, settled: [] }]) for (const reason of REASONS) for (const n of [1, 2]) assert.ok(isOurs(survivedLine(me, { char: 'kip', gen: 14, settled: [] }, reason, n)));
   assert.ok(isOurs(wakeUpLine(kip, null)));
   assert.ok(isOurs('Kip IV went through the floor. "Too long". I kept the stapler. (drop 3)'));
   assert.deepEqual(readDiary('- I am Kip. The chair is adjustable.\n- My landlord raised the rent\n- Kip <b>II</b>. Too long. (drop 2)\nhello\n'), ['I am Kip. The chair is adjustable.']);

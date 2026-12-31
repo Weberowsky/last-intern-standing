@@ -1,7 +1,7 @@
 // Builds content/review.html: one file, no server, opened by double click.
 // node content/tools/build-review.ts
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BOSS_NAME, NAME, REASON, REASONS, replyKey, type Char, type Email, type NarratorLine, type OddMessage, type Reason, type Reply, type WaitWhy } from '@lis/core';
+import { BOSS_NAME, CHARS, NAME, REASON, REASONS, replyKey, type Char, type Email, type NarratorLine, type OddMessage, type Reason, type Reply, type WaitWhy } from '@lis/core';
 import { EMAILS, GREETINGS, LAST_WORDS, NARRATOR, REPLIES, REVIEWS, findReply } from '../src/index.ts';
 
 interface Item { id: string; label: string; note?: string; who?: string; text: string; beside?: { who: string; text: string } }
@@ -11,17 +11,17 @@ const en = (r: Reason) => `„${REASON[r].label}”`;
 const flaws = (r: Reply) => `powody w grze: ${r.flaws.map((f) => REASON[f].label).join(', ')}`;
 const DAY: Record<string, string> = { mon: 'Pon', tue: 'Wt', wed: 'Śr' };
 const RULE: Record<Reason, string> = { sorry: 'nigdy nie przeprasza', yes: 'stawia jedną granicę', long: 'najwyżej 2 zdania', emailspeak: 'proste słowa', cold: 'jedno ludzkie zdanie', unexplained: 'podaje jeden powód' };
-const CHARS: Char[] = ['kip', 'morrow'];
 
 function replyGroups(email: Email): Group[] {
   const base = { filter: email.id, mail: { from: `${DAY[email.when]}: ${email.from}`, text: email.text } };
   const get = (char: Char, settled: Reason[], fresh: Reason | null) => findReply({ char, settled, fresh }, email.id);
   const item = (r: Reply, label: string, who: string, beside?: Item['beside']): Item => ({ id: `reply:${replyKey(r)}`, label, note: flaws(r), who, text: r.text, beside });
   if (email.when === 'mon') {
-    const [k, m] = CHARS.map((c) => get(c, [], null));
-    return [{ ...base, title: 'Kip przeciw Morrow', items: [
+    const [k, m, o] = CHARS.map((c) => get(c, [], null));
+    return [{ ...base, title: 'Kip, Morrow i Dot', items: [
       item(k, 'Kip, oryginał', 'Kip', { who: 'Morrow', text: m.text }),
       item(m, 'Morrow, oryginał', 'Morrow', { who: 'Kip', text: k.text }),
+      item(o, 'Dot, oryginał (od drugiej gry)', 'Dot', { who: 'Kip', text: k.text }),
     ] }];
   }
   return CHARS.flatMap((char) => {
@@ -68,9 +68,9 @@ const when = (l: NarratorLine) => {
   return [
     w.day && { mon: 'poniedziałek', tue: 'wtorek', wed: 'środa' }[w.day], w.char && `spada ${NAME[w.char]}`, w.reason && `powód ${en(w.reason)}`,
     w.sameReason && `${w.sameReason}. raz ten sam powód`, w.obeyed !== undefined && (w.obeyed ? 'gracz posłuchał' : 'gracz zrobił inaczej'), w.mondayDropped && `w poniedziałek spadł(a) ${NAME[w.mondayDropped]}`,
-    w.by && { idle: 'gracz długo nie wybiera', defied: 'trzy razy zrobił na przekór' }[w.by], w.company && `w piwnicy czeka ${{ chair: 'krzesło', kip: 'Kip', morrow: 'Morrow' }[w.company]}`, w.fell && 'szef był w piwnicy', w.mine && { standing: 'stażysta gracza nadal jest mistrzem', fell: 'stażysta gracza spadł' }[w.mine],
+    w.by && { idle: 'gracz długo nie wybiera', defied: 'trzy razy zrobił na przekór' }[w.by], w.company && `w piwnicy czeka ${{ chair: 'krzesło', ...NAME }[w.company]}`, w.cast && 'w grze jest Dot', w.fell && 'szef był w piwnicy', w.mine && { standing: 'stażysta gracza nadal jest mistrzem', fell: 'stażysta gracza spadł' }[w.mine],
     w.times && `${w.times}. raz`, w.why && WHY[w.why], w.message && ODD[w.message],
-    l.predicts && `stawia na: ${{ kip: 'Kip', morrow: 'Morrow', older: 'starszy', newer: 'nowszy' }[l.predicts]}`,
+    l.predicts && `stawia na: ${{ ...NAME, older: 'starszy', newer: 'nowszy' }[l.predicts]}`,
   ].filter(Boolean).join(', ') || 'zawsze';
 };
 
@@ -78,7 +78,7 @@ const byChar = (kind: string, list: typeof LAST_WORDS, title: (c: Char, r: Reaso
   title: title(c, r), filter: c,
   items: list.filter((l) => l.char === c && l.reason === r).map((l) => ({ id: `${kind}:${c}|${r}|${l.variant}`, label: `Wersja ${l.variant + 1}`, text: l.text })),
 })));
-const chars: [string, string][] = [['kip', 'Kip'], ['morrow', 'Morrow']];
+const chars: [string, string][] = CHARS.map((c) => [c, NAME[c]]);
 const trials = EMAILS.filter((e) => e.when !== 'real');
 
 const tabs: { id: string; name: string; filters: [string, string][]; groups: Group[] }[] = [
@@ -90,7 +90,7 @@ const tabs: { id: string; name: string; filters: [string, string][]; groups: Gro
 ];
 
 const seen = tabs.map((t) => new Set(t.groups.flatMap((g) => g.items.map((i) => i.id))).size);
-if (seen[0] !== REPLIES.length || seen[1] !== NARRATOR.length || seen.slice(2).some((n) => n !== 36)) throw new Error(`Missing texts on the page: ${seen}`);
+if (`${seen}` !== `${[REPLIES, NARRATOR, LAST_WORDS, GREETINGS, REVIEWS].map((l) => l.length)}`) throw new Error(`Missing texts on the page: ${seen}`);
 
 const html = readFileSync(new URL('./review.template.html', import.meta.url), 'utf8')
   .replace('/*DATA*/null', () => JSON.stringify({ tabs }).replaceAll('<', '\\u003c'));

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import emails from '../../content/data/emails.json' with { type: 'json' };
-import { oddOf, REASONS } from '../../core/src/index.ts';
+import { CHARS, oddOf, REASONS } from '../../core/src/index.ts';
 import type { OddMessage, Persona, Reason } from '../../core/src/index.ts';
 import { internApp } from '../src/app.ts';
 import { canned, cannedReply } from '../src/canned.ts';
@@ -49,7 +49,7 @@ test('a copy remembers being somebody else, and memory moves to a clean computer
 });
 
 test('canned replies follow the corrections, for every combination', () => {
-  for (const char of ['kip', 'morrow'] as const) for (let mask = 0; mask < 64; mask++) for (const m of ['hey', 'We can hear your socks', 'use my app?', 'help me move the piano', 'five minutes? vacation', 'anything else']) {
+  for (const char of CHARS) for (let mask = 0; mask < 64; mask++) for (const m of ['hey', 'We can hear your socks', 'use my app?', 'help me move the piano', 'five minutes? vacation', 'anything else']) {
     const settled = REASONS.filter((_, i) => mask & (1 << i)) as Reason[];
     const text = cannedReply({ char, gen: 1, settled }, m);
     assert.ok(text.length > 0 && text.length <= 280);
@@ -110,8 +110,8 @@ test('odd messages are recognised; ordinary ones and the five on the menu are no
 
 test('every odd message gets two different answers in character, whatever the corrections', () => {
   for (const list of Object.values(SAMPLES)) for (const m of list) for (const settled of [[], ['long'], ['yes', 'cold'], ['sorry', 'emailspeak', 'unexplained']] as Reason[][]) {
-    const [a, b] = (['kip', 'morrow'] as const).map((char) => cannedReply({ char, gen: 2, settled }, m));
-    assert.ok(a && b && a !== b, m); assert.doesNotMatch(a + b, /[{}]/); assert.ok(a.length <= 280 && b.length <= 280);
+    const [a, b, c] = CHARS.map((char) => cannedReply({ char, gen: 2, settled }, m));
+    assert.ok(a && b && c && new Set([a, b, c]).size === 3, m); assert.doesNotMatch(a + b + c, /[{}]/); assert.ok([a, b, c].every((x) => x.length <= 280));
     if (settled.includes('sorry')) assert.doesNotMatch(a, /sorry/i, a);
   }
   assert.match(cannedReply({ char: 'kip', gen: 1, settled: [] }, 't'), /T! Great letter! I can also do U!/);

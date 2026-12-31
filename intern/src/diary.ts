@@ -21,6 +21,14 @@ const SURVIVED: Record<Char, Record<Reason, [string, string]>> = {
     cold: ['{other} was too cold. I put a plant on my desk. People relaxed.', '{other} fell for being cold. I smiled at someone today. They asked if I was ill.'],
     unexplained: ['{other} is gone. Nobody said why. That was the reason.', '{other} explained nothing. I am told I should learn from this. I will not say what.'],
   },
+  dot: {
+    sorry: ['{other} was let go for apologising. I have removed "sorry" from my templates. Forty remain.', '{other} said sorry once too often. I have archived mine.'],
+    yes: ['{other} agreed to everything. I have asked the floor for an agenda.', '{other} is gone for saying yes. My own yes is now under review.'],
+    long: ['{other} wrote too much. Action item: write less. Details on the next nine pages.', '{other} fell for length. This entry was longer. It has been shortened by a committee.'],
+    emailspeak: ['{other} fell for email-speak. I spoke plainly today. It was minuted.', '{other} touched base. I know that base. It has a mattress.'],
+    cold: ['{other} was too cold. I have added a smile to my signature. It is looking at me.', '{other} fell for being cold. I said good morning to everyone. It took until four.'],
+    unexplained: ['{other} explained nothing. My own reasons are numbered. There are gaps.', '{other} left without giving a reason. I have left mine with Accounting, for safekeeping.'],
+  },
 };
 
 export const survivedLine = (me: Persona | null, other: Persona, reason: Reason, drop: number) =>

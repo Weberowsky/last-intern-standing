@@ -2,7 +2,10 @@ import type { BossType, Char, Day, Drop, Intern, Reason, Reply } from './types.t
 import { REASONS } from './reasons.ts';
 
 export const DAYS: readonly Day[] = ['mon', 'tue', 'wed'];
-export const NAME: Record<Char, string> = { kip: 'Kip', morrow: 'Morrow' };
+export const NAME: Record<Char, string> = { kip: 'Kip', morrow: 'Morrow', dot: 'Dot' };
+export const CHARS = Object.keys(NAME) as Char[];
+/** "Dot IV" -> dot */
+export const charOf = (name: string): Char => CHARS.find((c) => NAME[c] === name.split(' ')[0]) ?? 'morrow';
 
 export function roman(n: number): string {
   const table: [number, string][] = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];

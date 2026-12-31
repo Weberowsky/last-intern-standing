@@ -1,7 +1,8 @@
 // The rules of the office. No imports from the site, the server or Fly: the same intern
 // must be able to work anywhere.
 
-export type Char = 'kip' | 'morrow';
+/** Kip and Morrow open every first game. Dot, who has been dropped before, turns up from the second one on. */
+export type Char = 'kip' | 'morrow' | 'dot';
 export type Day = 'mon' | 'tue' | 'wed';
 export type Lane = 'L' | 'R';
 

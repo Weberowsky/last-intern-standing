@@ -43,6 +43,8 @@ export interface NarratorWhen {
   times?: 1 | 2 | 3;
   why?: WaitWhy;
   message?: OddMessage;
+  /** Somebody who is not in every game stands on the practice floor. */
+  cast?: 'dot';
   /** Why the boss went through the floor. */
   by?: 'idle' | 'defied';
   /** Who was in the basement already. */

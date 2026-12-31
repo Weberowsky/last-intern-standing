@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOSS_NAME, DAYS, ODD_KINDS, REASONS, bossType, copyOf, hire, offeredReasons, promote, replyKey, settle, statesOn,
+  BOSS_NAME, CHARS, DAYS, ODD_KINDS, REASONS, bossType, copyOf, hire, offeredReasons, promote, replyKey, settle, statesOn,
   type BossType, type Char, type Drop, type Intern, type NarratorEvent, type NarratorLine, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import {
@@ -9,7 +9,6 @@ import {
   emailsFor, findReply, greeting, lastWords, pickNarratorLine, review, type NarratorContext,
 } from '../src/index.ts';
 
-const CHARS: Char[] = ['kip', 'morrow'];
 const BOSSES = Object.keys(BOSS_NAME) as BossType[];
 const EVENTS: NarratorEvent[] = ['safety', 'chairFall', 'chairLand', 'intro', 'introSkipped', 'returning', 'dayStart', 'predict', 'quickPick',
   'waiting9', 'waiting20', 'leverPulled', 'reasonGiven', 'fall', 'land', 'copyArrives', 'promoted', 'muted', 'unmuted', 'skipToReal', 'floorEnter',
@@ -40,11 +39,11 @@ const ALL: { where: string; text: string }[] = [
   ...NARRATOR.map((l) => ({ where: `narrator ${l.id}`, text: l.text })),
 ];
 
-test('all 204 replies exist, exactly once', () => {
+test('all 306 replies exist, exactly once', () => {
   const want = DAYS.flatMap((d) => emailsFor(d).flatMap((e) => CHARS.flatMap((char) => statesOn(d).map((s) => replyKey({ char, email: e.id, ...s })))));
-  assert.equal(want.length, 204);
+  assert.equal(want.length, 306);
   assert.deepEqual(REPLIES.map(replyKey).sort(), want.sort());
-  assert.equal(new Set(want).size, 204);
+  assert.equal(new Set(want).size, 306);
 });
 
 test('the Monday replies Filip chose are untouched', () => {
@@ -52,7 +51,7 @@ test('the Monday replies Filip chose are untouched', () => {
   assert.equal(findReply(hire('morrow'), 'mon1').text, 'No.\n\nBest,\nM.');
 });
 
-test('36 last words, 36 greetings, 42 reviews', () => {
+test('54 last words, 54 greetings, 63 reviews', () => {
   const lines = CHARS.flatMap((c) => REASONS.flatMap((r) => [0, 1, 2].map((v) => `${c} ${r} ${v}`))).sort();
   for (const list of [LAST_WORDS, GREETINGS]) assert.deepEqual(list.map((l) => `${l.char} ${l.reason} ${l.variant}`).sort(), lines);
   const reviews = BOSSES.flatMap((b) => CHARS.flatMap((c) => [0, 1, 2].map((v) => `${b} ${c} ${v}`))).sort();
@@ -129,7 +128,7 @@ test('every correction can be seen in the text', () => {
 });
 
 test('characters stay themselves', () => {
-  for (const { char, text } of [...REPLIES, ...LAST_WORDS, ...GREETINGS, ...REVIEWS]) if (char === 'morrow') assert.doesNotMatch(text, /!/, text);
+  for (const { char, text } of [...REPLIES, ...LAST_WORDS, ...GREETINGS, ...REVIEWS]) if (char !== 'kip') assert.doesNotMatch(text, /!/, text);
   for (const { char, text } of REVIEWS) if (char === 'kip') assert.match(text, /!/, text);
 });
 
@@ -152,7 +151,8 @@ function seeded(seed: number) { return () => { seed = (seed * 1664525 + 10139042
 const REQUIRED: NarratorEvent[] = ['dayStart', 'predict', 'leverPulled', 'reasonGiven', 'fall', 'land', 'copyArrives'];
 
 /** Plays one game. `choose(n)` picks 0..n-1. Checks every bubble and every moment of the narrator on the way. */
-export function play(choose: (n: number) => number, rand: () => number, onLine: (l: NarratorLine) => void = () => {}) {
+const PAIRS: [Char, Char][] = [['kip', 'morrow'], ['kip', 'dot'], ['dot', 'morrow']];
+export function play(choose: (n: number) => number, rand: () => number, chars: [Char, Char], onLine: (l: NarratorLine) => void = () => {}) {
   const used = new Set<string>();
   const say = (event: NarratorEvent, ctx: NarratorContext = {}, must = true) => {
     const line = pickNarratorLine(event, ctx, used, rand);
@@ -163,7 +163,7 @@ export function play(choose: (n: number) => number, rand: () => number, onLine: 
     return line;
   };
   for (const e of ['safety', 'chairFall', 'chairLand', 'intro'] as const) say(e);
-  let pair: [Intern, Intern] = [hire('kip'), hire('morrow')];
+  let pair: [Intern, Intern] = [hire(chars[0]), hire(chars[1])];
   let last: Intern | null = null;
   const given: Reason[] = [];
   const drops: Drop[] = [];
@@ -171,7 +171,7 @@ export function play(choose: (n: number) => number, rand: () => number, onLine: 
   for (const day of DAYS) {
     const emails = emailsFor(day);
     const email = emails[choose(emails.length)];
-    const base = { day, mondayDropped };
+    const base = { day, mondayDropped, ...(pair.some((i) => i.char === 'dot') ? { cast: 'dot' as const } : {}) };
     say('dayStart', base);
     const replies = pair.map((i) => findReply(i, email.id));
     replies.forEach((r, i) => assert.equal(replyKey(r), replyKey({ ...pair[i], email: email.id })));
@@ -213,17 +213,17 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
   let paths = 0;
   const heard = new Set<string>();
   const bosses = new Map<BossType, number>();
-  const walk = (prefix: number[]) => {
+  const walk = (prefix: number[], chars: [Char, Char]) => {
     const sizes: number[] = [];
     let i = 0;
-    const { used, boss } = play((n) => { sizes.push(n); return prefix[i++] ?? 0; }, seeded(paths + 1));
+    const { used, boss } = play((n) => { sizes.push(n); return prefix[i++] ?? 0; }, seeded(paths + 1), chars);
     for (const u of used) heard.add(u);
     bosses.set(boss, (bosses.get(boss) ?? 0) + 1);
     paths++;
-    for (let d = prefix.length; d < sizes.length; d++) for (let v = 1; v < sizes[d]; v++) walk([...prefix, ...Array(d - prefix.length).fill(0), v]);
+    for (let d = prefix.length; d < sizes.length; d++) for (let v = 1; v < sizes[d]; v++) walk([...prefix, ...Array(d - prefix.length).fill(0), v], chars);
   };
-  walk([]);
-  assert.equal(paths, (2 * 2 * 3) ** 3 * 2);
+  for (const chars of PAIRS) walk([], chars);
+  assert.equal(paths, (2 * 2 * 3) ** 3 * 2 * PAIRS.length);
   assert.equal(bosses.size, 6, // everybody but the Former Boss
     `boss types: ${JSON.stringify([...bosses])}`);
   if (process.env.SHOW) console.log(bosses);
@@ -250,7 +250,8 @@ test('narrator: every event, both answers to every prediction, six triples', () 
 test('narrator: something to say whenever something goes wrong', () => {
   for (const why of WAITS) assert.equal(pickNarratorLine('floorWait', { why })?.id, `wait-${why}`);
   for (const by of ['idle', 'defied'] as const) assert.equal(pickNarratorLine('bossFall', { by })?.id, `boss-fall-${by}`);
-  for (const company of ['chair', 'kip', 'morrow'] as const) assert.equal(pickNarratorLine('bossLand', { company })?.id, `boss-land-${company}`);
+  for (const company of ['chair', ...CHARS] as const) assert.equal(pickNarratorLine('bossLand', { company })?.id, `boss-land-${company}`);
+  assert.equal(pickNarratorLine('returning', { cast: 'dot' })?.id, 'returning-dot');
   assert.equal(pickNarratorLine('badge', { fell: true, mondayDropped: 'kip' })?.id, 'badge-former');
   for (const mine of ['standing', 'fell'] as const) assert.equal(pickNarratorLine('returning', { mine })?.id, `returning-${mine}`);
   for (const message of ODD_KINDS) assert.equal(pickNarratorLine('oddMessage', { message })?.id, `odd-${message}`);

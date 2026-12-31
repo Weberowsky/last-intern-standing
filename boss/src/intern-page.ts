@@ -1,4 +1,4 @@
-import { REASON } from '../../core/src/index.ts';
+import { charOf, REASON } from '../../core/src/index.ts';
 import type { Career, Char, Diary } from '../../core/src/index.ts';
 
 /** Last words are written by a model, so everything goes through here. */
@@ -44,7 +44,7 @@ ${f.lastWords ? `<p>Last words: “${esc(f.lastWords)}”</p>` : ''}<p>Its compu
 }
 
 export function diaryPage(d: Diary | null, mode: 'live' | 'fake', origin: string): string {
-  const char: Char = d?.name.startsWith('Kip') ? 'kip' : 'morrow', image = `standing-${char}`;
+  const char: Char = charOf(d?.name ?? 'Morrow'), image = `standing-${char}`;
   if (!d || !d.lines.length) return page({ origin, char, image, demo: mode === 'fake', title: 'The champion’s diary', text: 'Nothing has happened yet.', body: '<h1>The diary is empty.</h1><p>Nothing has happened yet. Somebody would have to pull a lever.</p><a class="go" href="/">Pull a lever</a>' });
   const lines = [...d.lines].reverse().map((l) => { const [, text, n] = /^(.*?)(?: \(drop (\d+)\))?$/.exec(l)!; return `<li>${n ? `<b>Drop ${esc(n)}</b>` : ''}${esc(text!)}</li>`; }).join('');
   return page({
