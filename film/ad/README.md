@@ -1,6 +1,6 @@
 # The ad
 
-About 85 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
+About 93 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
 
 | File | What it does |
 |---|---|
@@ -8,7 +8,7 @@ About 85 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated i
 | `kit.py` | Sculpting with distance fields, materials, lights, camera, render settings. |
 | `people.py` | Kip and Morrow as puppets: heads, swappable mouths, arms, clothes. |
 | `sets.py` | The office, the four floors below, trapdoors, lever, cartons, the interns' computers. |
-| `shots.py` | What happens in each of the 20 miniature shots. |
+| `shots.py` | What happens in each of the 21 miniature shots. |
 | `pictures.py` | Posters, screens and labels. |
 | `score.py` | Music and effects, composed in code, played on recorded orchestra samples. |
 | `edit.py` | The two full-screen scenes of the real game, colour, glow, grain, captions, titles, final file. |
@@ -24,6 +24,6 @@ python film/ad/assets.py                       # once
 node film/ad/lines.mjs                         # the voices
 node film/capture.mjs phone && node film/capture.mjs real      # the real game; needs the site on :8797
 art/blender/.venv/Scripts/python film/ad/pictures.py
-bash film/ad/queue.sh intro lever glance pull open fall land title mail kip morrow phone thursday machine drop gone job boss plunge end   # about 1.5 hours on a laptop RTX 5060
+bash film/ad/queue.sh intro lever glance pull open fall land title mail kip morrow phone clone thursday machine drop gone job boss plunge end   # about 1.5 hours on a laptop RTX 5060
 cd film/ad && python score.py && python edit.py
 ```

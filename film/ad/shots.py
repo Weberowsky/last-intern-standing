@@ -127,6 +127,26 @@ def phone_():
         pm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.80*dark; q=io(t,1.75,3.35); zz=.86-.46*io(t,.45,.95); look(c,mv((.03,-2.08-.02*t,zz),(-.10+.05*(t-3.3),-4.45,1.08),q),mv((0,-.47,zz),(0,-.2,.97),q),lens=50,focus=(0,-.47,1.0),fstop=mix(5.6,2.6,q)); s['snow'].set(t+13)
     return up
 
+def clone():   # practice floor: the survivor is copied, and the copy heard "Too cold"
+    s=office(); rig(s['e']); c=camera(); k=Person('kip',s['e']); b=Person('kip',s['e']); al=[o for o in D.objects if o.type=='LIGHT']; E={o:o.data.energy for o in al}
+    wool=mat('scarf',rgb('F0AE22'),.95,tex='wool_boucle',scale=6,bump=1.0,tint=.35,sheen=.6)
+    for r,z,w,x in((.128,.452,.040,0),(.118,.500,.038,.4)): tube('scarf',[((r+.012*math.sin(3*i+x))*math.cos(i*pi/6),-.012+(r*.92)*math.sin(i*pi/6),z+.010*math.sin(i*1.3+x)) for i in range(12)],w,wool,b.torso,8,True)
+    tl=empty('tail',b.torso,(.085,-.150,.43)); cube('tail',(0,-.012,-.12),(.047,.019,.13),wool,tl,.017,5,uv=True); [cyl('fringe',(-.036+.018*i,-.012,-.262),.0065,.034,wool,tl) for i in range(5)]
+    pp=empty('note',b.items['papers'],(-.012,.0075,.104)); pp.rotation_euler=(0,0,pi); cube('sticky',(0,0,0),(.078,.0012,.072),mat('sticky',rgb('FFD23F'),.7,emit=.05),pp,.0006); ink=mat('ink2',rgb('1B2A38'),.6); text('t1','TOO',.062,ink,pp,(0,-.0022,.030),ex=.0006); text('t2','COLD',.062,ink,pp,(0,-.0022,-.030),ex=.0006)
+    lift=cube('lift',(HX,0,-.03),(.33,.26,.025),mat('liftm',rgb('3B4450'),.35,.8),s['e'],.004); s['R'].set(1)
+    A=Act(k,dict(at=(-HX,0,.01),drop=1,mouth='smile',eyes=(0,0),**KIP),(.75,dict(eyes=(.5,-.35),head=(.08,.04,.40)),.25),(1.55,dict(eyes=(.55,0),head=(0,.05,.42)),.35),(3.0,dict(eyes=(0,0),head=(0,0,0),brow=(.9,-.3)),.2),(4.0,dict(eyes=(.55,.02),head=(0,.04,.40)),.2),(6.0,dict(eyes=(.62,.0),lean=(0,-.06,0),brow=(1.05,-.35)),.2),(7.75,dict(eyes=(0,0),head=(0,0,.05),lean=(0,0,0)),.2))
+    B=Act(b,dict(drop=0,mouth='grin',eyes=(0,0),**{**KIP,'brow':(.5,-.1)}),(4.0,dict(head=(-.04,0,0)),.2),(5.75,dict(eyes=(-.55,.0),head=(0,-.07,-.42),lean=(0,-.10,0)),.25),(6.75,dict(head=(0,-.16,-.36)),.25),(7.8,dict(eyes=(-.2,0),head=(0,-.12,-.12)),.3))
+    def up(t):
+        u=two(t); r=back(u,.95,1.95); z=-2.05*(1-r); st=io(u,5.55,6.15); hop=.05*abs(math.sin(st*pi*2)); lift.location=(HX,0,-.03+min(0,z)); dark=1 if t<9.72 else 0
+        A.at(u,lid=blink(u,.6,2.4,3.6,5.2,7.6,8.7),mouth='smile' if u<1.7 else 'O' if u<2.5 else 'worry' if u<7.8 else 'smile')
+        w=WAVE(math.sin((u-4)*11))['aR'] if 4.1<u<5.6 else None; hug=ss(u,6.0,6.3); q=dict(at=(HX-.62*st,-.02*st,.01+z+hop),lid=blink(u,2.6,4.9,6.9,8.6),mouth=say('clone','C',u,'grin'),bob=.03*math.sin(u*9)*(4<u<5.6))
+        if w: q.update(hR='open',aR=w)
+        B.at(u,**q)
+        for o in al: o.data.energy=E[o]*dark
+        for n in('lampL','lampR'): s[n].set(dark)
+        g=io(t,1.9,3.6); h=io(t,5.4,6.8); look(c,mv(mv((-.10,-4.9,1.20),(.10,-3.55,1.24),g),(-.42,-3.05,1.28),h),mv(mv((-.06,0,.98),(.10,0,1.08),g),(-.36,0,1.14),h),lens=50,focus=(0,-.2,1.2),fstop=2.8); s['snow'].set(t+17)
+    return up
+
 def real(key=.42):
     s=office(); rig(s['e'],key=key,warm=.10,cool=.8); s['A']=Machine(s['e'],(-1.86,-.02,0),'A'); s['B']=Machine(s['e'],(1.86,-.02,0),'B',(.25,.65,1)); s['pA']=Person('morrow',s['e']); s['pB']=Person('kip',s['e'])
     for n in 'AB': ct=carton(s['p'+n].neck,n); ct.location=(0,-.01,-.050); s['c'+n]=ct
@@ -218,4 +238,4 @@ def end():   # on our back on the mattress, looking up the shaft
         for i,o in enumerate(sh.o): r=sh.r[i]; o.location=(-HX+(r[0]-.5)*.9,(r[1]-.5)*.8-.15,zb+2.2+(r[2]*6+1.5-t*.55)%6); o.rotation_euler=(r[4]*6+t*(r[5]-.3)*2,r[6]*3+t*1.2*(r[3]-.3),r[7]*6)
         look(c,(-HX,0,zb+.30),(-HX,.1,zb+9),lens=19,focus=1.05,fstop=2.6); F=V((.012*math.sin(t*.8),.05+.01*math.cos(t*.6),1)).normalized(); R_=V((1,0,0)); U_=R_.cross(F)*1; U_=-U_ if U_.y>0 else U_; R_=F.cross(U_); c.rotation_euler=Matrix((R_,U_,-F)).transposed().to_euler()
     return up
-SHOTS=dict(intro=intro,lever=lever,glance=glance,pull=pull,open=open_,fall=fall,land=land,title=title,mail=mail,kip=kip,morrow=morrow,phone=phone_,thursday=thursday,machine=machine,drop=drop,gone=gone,job=job,boss=boss,plunge=plunge,end=end)
+SHOTS=dict(intro=intro,lever=lever,glance=glance,pull=pull,open=open_,fall=fall,land=land,title=title,mail=mail,kip=kip,morrow=morrow,phone=phone_,clone=clone,thursday=thursday,machine=machine,drop=drop,gone=gone,job=job,boss=boss,plunge=plunge,end=end)

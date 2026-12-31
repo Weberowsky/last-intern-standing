@@ -101,7 +101,7 @@ for i,n in enumerate(('D5','F#5','A5','D6')): note('harp',n,t+2.0+.07*i,.7,g=.4)
 # the mail and the answers: the tune
 sneak(T['mail']+.05,T['kip']-.02,v=.42,ch=True); sneak(T['kip'],T['morrow']-.05,tune=1,v=.50,ins='cl')
 t=T['morrow']; note('bsn','D2',t+.05,.6,dur=.25,g=.6); [note('bsn',n,t+1.95+i*.2,.6,dur=.14,g=.6) for i,n in enumerate(('A1','D2'))]
-sneak(T['phone']+.05,T['phone']+2.6,tune=1,v=.55,ins='cl',oct_=0); stab(T['phone']+1.12,('D2','A2'),.6,.45); sneak(T['phone']+2.65,T['phone']+4.6,v=.40,ch=False)
+sneak(T['phone']+.05,T['phone']+2.6,tune=1,v=.55,ins='cl',oct_=0); stab(T['phone']+1.12,('D2','A2'),.6,.45); t=T['clone']; sneak(t+.05,t+3.9,v=.42,ch=False); sneak(t+4.0,t+7.6,tune=1,v=.50,ins='cl',oct_=0)
 # Thursday: low, slow, real
 t=T['thursday']; hit('gongHit_mf',t-.33,.45,dur=5); chord(('D2','A2'),t+.2,D['thursday']+D['machine']-.6,.4,.55,1.2,.4); chord(('D2','A2'),T['drop'],SM.PULL-.4,.4,.5,.5,.3)
 
@@ -160,7 +160,8 @@ hum(t+1.95,2.1,.045,120)
 t=T['mail']; hum(t,4.5,.02,120); beep(t+1.62,1318,.07,.12); beep(t+1.71,1760,.10,.12)
 for a,b in((2.0,2.4),(2.45,3.0),(3.05,3.5),(3.6,4.1)):
     for x in np.arange(a,b,.055): click(t+x,.09)
-t=T['phone']; click(t+1.10,.45); click(t+1.76,.35); doors(t+1.80,.35); whoosh(t+1.8,1.3,.15); clank(t+5.62,.55); fx(t+5.62,thud(90,36,.3,.3),.6)
+t=T['phone']; click(t+1.10,.45); click(t+1.76,.35); doors(t+1.80,.35); whoosh(t+1.8,1.3,.15)
+t=T['clone']; hum(t+.85,1.1,.05,90); whoosh(t+.95,.95,.22,200,1800,True); fx(t+1.95,thud(300,120,.05,.5),.45); beep(t+1.98,1568,.35,.10); beep(t+1.98,2349,.30,.05); [fx(t+x,thud(240,110,.03,.4),.25) for x in(5.70,6.0)]; clank(t+9.72,.55); fx(t+9.72,thud(90,36,.3,.3),.6)
 t=T['thursday']; click(t+.22,.7); hum(t+.22,D['thursday']+D['machine']-.2,.05,60); hum(T['drop'],SM.TAUT+.8,.05,60); click(t+.62,.7); hum(t+.9,D['thursday']+D['machine']-.9,.035,150); hum(T['drop'],SM.TAUT+.8,.035,150); whoosh(T['machine']+.05,1.5,.12,300,2500)
 for a in np.arange(.9,D['thursday']+D['machine'],.31): beep(t+a+rs.rand()*.1,rs.choice([1568,1976,2093]),.025,.018)
 t=T['play']; whoosh(t-.05,.3,.2,400,5000); [click(t+x,.12) for x in np.arange(.04,1.02,.055)]; click(t+1.10,.3); whoosh(t+1.0,.4,.14,400,4000); beep(t+1.80,880,.06,.09); beep(t+1.88,1174,.09,.09); beep(t+4.40,784,.06,.09); beep(t+4.48,1046,.09,.09); whoosh(t+4.3,.3,.12,400,4000); whoosh(t+6.95,.35,.12,400,4000); click(t+8.05,.55)
@@ -173,9 +174,9 @@ t=T['end']; fx(t,thud(100,34,.25,.5),1.); boing(t+.03,.30); paper(t+.2,2.5,.10);
 # ---------- voices ----------
 for shot,_,L in S:
     for at,f,a,b,w,_c_ in L:
-        a,b=plan.bounds(f,a,b); x=plan.load(f)[int(a*SR):int(b*SR)].astype(float).copy(); k=int(.012*SR); x[:k]*=np.linspace(0,1,k); x[-k:]*=np.linspace(1,0,k); s=bp(x,70,15000,1); r=np.sqrt((s[np.abs(s)>.02]**2).mean()); s=s/r*{'N':.150,'K':.120,'M':.125,'B':.115}[w]
+        a,b=plan.bounds(f,a,b); x=plan.load(f)[int(a*SR):int(b*SR)].astype(float).copy(); k=int(.012*SR); x[:k]*=np.linspace(0,1,k); x[-k:]*=np.linspace(1,0,k); s=bp(x,70,15000,1); r=np.sqrt((s[np.abs(s)>.02]**2).mean()); s=s/r*{'N':.150,'K':.120,'C':.120,'M':.125,'B':.115}[w]
         if w=='N': s=s+.35*bp(x/r*.15,90,220,1)   # closer to the microphone
-        put('voice',T[shot]+at,st(np.tanh(s*1.5)/1.5),1.,{'K':-.12,'M':.12}.get(w,0))
+        put('voice',T[shot]+at,st(np.tanh(s*1.5)/1.5),1.,{'K':-.12,'M':.12,'C':.12}.get(w,0))
 def room(x,d,wet,lo=250,hi=6500,seed=1):
     r=np.random.RandomState(seed); n=int(d*2.2*SR); t=np.arange(n)/SR; h=np.stack([bp(r.normal(size=n),lo,hi,1)*np.exp(-t*6.9/d) for _ in(0,1)],-1); h[:int(.012*SR)]=0; h/=np.sqrt((h**2).sum(0)); return x+wet*np.stack([fftconvolve(x[:,i],h[:,i])[:len(x)] for i in(0,1)],-1)
 mus=room(bus['mus'],1.7,.30); fxb=room(bus['fx'],.9,.16,seed=2); vo=room(bus['voice'],.45,.055,seed=3)
