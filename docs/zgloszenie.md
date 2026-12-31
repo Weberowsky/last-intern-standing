@@ -24,18 +24,17 @@ Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek
 >
 > Built on @flydotio Sprites for Hack-mas
 
-## Film, 45 sekund, sam ekran
+## Film, 80 sekund
 
-| Czas | Obraz | Dźwięk |
-|---|---|---|
-| 0–4 | Krzesło w świetle, dźwignia, spada | „The chair had served for eleven years. It was not consulted.” |
-| 4–8 | Cały biurowiec i tytuł | „Five floors, one basement, and a boss who had wandered in without reading the script.” |
-| 8–15 | Wiadomość od szefa, obie odpowiedzi | „The boss read both replies, and then the boss dropped Kip. Everyone drops Kip.” |
-| 15–22 | Dźwignia i całe spadanie bez cięć | trzask klap, świst, materac, „Sorry about the noise.” |
-| 22–27 | Kopia Morrow się przedstawia | jej powitanie |
-| 27–35 | Prawdziwe piętro, dwa pudła, własna wiadomość | „I don't know what happens next. That isn't a joke. The page is empty.” |
-| 35–39 | „Gone.”, nazwa Sprite'a, `404` | cisza |
-| 39–42 | Poranne szkice mistrza dla Filipa | „And the last one standing went to work. For Filip. Every morning.” (nowa kwestia, do zatwierdzenia) |
-| 42–45 | Plakietka i adres | dźwięk plakietki |
+Gotowy plik: `film/out/film.mp4` (1080p, 60 kl./s, poza gitem). Mniejsza kopia: `film/out/last-intern-standing-720p.mp4`. Jak powstał: `film/README.md`.
 
-Poranna praca jest w filmie celowo. To ona pokazuje, że to osobisty agent, a nie tylko gra.
+| Czas | Obraz |
+|---|---|
+| 0–14 | Kip się przedstawia, spada przez cały budynek w 3D, tytuł nad miastem |
+| 14–35 | Prawdziwa gra: mail od szefa, dwie odpowiedzi, narrator myli dźwignie, spada Morrow, wchodzi Kip II |
+| 35–57 | Prawdziwe piętro: wiadomość od mamy, dwa Sprite'y odpowiadają, B spada |
+| 57–64 | Szafa serwera znika w podłodze (rysunek), `DELETE 200`, `404` (prawdziwe odpowiedzi serwera) |
+| 64–75 | Nikt nikogo nie zrzucił, więc narrator zrzuca widza |
+| 75–80 | Karton, „What kind of boss are you?”, adres |
+
+Porannej pracy mistrza w filmie nie ma, bo jeszcze się nie odbyła. Kwestia „And the last one standing went to work. For Filip. Every morning.” jest nagrana i czeka na prawdziwy poranek i na Twoją zgodę.

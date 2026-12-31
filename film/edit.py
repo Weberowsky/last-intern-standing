@@ -14,8 +14,9 @@ def run(t,keys):   # keys: (time, frame): plays between them, holds after the la
         if t<b: return fa+min((t-a)*60,max(0,fb-1-fa))
     return keys[-1][1]+(t-keys[-1][0])*60
 def lens(t,keys,d=.7):
-    c=keys[0][1:]
-    for k in keys[1:]: c=tuple(mix(a,b,s5(t,k[0]-d*.35,k[0]+d*.65)) for a,b in zip(c,k[1:]))
+    at_=lambda k: (k[1],k[2],k[3]*(1-.011*min(5,max(0,t-max(k[0],T['mail'])))))   # never quite still: a slow push while you read
+    c=at_(keys[0])
+    for k in keys[1:]: c=tuple(mix(a,b,s5(t,k[0]-d*.35,k[0]+d*.65)) for a,b in zip(c,at_(k)))
     return c
 def game(t):
     if t<T['clone']: 
@@ -68,11 +69,11 @@ def caption(im,t):
         if a<=t<b: k=min(1,(t-a)/.12); put(im,pill(s,34,(255,255,255),INK,(30,17),(255,255,255) if top else None),W/2,((92 if top[0]==1 else top[0]) if top else 962)+10*(1-k),1,k)
 def center(b): return b[0]+b[2]/2,b[1]+b[3]/2
 def title(im,t):
-    a=A['title']-.35; z=A['back']+.05
+    a=A['title']+.95; z=A['back']+.05
     if not a<=t<z+.3: return
     o=1-ss(t,z,z+.25); y=205-60*s5(t,z,z+.3)
     for s,x,al,d in (('Last Intern',824,1,0),('Standing',1096,0,.12)): l=words(s,132,INK); w=l[1].shape[1]; k=pop(t,a+d,.34); put(im,l,x-w/2 if al else x+w/2,y,.6+.4*k if k else 0,min(1,k)*o)
-    for s,x,al,d in (('Two AI interns.',824,1,A['title']+.05),('One trapdoor.',1096,0,A['title']+1.68)): l=words(s,46,INK); w=l[1].shape[1]; k=pop(t,d,.3); put(im,l,x-w/2 if al else x+w/2,y+108,.7+.3*k if k else 0,min(1,k)*o)
+    for s,x,al,d in (('Two AI interns.',824,1,A['title']+1.1),('One trapdoor.',1096,0,A['title']+1.68)): l=words(s,46,INK); w=l[1].shape[1]; k=pop(t,d,.3); put(im,l,x-w/2 if al else x+w/2,y+108,.7+.3*k if k else 0,min(1,k)*o)
 def rack(im,t):
     b=T['rack']; u=t-b; q=shots.state('b',u); import paint; cam=paint.Cam(q['cam']); z=-8.85; fall=q['rack'][2]; x,y,_=cam((.36,1.06,z+1.66+fall)); k=pop(t,b+.02,.3)
     if fall>-1.7: put(im,pill(REAL['sprite'],30,(255,255,255),INK,(20,12),dot=(110,230,160)),x+70,y-46,k,1)
@@ -117,7 +118,7 @@ if __name__=='__main__':
     if a and a[0]=='still':
         with Pool(8) as p: [cv2.imwrite(f'{HERE}/out/still-{float(x):06.2f}.png',im) for x,im in zip(a[1:],p.map(frame,[round(float(x)*60) for x in a[1:]]))]; sys.exit()
     f0,f1=(round(float(x)*60) for x in a[:2]) if len(a)>1 else (0,round(T['end']*60)); o=HERE+'/out/film.mp4'
-    ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','60','-i','-','-ss',str(f0/60),'-i',HERE+'/out/sound.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','256k','-shortest','-movflags','+faststart',o],stdin=subprocess.PIPE)
+    ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','60','-i','-','-ss',str(f0/60),'-i',HERE+'/out/sound.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf','19','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','256k','-shortest','-movflags','+faststart',o],stdin=subprocess.PIPE)
     with Pool(12) as p:
         for x in p.imap(raw,range(f0,f1),chunksize=4): ff.stdin.write(x)
     ff.stdin.close(); ff.wait(); print(o,(f1-f0)/60,'s')

@@ -26,6 +26,13 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.
 6. **Zgódź się na publikację:** strona na Fly, repo na GitHubie, kopia na GitHub Pages.
 
+## Zrobione 31 grudnia: film
+
+- Film ma 80 sekund i leży w `film/out/film.mp4`. Plan ujęć jest w `docs/zgloszenie.md`.
+- Do filmu poszedł prawdziwy zrzut nr 6: zniknął `intern-b0067076` (Kip II), mistrzem jest Morrow III.
+- **Do sprawdzenia przez Ciebie:** dźwięk. Ja go nie słyszę, sprawdziłem tylko głośność i transkrypcję.
+- W grze długa odpowiedź przykrywa teraz tabliczki dni, zamiast chować się pod nimi. Na Fly tej poprawki jeszcze nie ma.
+
 ## Zrobione 31 grudnia: Dot
 
 - **Trzecia stażystka, od drugiej gry.** Pierwsza gra zostaje z Kipem i Morrow. W drugiej Dot na pewno zajmuje miejsce jednego z nich, a w kolejnych para jest losowa.
