@@ -1,7 +1,7 @@
 import {
-  DAYS, NAME, bossType, copyOf, hire, internName, roman, offeredReasons, promote, settle,
+  DAYS, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
   type BossType, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
-  type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply,
+  type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import { emails, findReply, greeting, lastWords, review, pickNarratorLine } from './content.ts';
 import { sound } from '../sound/sound.ts';
@@ -12,6 +12,12 @@ export type Step =
   | 'mail' | 'left' | 'right' | 'pick' | 'why' | 'fall' | 'land' | 'clone'
   | 'ride' | 'night' | 'wait' | 'replay' | 'ask' | 'think' | 'rleft' | 'rpick' | 'rwhy' | 'rfall' | 'rland' | 'reveal' | 'proof'
   | 'badge';
+
+/**
+ * What went wrong on the real floor, if anything. Never an error message, always something that happens in an office.
+ * beaten: somebody else got in. late: 90 seconds passed. mute: nobody wrote anything, twice. lost: no word about the drop.
+ */
+export type Trouble = 'beaten' | 'late' | 'mute' | 'lost';
 
 export interface State {
   step: Step;
@@ -37,8 +43,12 @@ export interface State {
   review: string;
   real: {
     state: FloorState | null; ticket: string | null; message: string; from: string; answers: Record<Lane, string>;
-    dropId: number | null; progress: DropProgress | null; failed: boolean; landed: boolean;
+    dropId: number | null; progress: DropProgress | null; landed: boolean;
+    trouble: Trouble | null; silent: Lane | null;
   };
+  offline: boolean;
+  /** Somebody clicked an intern instead of the lever. The number restarts the little hop. */
+  poked: { lane: Lane; n: number } | null;
   replay: { drop: RealDrop; kind: 'Replay' | 'Recording' } | null;
 }
 
@@ -58,8 +68,8 @@ function fresh(returning: boolean): State {
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
     mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '',
-    real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, failed: false, landed: false },
-    replay: null,
+    real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null },
+    replay: null, offline: typeof navigator !== 'undefined' && navigator.onLine === false, poked: null,
   };
 }
 
@@ -99,8 +109,8 @@ function context(): NarratorWhen {
 }
 
 /** Says one line for this moment, at most once a game. Returns how long it takes. */
-function narrate(event: NarratorEvent, delay = 0, keep = false): NarratorLine | null {
-  const line = pickNarratorLine(event, context(), used);
+function narrate(event: NarratorEvent, delay = 0, keep = false, more: NarratorWhen = {}): NarratorLine | null {
+  const line = pickNarratorLine(event, { ...context(), ...more }, used);
   if (!line) { if (!keep) set({ say: '' }); return null; }
   used.add(line.id);
   const go = () => { set({ say: line.text }); sound.narrator(line); };
@@ -108,9 +118,36 @@ function narrate(event: NarratorEvent, delay = 0, keep = false): NarratorLine | 
   return line;
 }
 
+/* ---------- things nobody planned ---------- */
+const counts = { mindChanged: 0, poked: 0, away: 0 };
+const again3 = (k: keyof typeof counts) => ({ times: Math.min(++counts[k], 3) as 1 | 2 | 3 });
+
+/** They clicked the intern. The intern hops, the narrator objects. */
+export function poke(lane: Lane) {
+  if (!['mail', 'left', 'right', 'pick', 'rpick', 'ask'].includes(state.step)) return;
+  set({ poked: { lane, n: (state.poked?.n ?? 0) + 1 } }); sound.pop();
+  narrate('poked', 0, true, again3('poked'));
+}
+
+let leftAt = 0;
+function watch() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { leftAt = Date.now(); sound.hush(); return; }
+    if (Date.now() - leftAt < 8000) return;
+    if (['mail', 'left', 'right', 'pick', 'why', 'land', 'clone'].includes(state.step)) narrate('away', 400, true, again3('away'));
+    else if (['ask', 'rpick', 'rwhy'].includes(state.step)) narrate('awayReal', 400, true);
+  });
+  const net = (offline: boolean) => {
+    if (offline === state.offline) return;
+    set({ offline });
+    if (!['testfall', 'wide', 'fall', 'ride', 'rfall', 'rland', 'reveal'].includes(state.step)) narrate(offline ? 'offline' : 'online', 0, true);
+  };
+  addEventListener('offline', () => net(true)); addEventListener('online', () => net(false));
+}
+
 /* ---------- the chair, the title, three practice days ---------- */
 export function begin() {
-  sound.setMute(state.mute);
+  sound.setMute(state.mute); watch();
   window.setTimeout(() => sound.warm(), 400);
   floor.state().then((s) => { setReal({ state: s }); lend(); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
   if (state.returning) { used.add('predict-mon-1'); startDay(narrateReturn); }
@@ -124,7 +161,7 @@ export function dropChair() {
   set({ step: 'testfall' }); narrate('chairFall');
   later(calm() ? 50 : FALL.chair + FALL.delay, () => {
     set({ step: 'testland' }); sound.thump();
-    later(1500, () => { set({ step: 'wide' }); narrate('intro'); later(5600, () => startDay()); });
+    later(1500, () => { set({ step: 'wide' }); narrate('intro'); later(6300, () => startDay()); });
   });
 }
 
@@ -134,7 +171,7 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
   stop(); store.set('lis-seen', '1');
   const e = state.emails[state.day];
   obeyed = undefined; prediction = undefined;
-  set({ step: 'mail', who: null, reason: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
+  set({ step: 'mail', who: null, reason: null, poked: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
   say();
   later(pace(firstBeat ?? 2600), () => {
     set({ step: 'left' }); sound.pop();
@@ -164,8 +201,10 @@ export function pull(lane: Lane) {
 }
 
 export function changeMind() {
-  if (state.step === 'why') { sound.hush(); set({ step: 'pick', who: null }); }
-  if (state.step === 'rwhy') { sound.hush(); set({ step: 'rpick', who: null }); }
+  const real = state.step === 'rwhy';
+  if (!real && state.step !== 'why') return;
+  sound.hush(); set({ step: real ? 'rpick' : 'pick', who: null, say: '' });
+  narrate('mindChanged', 0, true, again3('mindChanged'));
 }
 
 export const reasonsNow = (): Reason[] => {
@@ -229,7 +268,7 @@ function lend() {
 }
 export function skipToReal() {
   if (state.mine && ['night', 'wait', 'ask'].includes(state.step)) return;
-  stop(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
+  stop(); clearDeadline(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
   // Nobody was raised yet, so the office lends one. A half-finished week keeps its own survivor.
   const last = state.drops.at(-1);
   const mine = last ? promote(last.survivor, last.reason) : { char: lent(), gen: 2, settled: ['long' as const], fresh: null };
@@ -246,24 +285,62 @@ async function enterNight(keepSay?: boolean) {
   setReal({ state: s });
 }
 
+/** One request at a time: a double click on a slow line must not count as two people. */
+let asking = false;
 export async function enterFloor() {
-  stop(); sound.hush();
-  const s = await floor.state();
-  setReal({ state: s });
-  if (s?.open && state.mine) {
-    const t = await floor.enter(state.mine);
-    if (t) { setReal({ ticket: t.ticket }); set({ step: 'ask' }); narrate('floorAsk'); return; }
+  if (asking || !['night', 'wait'].includes(state.step)) return;
+  asking = true;
+  try {
+    stop(); sound.hush();
+    let s = await floor.state(), beaten = false;
+    setReal({ state: s, trouble: null, silent: null });
+    if (s?.open && state.mine) {
+      const t = await floor.enter(state.mine);
+      if (t) { setReal({ ticket: t.ticket }); set({ step: 'ask' }); narrate('floorAsk'); return; }
+      beaten = ['busy', 'resting'].includes(floor.lastError);
+      s = await floor.state(); setReal({ state: s });
+    }
+    waitOutside(beaten ? 'beaten' : null);
+  } finally { asking = false; }
+}
+
+/** The player never sees an error. The office gives a reason of its own and shows an earlier drop. */
+function waitOutside(trouble: Trouble | null) {
+  clearDeadline();
+  const s = state.real.state, drop = s?.replay ?? floor.RECORDING;
+  setReal({ trouble, ticket: null });
+  set({ step: 'wait', who: null, replay: drop ? { drop, kind: s?.replay ? 'Replay' : 'Recording' } : null });
+  if (trouble === 'late') narrate('floorLate');
+  else if (trouble === 'lost') narrate('dropLost');
+  else {
+    const why: WaitWhy | undefined = __STATIC__ ? 'static' : !s ? 'closed' : trouble === 'beaten' ? 'beaten' : s.why ?? undefined;
+    narrate('floorWait', 0, false, { why });
   }
-  const drop = s?.replay ?? floor.RECORDING;
-  set({ step: 'wait', replay: drop ? { drop, kind: s?.replay ? 'Replay' : 'Recording' } : null });
-  narrate('floorWait'); pollFloor();
+  pollFloor();
+}
+
+/* The ticket lasts 90 seconds after the answers. The interns say so before they leave. */
+let deadline: number[] = [];
+const clearDeadline = () => { deadline.forEach(clearTimeout); deadline = []; };
+function startDeadline() {
+  clearDeadline();
+  const choosing = () => ['rleft', 'rpick', 'rwhy'].includes(state.step);
+  deadline.push(window.setTimeout(() => choosing() && narrate('floorSlow', 0, true), 58_000));
+  deadline.push(window.setTimeout(() => { if (choosing()) tooLate(); }, 88_000));
+}
+async function tooLate() {
+  stop(); sound.hush();
+  setReal({ state: await floor.state() });
+  waitOutside('late');
 }
 
 function pollFloor() {
   later(4000, async () => {
     if (state.step !== 'wait') return;
-    const s = await floor.state(); setReal({ state: s });
-    pollFloor();
+    const s = await floor.state(), seen = state.real.state;
+    // While the door is shut for the same reason, keep the clock that is already running.
+    setReal({ state: s && seen && s.why === seen.why && s.phase === seen.phase && s.why !== 'busy' ? { ...s, opensInMs: seen.opensInMs } : s });
+    if (state.step === 'wait') pollFloor();
   });
 }
 
@@ -284,28 +361,36 @@ export function watchReplay() {
 export async function ask(message: string, preset?: Email) {
   if (state.step !== 'ask' || !state.real.ticket) return;
   stop(); sound.hush();
-  setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message' });
+  setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message', silent: null });
   set({ step: 'think', say: '' });
+  const odd = preset ? null : oddOf(message);
+  if (odd) narrate('oddMessage', 500, true, { message: odd });
   const q = preset ? { preset: preset.id } : { message };
   const answer = async () => {
-    for (let i = 0; i < 2; i++) { const a = await floor.ask(state.real.ticket!, q); if (a) return a; }
-    // The ticket may have run out while they were typing.
+    const a = await floor.ask(state.real.ticket!, q);
+    if (a || floor.lastError !== 'ticket-expired') return a;
+    // It ran out while they were typing. Go in again without making a scene.
     const t = await floor.enter(state.mine!); if (!t) return null;
     setReal({ ticket: t.ticket }); return floor.ask(t.ticket, q);
   };
-  const [a] = await Promise.all([answer(), wait(1500)]);
-  if (!a) return failed();
-  setReal({ answers: { L: a.left, R: a.right } });
+  const [a] = await Promise.all([answer(), wait(odd ? 2800 : 1500)]);
+  if (!a) return nobodyWrote();
+  muted = 0;
+  setReal({ answers: { L: a.left, R: a.right }, silent: a.silent ?? null, trouble: null });
+  startDeadline();
   set({ step: 'rleft' }); sound.pop();
-  later(1500, () => { set({ step: 'rpick' }); sound.pop(); later(2600, () => narrate('floorChoose', 0, true)); });
+  later(1500, () => { set({ step: 'rpick' }); sound.pop(); later(2600, () => narrate(a.silent ? 'oneSilent' : a.left.trim().toLowerCase() === a.right.trim().toLowerCase() ? 'sameReply' : 'floorChoose', 0, true)); });
 }
 
-/** Errors never reach the player. The office shows an earlier drop instead. */
-function failed() {
-  setReal({ failed: true, ticket: null });
-  const drop = state.real.state?.replay ?? floor.RECORDING;
-  set({ step: 'wait', replay: drop ? { drop, kind: state.real.state?.replay ? 'Replay' : 'Recording' } : null });
-  narrate('floorWait'); pollFloor();
+/** Nobody was dropped and the ticket still works, so the message goes back into the box. Twice is enough, though. */
+let muted = 0;
+async function nobodyWrote() {
+  if (floor.lastError === 'reply-failed' && ++muted < 2) {
+    setReal({ trouble: 'mute' }); set({ step: 'ask' }); narrate('bothSilent'); return;
+  }
+  const beaten = ['busy', 'resting'].includes(floor.lastError);
+  setReal({ state: await floor.state() });
+  waitOutside(beaten ? 'beaten' : muted ? 'mute' : null); muted = 0;
 }
 
 export function pullReal(lane: Lane) {
@@ -315,15 +400,29 @@ export function pullReal(lane: Lane) {
 }
 
 export async function giveRealReason(reason: Reason) {
-  if (state.step !== 'rwhy' || !state.who || !state.real.ticket) return;
-  stop(); sound.hush();
-  const res = await floor.drop(state.real.ticket, state.who, reason);
-  if (!res) return failed();
+  if (asking || state.step !== 'rwhy' || !state.who || !state.real.ticket) return;
+  asking = true; stop(); sound.hush(); clearDeadline();
+  const { ticket } = state.real, lane = state.who;
+  let res = await floor.drop(ticket, lane, reason);
+  // The drop may have happened and only the answer got lost. Asking again gives the same number.
+  if (!res && !floor.lastError) { await wait(900); res = await floor.drop(ticket, lane, reason); }
+  asking = false;
+  if (!res) {
+    const late = floor.lastError === 'ticket-expired';
+    setReal({ state: await floor.state() }); waitOutside(late ? 'late' : 'lost'); return;
+  }
   setReal({ dropId: res.id, progress: null, landed: false });
   set({ step: 'rfall', reason, lastWords: '' });
   sound.trapdoor(); sound.fall(FALL.intern); narrate('floorDrop');
   pollDrop(res.id);
-  later(calm() ? 50 : FALL.intern + FALL.delay, () => { sound.thump(); set({ step: 'rland', say: '' }); setReal({ landed: true }); landedReal(); });
+  later(calm() ? 50 : FALL.intern + FALL.delay, () => { sound.thump(); set({ step: 'rland', say: '' }); setReal({ landed: true }); landedReal();
+    // Words that never arrive must not leave anybody staring at a mattress.
+    later(16_000, () => {
+      if (state.step !== 'rland' || state.lastWords) return;
+      set({ step: state.real.progress ? 'reveal' : 'proof' }); narrate('noLastWords');
+      if (state.real.progress) later(4200, () => set({ step: 'proof' }));
+    });
+  });
 }
 
 function pollDrop(id: number) {
@@ -350,8 +449,11 @@ function landedReal() {
   const spoken = sound.voice(p.drop.char, state.lastWords);
   later(Math.max(spoken, 1400) + 500, () => {
     // A borrowed intern was never "yours", so the narrator keeps those lines for people who raised one.
-    set({ step: 'reveal', say: '' }); sound.pop(); if (!borrowed()) narrate(p.droppedOwn ? 'ownDropped' : 'championBeaten');
-    later(4200, () => { set({ step: 'proof' }); if (state.real.progress?.gone && !goneSaid) { goneSaid = true; narrate('gone', 0, true); } });
+    set({ step: 'reveal', say: '' }); sound.pop(); 
+    const line = p.drop.name === p.drop.survivor ? narrate('sameName') : borrowed() ? null : narrate(p.droppedOwn ? 'ownDropped' : 'championBeaten');
+    later(line ? 6200 : 4200, () => { set({ step: 'proof' }); if (state.real.progress?.gone && !goneSaid) { goneSaid = true; narrate('gone', 0, true); }
+      later(14_000, () => { if (state.step === 'proof' && !state.real.progress?.gone) narrate('stillThere', 0, true); });
+    });
   });
 }
 
@@ -361,7 +463,7 @@ export const borrowed = () => state.drops.length === 0;
 export const canBadge = () => state.drops.length === 3 || (state.real.progress !== null && state.reason !== null);
 export function toBadge() {
   if (!canBadge() || !state.mine) return;
-  stop(); sound.hush(); setReal({ dropId: null });
+  stop(); sound.hush(); clearDeadline(); setReal({ dropId: null });
   if (state.drops.length < 3 && state.reason) {
     // They skipped practice, so the one real reason decides.
     const boss: BossType = ['sorry', 'yes'].includes(state.reason) ? 'bouncer' : ['long', 'emailspeak'].includes(state.reason) ? 'redpen' : 'therapist';
@@ -376,7 +478,8 @@ export function toBadge() {
 export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
 
 export function again() {
-  stop(); sound.hush(); used.clear(); used.add('predict-mon-1');
+  stop(); sound.hush(); clearDeadline(); muted = 0; used.clear(); used.add('predict-mon-1');
+  counts.mindChanged = counts.poked = counts.away = 0;
   const mute = state.mute; state = { ...fresh(true), mute }; set({});
   floor.state().then((s) => setReal({ state: s })); startDay(narrateReturn);
 }

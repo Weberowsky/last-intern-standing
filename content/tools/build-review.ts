@@ -1,7 +1,7 @@
 // Builds content/review.html: one file, no server, opened by double click.
 // node content/tools/build-review.ts
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BOSS_NAME, NAME, REASON, REASONS, replyKey, type Char, type Email, type NarratorLine, type Reason, type Reply } from '@lis/core';
+import { BOSS_NAME, NAME, REASON, REASONS, replyKey, type Char, type Email, type NarratorLine, type OddMessage, type Reason, type Reply, type WaitWhy } from '@lis/core';
 import { EMAILS, GREETINGS, LAST_WORDS, NARRATOR, REPLIES, REVIEWS, findReply } from '../src/index.ts';
 
 interface Item { id: string; label: string; note?: string; who?: string; text: string; beside?: { who: string; text: string } }
@@ -49,12 +49,24 @@ const EVENT: Partial<Record<NarratorLine['event'], string>> = {
   muted: 'Wyciszył', unmuted: 'Włączył dźwięk', skipToReal: 'Pominął próby', floorEnter: 'Prawdziwe piętro: wejście', floorWait: 'Prawdziwe piętro: czekanie', floorAsk: 'Prawdziwe piętro: wpisz wiadomość',
   floorChoose: 'Prawdziwe piętro: wybór', floorDrop: 'Prawdziwe piętro: zrzut', ownDropped: 'Zrzucił swojego', championBeaten: 'Pokonał mistrza', gone: 'Komputer skasowany',
   badge: 'Plakietka', share: 'Udostępnia', rehire: 'Zatrudnia ponownie', end: 'Koniec',
+  mindChanged: 'Cofnął dźwignię', poked: 'Kliknął stażystę zamiast dźwigni', away: 'Wrócił z innej karty', awayReal: 'Wrócił z innej karty, prawdziwe piętro', offline: 'Zniknął internet', online: 'Wrócił internet',
+  oddMessage: 'Dziwna wiadomość na prawdziwym piętrze', bothSilent: 'Obaj nic nie napisali', oneSilent: 'Jeden nic nie napisał', sameReply: 'Napisali to samo', sameName: 'Obaj nazywają się tak samo',
+  floorSlow: 'Zostało 30 sekund na wybór', floorLate: 'Minęło 90 sekund', dropLost: 'Serwer nie potwierdził zrzutu', noLastWords: 'Ostatnie słowa nie doszły', stillThere: 'Kasowanie trwa zbyt długo',
+};
+const WHY: Record<WaitWhy, string> = {
+  busy: 'ktoś jest na piętrze', beaten: 'ktoś wszedł sekundę wcześniej', resting: 'przerwa po zrzucie', 'daily-limit': 'limit dzienny', 'one-per-day': 'już dziś zrzucił', 'ai-off': 'AI wyłączone',
+  desk: 'mistrz pisze Twoje odpowiedzi', replacing: 'brakuje stażysty', copier: 'klonowanie utknęło albo koniec łańcucha klonów', closed: 'serwer nie odpowiada', static: 'kopia bez serwera',
+};
+const ODD: Record<OddMessage, string> = {
+  tricks: 'próbuje oszukać AI', code: 'wkleja kod', wordless: 'same znaki albo emoji', link: 'sam link', number: 'same cyfry', letter: 'jedna litera, np. „t”', test: '„test”', tiny: '„ok”, „no”', mash: '„asdf”',
+  hello: 'samo „hi”', aware: 'pisze o stażystach albo pyta, czy są AI', love: 'wyznaje miłość', rude: 'przeklina', shouting: 'WIELKIMI LITERAMI', long: 'prawie 300 znaków',
 };
 const when = (l: NarratorLine) => {
   const w = l.when ?? {};
   return [
     w.day && { mon: 'poniedziałek', tue: 'wtorek', wed: 'środa' }[w.day], w.char && `spada ${NAME[w.char]}`, w.reason && `powód ${en(w.reason)}`,
     w.sameReason && `${w.sameReason}. raz ten sam powód`, w.obeyed !== undefined && (w.obeyed ? 'gracz posłuchał' : 'gracz zrobił inaczej'), w.mondayDropped && `w poniedziałek spadł(a) ${NAME[w.mondayDropped]}`,
+    w.times && `${w.times}. raz`, w.why && WHY[w.why], w.message && ODD[w.message],
     l.predicts && `stawia na: ${{ kip: 'Kip', morrow: 'Morrow', older: 'starszy', newer: 'nowszy' }[l.predicts]}`,
   ].filter(Boolean).join(', ') || 'zawsze';
 };

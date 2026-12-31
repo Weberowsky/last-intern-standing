@@ -20,7 +20,9 @@ function Clock({ ms }: { ms: number | null }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, []);
   const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-  return <b className="clock">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</b>;
+  if (!s) return <>The floor opens <b>any second now</b></>;
+  if (s >= 5400) return <>The floor opens in <b>about {Math.round(s / 3600)} hours</b></>;
+  return <>The floor opens in <b className="clock">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</b></>;
 }
 
 export function Panel({ st }: { st: d.State }) {
@@ -60,7 +62,8 @@ export function Panel({ st }: { st: d.State }) {
   );
   if (s === 'wait') return (
     <Head title={waitTitle(st)} say={st.say}>
-      {f?.opensInMs ? <p className="note">The floor opens in <Clock key={f.phase + f.opensInMs} ms={f.opensInMs} /></p> : null}
+      {!f?.open && !st.say && waitNote(st) && <p className="note">{waitNote(st)}</p>}
+      {f?.opensInMs ? <p className="note"><Clock key={f.phase + f.opensInMs} ms={f.opensInMs} /></p> : null}
       {f?.open ? <Big onClick={d.enterFloor}>The floor is ready. Go in</Big>
         : st.replay ? <Big onClick={d.watchReplay}>Watch the last real drop</Big> : null}
       <Leave big={!f?.open && !st.replay} />
@@ -76,7 +79,7 @@ export function Panel({ st }: { st: d.State }) {
     </Head>
   );
   if (s === 'rwhy') return (
-    <Head title={`Why intern ${who === 'L' ? 'A' : 'B'}?`} say="This deletes a real computer. It does not come back.">
+    <Head title={`Why intern ${who === 'L' ? 'A' : 'B'}?`} say={st.real.silent === who ? 'It wrote nothing. This still deletes a real computer.' : 'This deletes a real computer. It does not come back.'}>
       <div className="list grid">{REASONS.map((r) => <button key={r} onClick={() => d.giveRealReason(r)}>{REASON[r].label}</button>)}</div>
       <button className="link" onClick={d.changeMind}>Wait, go back</button>
     </Head>
@@ -96,27 +99,57 @@ function Leave({ big }: { big?: boolean }) {
 
 function waitTitle(st: d.State): string {
   const f = st.real.state;
-  if (!f) return __STATIC__ ? 'This copy of the office has no real floor.' : 'The real floor is closed for a moment.';
-  if (st.real.failed) return 'The real floor needs a moment.';
+  if (__STATIC__) return 'This copy of the office has no real floor.';
+  if (st.offline) return 'The internet has left the building.';
+  switch (st.real.trouble) {
+    case 'late': return 'They went back to their desks.';
+    case 'beaten': if (!f?.open) return 'Somebody got there first.'; break;
+    case 'mute': return 'Both interns are out of words.';
+    case 'lost': return 'The lever did not answer.';
+  }
+  if (!f) return 'The real floor is closed for a moment.';
   switch (f.why) {
     case 'busy': return 'Someone is on the real floor right now.';
     case 'resting': return 'The survivor is being copied.';
     case 'daily-limit': return 'No more drops today. HR insists.';
     case 'one-per-day': return 'One real drop per person per day.';
     case 'ai-off': return 'The interns are off tonight.';
+    case 'desk': return 'The champion is at work.';
+    case 'replacing': return 'An intern did not come back from lunch.';
+    case 'copier': return 'The photocopier is jammed.';
     default: return f.open ? 'The floor is ready.' : 'The real floor is being prepared.';
+  }
+}
+/** The plain version, for when the narrator has already used his line. */
+function waitNote(st: d.State): string | null {
+  const f = st.real.state;
+  if (st.offline) return 'The practice floor still works. People were falling long before the internet.';
+  switch (st.real.trouble) {
+    case 'late': return 'You had 90 seconds to choose. Nobody was dropped.';
+    case 'mute': return 'Nobody was dropped, and it did not count as your turn.';
+    case 'lost': return 'We do not know yet if anybody fell. The basement downstairs will.';
+  }
+  switch (f?.why) {
+    case 'desk': return 'Every morning it drafts replies for Filip. That is the job you are competing for.';
+    case 'copier': return 'The last drop took longer than usual. It finishes by itself, or somebody opens tray two.';
+    case 'replacing': return 'We are copying the one who did.';
+    default: return null;
   }
 }
 
 function Ask({ st }: { st: d.State }) {
-  const [text, setText] = useState('');
+  // After a failed try the message is still here. Nobody should have to type it twice.
+  const [text, setText] = useState(st.real.trouble === 'mute' && st.real.from === 'Your message' ? st.real.message : '');
+  const [note, setNote] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
-  const send = () => text.trim() && d.ask(text.trim());
+  const send = () => (text.trim() ? d.ask(text.trim()) : setNote('That is an empty page. Morrow sends those too, but she gets paid.'));
+  const paste = (all: number) => all > 300 && setNote(`That was ${all.toLocaleString('en')} characters. The interns stopped reading at 300.`);
   return (
-    <Head title="What message are you avoiding?" say={st.say}>
+    <Head title={st.real.trouble === 'mute' ? 'Nobody wrote anything. Try again?' : 'What message are you avoiding?'} say={note || st.say}>
       <form onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea ref={box} value={text} maxLength={300} rows={2} aria-label="The message you do not want to answer" placeholder="Paste it here. Both interns will answer it, and you can keep the better reply."
-          onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+          onChange={(e) => { setText(e.target.value); if (e.target.value.length < 300) setNote(''); }}
+          onPaste={(e) => paste(text.length + e.clipboardData.getData('text').length)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
         {text.trim() ? <Big onClick={send}>Make them answer</Big> : (
           <div className="presets"><span>Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{SHORT[p.id] ?? p.text}</button>)}</div>
         )}
@@ -127,7 +160,11 @@ function Ask({ st }: { st: d.State }) {
 
 function Proof({ st }: { st: d.State }) {
   const p = st.real.progress, drop = p?.drop ?? st.replay?.drop;
-  if (!drop) return null;
+  if (!drop) return (
+    <Head title="We lost sight of the basement." say={st.say}>
+      <p className="note">The drop went through, but the news has not come back up. The shelf downstairs will have the box.</p><Leave big />
+    </Head>
+  );
   const gone = drop.goneStatus === 404;
   return (
     <Head title={gone ? 'Gone.' : 'Deleting the computer.'} say={st.say || (p ? '' : st.replay ? `${st.replay.kind} of a real drop.` : '')}>

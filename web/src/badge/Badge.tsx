@@ -6,6 +6,7 @@ import { drawBadge, rehireText } from './draw.ts';
 export function Badge({ st }: { st: d.State }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [note, setNote] = useState('');
+  const [byHand, setByHand] = useState(false);
   const mine = st.mine!, data = { boss: st.boss, intern: mine, review: st.review };
   const wide = matchMedia('(min-width: 900px)').matches;
   useEffect(() => { void drawBadge(ref.current!, data, 'tall'); }, [st.boss, mine, st.review]);
@@ -26,7 +27,7 @@ export function Badge({ st }: { st: d.State }) {
   }
   async function rehire() {
     d.said('rehire');
-    try { await navigator.clipboard.writeText(rehireText(mine)); setNote(`${internName(mine)} is on your clipboard. Paste into any assistant.`); } catch { setNote('Your browser did not allow copying.'); }
+    try { await navigator.clipboard.writeText(rehireText(mine)); setNote(`${internName(mine)} is on your clipboard. Paste into any assistant.`); } catch { setByHand(true); setNote('Your browser does not trust us with the clipboard. Fair. Copy it by hand:'); }
   }
   return (
     <div className="badge" role="dialog" aria-label="Your badge">
@@ -36,6 +37,7 @@ export function Badge({ st }: { st: d.State }) {
         <p className="say" aria-live="polite">{note || st.say || '\u00a0'}</p>
         <button className="big" onClick={share}>Share my badge</button>
         <button className="plain" onClick={rehire}>Rehire {internName(mine)}</button>
+        {byHand && <textarea readOnly rows={3} aria-label="Rehire text" value={rehireText(mine)} onFocus={(e) => e.target.select()} />}
         <div className="row"><button className="plain" onClick={save}>Save image</button><button className="plain" onClick={d.again}>Play again</button></div>
         <a className="link" href="#tour">Look around the building</a>
       </div>

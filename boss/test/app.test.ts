@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Hono } from 'hono';
+import { site } from '../src/static.ts';
 import { bossApp } from '../src/app.ts';
 import { Desk, shiftLine } from '../src/desk.ts';
 import { LiveOffice } from '../src/office-live.ts';
@@ -113,4 +118,15 @@ test('only an explicit MODE=live is live, and live has no default codes', () => 
   assert.equal(readConfig({ MODE: 'Live' }).mode, 'fake');
   const c = readConfig({ MODE: 'live' });
   assert.deepEqual([c.mode, c.judgeCode, c.deskKey, c.cooldownMs, c.onePerDay], ['live', null, null, 120_000, true]);
+});
+
+test('an address that does not exist gets the office 404, a real page does not', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'b/redpen-kip'), { recursive: true });
+  writeFileSync(join(dir, 'index.html'), 'game'); writeFileSync(join(dir, '404.html'), 'dropped'); writeFileSync(join(dir, 'b/redpen-kip/index.html'), 'badge');
+  const app = new Hono(); app.get('*', site(dir));
+  const get = async (p: string) => { const r = await app.request(p); return [r.status, await r.text()]; };
+  assert.deepEqual(await get('/'), [200, 'game']); assert.deepEqual(await get('/b/redpen-kip/'), [200, 'badge']); assert.deepEqual(await get('/b/redpen-kip'), [200, 'badge']);
+  assert.deepEqual(await get('/nope'), [404, 'dropped']); assert.deepEqual(await get('/b/'), [404, 'dropped']);
+  assert.equal((await get('/nope.png'))[0], 404);
 });

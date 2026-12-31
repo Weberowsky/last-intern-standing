@@ -6,6 +6,9 @@ export const RECORDING = recording as RealDrop | null;
 
 const code = new URLSearchParams(location.search).get('judge') ?? undefined;
 
+/** The short code of the last answer that was not a yes. '' when nothing answered at all. */
+export let lastError = '';
+
 async function call<T>(path: string, body?: unknown, ms = 20_000): Promise<T | null> {
   if (__STATIC__) return null;
   try {
@@ -13,8 +16,10 @@ async function call<T>(path: string, body?: unknown, ms = 20_000): Promise<T | n
       method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(ms),
       ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
     });
-    return r.ok && r.headers.get('content-type')?.includes('json') ? ((await r.json()) as T) : null;
-  } catch { return null; }
+    const json = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+    if (!r.ok) lastError = String(json?.error ?? '');
+    return r.ok ? (json as T | null) : null;
+  } catch { lastError = ''; return null; }
 }
 
 export const state = () => call<FloorState>('/floor' + (code ? `?code=${encodeURIComponent(code)}` : ''), undefined, 6000);

@@ -24,14 +24,14 @@ Ostatnie zdanie wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek pracy
 
 | Czas | Obraz | Dźwięk |
 |---|---|---|
-| 0–4 | Krzesło w świetle, dźwignia, spada | „Lovely chair. Eleven years of service.” |
-| 4–8 | Cały biurowiec i tytuł | „This is an office. Five floors, one basement, and a staffing problem.” |
-| 8–15 | Wiadomość od szefa, obie odpowiedzi | „You will drop Kip. Everyone drops Kip.” |
+| 0–4 | Krzesło w świetle, dźwignia, spada | „The chair had served for eleven years. It was not consulted.” |
+| 4–8 | Cały biurowiec i tytuł | „Five floors, one basement, and a boss who had wandered in without reading the script.” |
+| 8–15 | Wiadomość od szefa, obie odpowiedzi | „The boss read both replies, and then the boss dropped Kip. Everyone drops Kip.” |
 | 15–22 | Dźwignia i całe spadanie bez cięć | trzask klap, świst, materac, „Sorry about the noise.” |
 | 22–27 | Kopia Morrow się przedstawia | jej powitanie |
-| 27–35 | Prawdziwe piętro, dwa pudła, własna wiadomość | „That was a real one.” |
+| 27–35 | Prawdziwe piętro, dwa pudła, własna wiadomość | „I don't know what happens next. That isn't a joke. The page is empty.” |
 | 35–39 | „Gone.”, nazwa Sprite'a, `404` | cisza |
-| 39–42 | Poranne szkice mistrza dla Filipa | „It works for Filip now.” (nowa kwestia, do zatwierdzenia) |
+| 39–42 | Poranne szkice mistrza dla Filipa | „And the last one standing went to work. For Filip. Every morning.” (nowa kwestia, do zatwierdzenia) |
 | 42–45 | Plakietka i adres | dźwięk plakietki |
 
 Poranna praca jest w filmie celowo. To ona pokazuje, że to osobisty agent, a nie tylko gra.

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOSS_NAME, DAYS, REASONS, bossType, copyOf, hire, offeredReasons, promote, replyKey, settle, statesOn,
-  type BossType, type Char, type Drop, type Intern, type NarratorEvent, type NarratorLine, type Reason, type Reply,
+  BOSS_NAME, DAYS, ODD_KINDS, REASONS, bossType, copyOf, hire, offeredReasons, promote, replyKey, settle, statesOn,
+  type BossType, type Char, type Drop, type Intern, type NarratorEvent, type NarratorLine, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import {
   EMAILS, GREETINGS, LAST_WORDS, NARRATOR, REPLIES, REVIEWS,
@@ -13,7 +13,12 @@ const CHARS: Char[] = ['kip', 'morrow'];
 const BOSSES = Object.keys(BOSS_NAME) as BossType[];
 const EVENTS: NarratorEvent[] = ['safety', 'chairFall', 'chairLand', 'intro', 'introSkipped', 'returning', 'dayStart', 'predict', 'quickPick',
   'waiting9', 'waiting20', 'leverPulled', 'reasonGiven', 'fall', 'land', 'copyArrives', 'promoted', 'muted', 'unmuted', 'skipToReal', 'floorEnter',
-  'floorWait', 'floorAsk', 'floorChoose', 'floorDrop', 'ownDropped', 'championBeaten', 'gone', 'badge', 'share', 'rehire', 'end'];
+  'floorWait', 'floorAsk', 'floorChoose', 'floorDrop', 'ownDropped', 'championBeaten', 'gone', 'badge', 'share', 'rehire', 'end',
+  'mindChanged', 'poked', 'away', 'awayReal', 'offline', 'online', 'oddMessage', 'bothSilent', 'oneSilent', 'sameReply', 'sameName',
+  'floorSlow', 'floorLate', 'dropLost', 'noLastWords', 'stillThere'];
+/** Moments that need their own circumstances: nothing is said without them. */
+const COUNTED: NarratorEvent[] = ['mindChanged', 'poked', 'away'];
+const WAITS: WaitWhy[] = ['busy', 'beaten', 'resting', 'daily-limit', 'one-per-day', 'ai-off', 'desk', 'replacing', 'copier', 'closed', 'static'];
 const at = (r: Reply) => `${replyKey(r)}: ${JSON.stringify(r.text)}`;
 
 /** Sentences, not counting the footnote marks. */
@@ -220,8 +225,8 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
   assert.equal(paths, (2 * 2 * 3) ** 3 * 2);
   assert.equal(bosses.size, 6, `boss types: ${JSON.stringify([...bosses])}`);
   if (process.env.SHOW) console.log(bosses);
-  const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'muted', 'unmuted', 'skipToReal']);
-  const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event)).map((l) => l.id);
+  const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'muted', 'unmuted', 'skipToReal', ...EVENTS.slice(EVENTS.indexOf('mindChanged'))]);
+  const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event) && !l.when?.why).map((l) => l.id);
   // Badge without a Monday is for people who skipped straight to the real floor.
   // A first game always opens with "You will drop Kip". The game marks it as used when somebody comes back.
   const again = new Set<string>();
@@ -233,11 +238,17 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
 
 test('narrator: every event, both answers to every prediction, six triples', () => {
   for (const e of EVENTS) assert.ok(NARRATOR.some((l) => l.event === e), e);
-  for (const e of EVENTS) if (!REQUIRED.includes(e)) assert.ok(pickNarratorLine(e), `${e} without context`);
+  for (const e of EVENTS) if (!REQUIRED.includes(e) && !COUNTED.includes(e) && e !== 'oddMessage') assert.ok(pickNarratorLine(e), `${e} without context`);
   for (const day of DAYS) for (const obeyed of [true, false]) {
     assert.ok(NARRATOR.filter((l) => l.event === 'leverPulled' && l.when?.day === day && l.when.obeyed === obeyed).length >= 2, `${day} ${obeyed}`);
   }
   for (const reason of REASONS) assert.equal(pickNarratorLine('reasonGiven', { reason, sameReason: 3 })?.id, `triple-${reason}`);
+});
+
+test('narrator: something to say whenever something goes wrong', () => {
+  for (const why of WAITS) assert.equal(pickNarratorLine('floorWait', { why })?.id, `wait-${why}`);
+  for (const message of ODD_KINDS) assert.equal(pickNarratorLine('oddMessage', { message })?.id, `odd-${message}`);
+  for (const e of COUNTED) for (const times of [1, 2, 3] as const) assert.equal(NARRATOR.filter((l) => l.event === e && l.when?.times === times).length, 1, `${e} ${times}`);
 });
 
 test('narrator: short lines, correct ids, files and predictions', () => {
@@ -248,7 +259,10 @@ test('narrator: short lines, correct ids, files and predictions', () => {
     assert.ok(EVENTS.includes(l.event), l.id);
     assert.equal(l.event === 'predict', l.predicts !== undefined, l.id);
     if (l.predicts) assert.equal(l.when?.day === 'mon', CHARS.includes(l.predicts as Char), l.id);
-    assert.ok(l.text.split(/\s+/).length <= 12 && l.text.length <= 72, `too long to say in 4 seconds: ${l.text}`);
+    // Said while something falls: about 4 seconds. Everywhere else he may finish his sentence, and any action cuts him off.
+    const quick = ['chairFall', 'chairLand', 'reasonGiven', 'fall', 'floorDrop'].includes(l.event);
+    assert.ok(l.text.split(/\s+/).length <= (quick ? 12 : 20) && l.text.length <= (quick ? 75 : 100), `too long: ${l.text}`);
+    assert.doesNotMatch(l.text, /stanley/i);
   }
 });
 

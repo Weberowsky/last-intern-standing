@@ -1,3 +1,4 @@
+import { oddOf } from '../../core/src/index.ts';
 import type { Persona, Reason } from '../../core/src/index.ts';
 import type { Provider } from './provider.ts';
 import { lastWordsPrompt, MAX_REPLY, replyPrompt, tidy, wrapMessage } from './persona.ts';
@@ -56,7 +57,7 @@ export function openrouter({ model, fetch: f = fetch, timeoutMs = 20_000 }: Opti
 
   return {
     name: 'openrouter',
-    reply: (p: Persona, message: string) => chat(replyPrompt(p), wrapMessage(message), MAX_REPLY),
+    reply: (p: Persona, message: string) => chat(replyPrompt(p, oddOf(message)), wrapMessage(message), MAX_REPLY),
     lastWords: (p: Persona, reason: Reason) => chat(lastWordsPrompt(p, reason), 'The trapdoor is open. Your last words:', 80),
   };
 }

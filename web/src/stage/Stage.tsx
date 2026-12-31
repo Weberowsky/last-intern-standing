@@ -1,6 +1,6 @@
 import { internName, REASON, type Lane } from '@lis/core';
 import { memo, type CSSProperties, type ReactNode } from 'react';
-import { calm, FALL, type State, type Step } from '../game/director.ts';
+import { calm, FALL, poke, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
 import { artOf, markOf, Person, Svg } from './Figure.tsx';
 import { Basement, Floors, hole, People, Shadow, Town, Trapdoor } from './Building.tsx';
@@ -149,7 +149,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
                 transform: `translate3d(${intro ? (l === 'L' ? -46 : 46) : 0}px, ${dropped ? G.fall : 0}px, 0)`,
                 transition: calm() ? 'none' : falling ? fallT(FALL.intern) : 'transform .6s cubic-bezier(.2,.8,.3,1) .6s, opacity .4s .6s',
               }}>
-                <div className={dropped && s === 'land' ? 'bounce' : ''}><Person art={artOf(it.char, dropped)} gen={it.gen} mark={markOf(it)} lit={lit} /></div>
+                <div key={st.poked?.lane === l ? st.poked.n : 0} onClick={() => poke(l)} className={(dropped && s === 'land') || (st.poked?.lane === l && !falling) ? 'bounce' : ''}><Person art={artOf(it.char, dropped)} gen={it.gen} mark={markOf(it)} lit={lit} /></div>
               </div>
             );
           })}
@@ -165,7 +165,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
               <div key={'real' + l} className="actor" style={{
                 ...at(l), transform: `translate3d(0, ${dropped ? G.fall : 0}px, 0)`, transition: falling ? fallT(FALL.intern) : 'none',
               }}>
-                <div className={dropped && s === 'rland' ? 'bounce' : ''}>
+                <div key={st.poked?.lane === l ? st.poked.n : 0} onClick={() => poke(l)} className={(dropped && s === 'rland') || (st.poked?.lane === l && !falling) ? 'bounce' : ''}>
                   {bare ? <Person art={artOf(char)} /> : <Person art="boxed" lit={light !== 'none'} />}
                   <div className={`carton-head ${bare ? 'off' : ''}`}><Person art="box" letter={l === 'L' ? 'A' : 'B'} /></div>
                 </div>
@@ -181,8 +181,8 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
           ))}
           {real && LANES.map((l) => (
             <Bubble key={'r' + l} lane={l} y={headY - 8} show={s === 'think' || (is(s, 'rleft', 'rpick', 'rwhy') && (l === 'L' || s !== 'rleft'))} dim={s === 'rwhy' && who !== l}
-              action={is(s, 'rpick', 'rwhy') ? <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button> : undefined}>
-              {s === 'think' ? '. . .' : st.real.answers[l]}
+              action={is(s, 'rpick', 'rwhy') && st.real.silent !== l ? <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button> : undefined}>
+              {s === 'think' ? '. . .' : st.real.silent === l ? <i>(says nothing, looks at the ceiling)</i> : st.real.answers[l]}
             </Bubble>
           ))}
           <Bubble lane={who ?? 'L'} y={deepHead - 10} wide show={is(s, 'land', 'rland') && !!st.lastWords}>{st.lastWords}</Bubble>

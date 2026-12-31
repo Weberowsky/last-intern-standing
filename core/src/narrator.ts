@@ -1,3 +1,5 @@
+import type { ClosedWhy } from './api.ts';
+import type { OddMessage } from './odd.ts';
 import type { Char, Day, Reason } from './types.ts';
 
 // The narrator has a plan for this story and says what you will do before you do it.
@@ -14,7 +16,14 @@ export type NarratorEvent =
   | 'muted' | 'unmuted' | 'skipToReal'
   | 'floorEnter' | 'floorWait' | 'floorAsk' | 'floorChoose' | 'floorDrop'
   | 'ownDropped' | 'championBeaten' | 'gone'
-  | 'badge' | 'share' | 'rehire' | 'end';
+  | 'badge' | 'share' | 'rehire' | 'end'
+  // When something goes wrong, or the player does something nobody planned.
+  | 'mindChanged' | 'poked' | 'away' | 'awayReal' | 'offline' | 'online'
+  | 'oddMessage' | 'bothSilent' | 'oneSilent' | 'sameReply' | 'sameName'
+  | 'floorSlow' | 'floorLate' | 'dropLost' | 'noLastWords' | 'stillThere';
+
+/** beaten: somebody else got in first. closed: no answer from the server. static: the copy without a server. */
+export type WaitWhy = ClosedWhy | 'beaten' | 'closed' | 'static';
 
 /** Every field that is present must match. */
 export interface NarratorWhen {
@@ -28,6 +37,10 @@ export interface NarratorWhen {
   sameReason?: 2 | 3;
   /** Which of the two was dropped, from Tuesday on. */
   dropped?: 'older' | 'newer';
+  /** How many times the player has done this in the game. 3 means 3 or more. */
+  times?: 1 | 2 | 3;
+  why?: WaitWhy;
+  message?: OddMessage;
   /** What the player did on Monday, so later lines can bring it up. */
   mondayDropped?: Char;
 }

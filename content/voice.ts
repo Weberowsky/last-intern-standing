@@ -12,7 +12,8 @@ const out = process.env.OUT ?? 'web/public/audio';
 const [mode = 'plan', narrator = 'aura-2-draco-en'] = process.argv.slice(2);
 const CAST = { kip: process.env.KIP ?? 'aura-2-aries-en', morrow: process.env.MORROW ?? 'aura-2-athena-en' };
 const CANDIDATES = ['aura-2-draco-en', 'aura-helios-en', 'aura-angus-en', 'aura-athena-en'];
-const SAMPLE = ['Lovely chair. Eleven years of service.', 'You will drop Kip. Everyone drops Kip.', 'Oh. That was not on the form.', 'The lever works. We tested it with a chair.', 'I was asked to review you fairly. I declined.'];
+/** Sure of himself, sulking, waiting, shaken, saying goodbye. */
+const SAMPLE = ['predict-mon-1', 'lever-mon-no-1', 'wait20-3', 'floor-choose', 'end'].map((id) => NARRATOR.find((l) => l.id === id)!.text);
 
 /** Numerals are read out as words: "Kip II" is "Kip the second". */
 const spoken = (t: string) => t.replace(/\b(Kip|Morrow) (II|III)\b/g, (_, n, r) => `${n} the ${r === 'II' ? 'second' : 'third'}`);
