@@ -78,7 +78,7 @@ function Bubble({ lane, children, y, tone = 'white', wide, dim, show, action }: 
   const x = lane === 'L' ? 14 : B.w - 14 - w;
   const len = typeof children === 'string' ? children.length : 0;
   return (
-    <div className={`bubble ${tone}`} style={{ left: x, width: w, bottom: B.h - y, opacity: show ? (dim ? 0.34 : 1) : 0, visibility: show ? 'visible' : 'hidden', fontSize: wide ? 16.5 : len > 125 ? 13.2 : 14.5 }}>
+    <div className={`bubble ${tone}${dim ? ' dim' : ''}`} style={{ left: x, width: w, bottom: B.h - y, opacity: show ? 1 : 0, visibility: show ? 'visible' : 'hidden', fontSize: wide ? 16.5 : len > 125 ? 13.2 : 14.5 }}>
       {children}{action}
       <svg aria-hidden="true" viewBox="0 0 26 18" width="26" height="18" style={{ left: G.lane[lane] - x - 15 }}><path d="M1 0 L9 16 L23 0" className="tail" /></svg>
     </div>

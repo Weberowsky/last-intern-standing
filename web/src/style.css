@@ -36,7 +36,7 @@ h1, h2, h3, p { margin: 0; }
 .person { position: absolute; transform: scale(var(--ps, 1)); transform-origin: 0 0; }
 .person .svg { left: -62px; top: -212px; width: 124px; height: 220px; }
 .svg svg { display: block; width: 100%; height: 100%; }
-.shade { transition: opacity .35s; }
+.shade { transition: opacity .5s; }
 .chair .svg { transform: scale(var(--ps, 1)); transform-origin: 52px 132px; left: -52px; top: -132px; width: 104px; height: 140px; }
 .gen, .letter { position: absolute; display: grid; place-items: center; border: 2.2px solid var(--ink); }
 .gen { left: -38px; top: -131px; min-width: 25px; height: 25px; padding: 0 4px; border-radius: 13px; background: var(--yellow); font-size: 11px; line-height: 1; }
@@ -59,10 +59,12 @@ h1, h2, h3, p { margin: 0; }
 .carton span { background: #fff; padding: 2px 5px; border: 1.4px solid var(--ink); white-space: nowrap; }
 @keyframes carton { from { transform: translateY(-160px); opacity: 0 } 80% { transform: translateY(4px); opacity: 1 } }
 
-.bubble { position: absolute; padding: 10px 11px 11px; border: var(--line); border-radius: 12px; line-height: 1.34; white-space: pre-line; overflow-wrap: anywhere; transition: opacity .3s; user-select: text; }
+.bubble { position: absolute; padding: 10px 11px 11px; border: var(--line); border-radius: 12px; line-height: 1.34; white-space: pre-line; overflow-wrap: anywhere; transition: opacity .12s, background-color .5s; user-select: text; }
 .bubble.white { background: #fff } .bubble.yellow { background: var(--yellow); font-weight: 700 }
+/* Out of the light a bubble gets darker, never see-through: the beam behind it must not shine through the words. */
+.bubble.dim { background: #87939b } .bubble.dim .tail { fill: #87939b } .bubble .tail { transition: fill .5s }
 .bubble > svg { position: absolute; bottom: -17px; }
-.bubble .tail { stroke: var(--ink); stroke-width: 2.4; } .bubble.white .tail { fill: #fff } .bubble.yellow .tail { fill: var(--yellow) }
+.bubble .tail { stroke: var(--ink); stroke-width: 2.4; } .bubble.white:not(.dim) .tail { fill: #fff } .bubble.yellow .tail { fill: var(--yellow) }
 .bubble .copy { display: block; margin-top: 8px; padding: 6px 12px; min-height: 32px; background: var(--paper); border: 2px solid var(--ink); border-radius: 7px; font-size: 12px; font-weight: 700; }
 
 .days { position: absolute; left: 36px; right: 36px; top: 171px; display: flex; justify-content: space-between; transition: opacity .3s; }
