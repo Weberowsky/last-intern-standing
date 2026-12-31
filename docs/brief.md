@@ -252,7 +252,7 @@ Głos w plikach wzorcowych to zastępczy głos przeglądarki. Pokaż mi 4 głosy
 
 **Edge case'y też mają żart** (decyzja Filipa). Żadna awaria nie kończy się komunikatem o błędzie. Dziwna wiadomość gracza („t”, „asdf”, „test”, emoji, link, próba oszukania AI) dostaje własną odpowiedź Kipa i Morrow oraz komentarz narratora.
 
-**Technicznie:** lista `{zdarzenie, warunek, tekst, plik audio, priorytet}`. Bez AI na żywo. Każda kwestia raz na grę, do 4 sekund. Akcja gracza od razu ją przerywa, z krótkim wyciszeniem. Nie nachodzi na głosy stażystów i milczy, gdy gracz czyta odpowiedzi. 60 własnych kwestii. Odrzucamy te, które tylko opisują, co widać na ekranie.
+**Technicznie:** lista `{zdarzenie, warunek, tekst, plik audio, priorytet}`. Bez AI na żywo. Każda kwestia raz na grę, do 4 sekund. Akcja gracza od razu ją przerywa, z krótkim wyciszeniem. Sama gra nigdy mu nie przerywa: następna kwestia i słowa stażysty czekają, aż skończy zdanie. Nie nachodzi na głosy stażystów i milczy, gdy gracz czyta odpowiedzi. 60 własnych kwestii. Odrzucamy te, które tylko opisują, co widać na ekranie.
 
 ### Prowadzenie wzroku (najważniejsza zasada wizualna)
 

@@ -128,14 +128,23 @@ function context(): NarratorWhen {
   };
 }
 
-/** Says one line for this moment, at most once a game. Returns how long it takes. */
-function narrate(event: NarratorEvent, delay = 0, keep = false, more: NarratorWhen = {}): NarratorLine | null {
+/** Only the player may interrupt somebody who is talking. The game itself waits for the end of the sentence. */
+const whenQuiet = (f: () => void) => { const left = sound.left(); if (left) later(left + 180, () => whenQuiet(f)); else f(); };
+
+/** Says one line for this moment, at most once a game. `heard` runs when he starts saying it. */
+function narrate(event: NarratorEvent, delay = 0, keep = false, more: NarratorWhen = {}, heard?: (l: NarratorLine) => void): NarratorLine | null {
   const line = pickNarratorLine(event, { ...context(), ...more }, used);
   if (!line) { if (!keep) set({ say: '' }); return null; }
   used.add(line.id);
-  const go = () => { set({ say: line.text }); sound.narrator(line); };
+  const go = () => whenQuiet(() => { set({ say: line.text }); heard?.(line); sound.narrator(line); });
   if (delay) later(delay, go); else go();
   return line;
+}
+
+/** A remark about something the player just did. It may cut him off, but only when there is a remark. */
+function answer(event: NarratorEvent, more: NarratorWhen = {}) {
+  if (!pickNarratorLine(event, { ...context(), ...more }, used)) return;
+  sound.hush(); narrate(event, 0, true, more);
 }
 
 /* ---------- things nobody planned ---------- */
@@ -148,7 +157,7 @@ export function aim(lane: Lane | null) { if (state.aim !== lane) set({ aim: lane
 export function poke(lane: Lane) {
   if (!['mail', 'left', 'right', 'pick', 'rpick', 'ask'].includes(state.step)) return;
   set({ poked: { lane, n: (state.poked?.n ?? 0) + 1 } }); sound.pop();
-  narrate('poked', 0, true, again3('poked'));
+  answer('poked', again3('poked'));
 }
 
 let leftAt = 0;
@@ -194,7 +203,7 @@ export function dropChair() {
   });
 }
 
-export function skipIntro() { stop(); narrate('introSkipped'); store.set('lis-seen', '1'); startDay(() => null, 2200); }
+export function skipIntro() { stop(); sound.hush(); narrate('introSkipped'); store.set('lis-seen', '1'); startDay(() => null, 2200); }
 
 function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: number) {
   stop(); store.set('lis-seen', '1');
@@ -211,7 +220,7 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
         set({ step: 'pick' });
         // He keeps quiet while you read, then tells you what you are about to do.
         const words = `${state.replies.L?.text} ${state.replies.R?.text}`.split(/\s+/).length;
-        later(Math.min(4200, 700 + words * 90), () => { prediction = narrate('predict', 0, true)?.predicts; });
+        later(Math.min(4200, 700 + words * 90), () => narrate('predict', 0, true, {}, (l) => { prediction = l.predicts; }));
         waitForThem();
       });
     });
@@ -237,9 +246,12 @@ function bossFalls(by: 'idle' | 'defied', then: 'pick' | 'ride') {
   sound.trapdoor(); sound.fall(FALL.intern); narrate('bossFall', 0, false, { by });
   later(calm() ? 50 : FALL.intern + FALL.delay, () => {
     const company = state.drops.at(-1)?.dropped.char ?? 'chair';
-    set({ step: 'bossland', say: '' }); sound.thump();
-    const spoken = company === 'chair' ? 0 : sound.voice(company, FIRST_TIME[company]);
-    later(Math.max(spoken, 1300) + 250, () => narrate('bossLand', 0, false, { company }));
+    set({ step: 'bossland' }); sound.thump();
+    whenQuiet(() => {
+      set({ say: '' });
+      const spoken = company === 'chair' ? 0 : sound.voice(company, FIRST_TIME[company]);
+      later(Math.max(spoken, 1300) + 250, () => narrate('bossLand', 0, false, { company }));
+    });
   });
 }
 
@@ -285,9 +297,12 @@ export function giveReason(reason: Reason) {
   sound.trapdoor(); sound.fall(FALL.intern);
   if (!narrate('reasonGiven', 0, true)) narrate('fall');
   later(calm() ? 50 : FALL.intern + FALL.delay, () => {
-    set({ step: 'land', say: '' }); sound.thump(); sound.hush();
-    const spoken = sound.voice(dropped.char, state.lastWords);
-    later(Math.max(spoken, 1100) + 250, () => narrate('land'));
+    set({ step: 'land' }); sound.thump();
+    whenQuiet(() => {
+      set({ say: '' });
+      const spoken = sound.voice(dropped.char, state.lastWords);
+      later(Math.max(spoken, 1100) + 250, () => narrate('land'));
+    });
   });
 }
 
@@ -593,7 +608,7 @@ export function toBadge() {
   }
   void remember();
   set({ step: 'badge', day: 4 }); narrate('badge', 0, false, { fell: state.fell ? true : undefined }); later(7000, () => narrate('end', 0, true)); }
-export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
+export function said(event: 'share' | 'rehire') { answer(event); }
 
 const leave = () => { floor.leaveLine(); stopBeat(); title(); };
 export function again() {

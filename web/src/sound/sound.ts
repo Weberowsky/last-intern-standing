@@ -6,6 +6,7 @@ import { voiceFile } from '../../../content/src/voice-files.ts';
 
 let ctx: AudioContext | null = null;
 let mute = false;
+let until = 0, faded = 0; // when the current line ends, when the interrupted one is gone
 let current: { gain: GainNode; node?: AudioBufferSourceNode } | null = null;
 let known: Record<string, number> | null = null;
 const base = import.meta.env.BASE_URL;
@@ -69,11 +70,13 @@ export const sound = {
   pop() { if (!on()) return; tone('sine', 420, 640, 0.07, 0.14); },
   lift() { if (!on()) return; tone('triangle', 90, 180, 0.9, 0.14); tone('sine', 1180, 1170, 0.5, 0.14, 0.95); },
   nudge() { if (!on()) return; burst(1500, 6, 0.04, 0.16); },
+  /** How long somebody will still be talking, in ms. */
+  left() { return Math.max(0, until - performance.now()); },
   /** Any action by the player cuts him off at once, with a short fade. */
   hush() {
     try { window.speechSynthesis?.cancel(); } catch { /* no voice here */ }
-    const c = current; current = null; if (!c) return;
-    const t = ctx!.currentTime; c.gain.gain.setValueAtTime(1, t); c.gain.gain.linearRampToValueAtTime(0, t + 0.09); c.node?.stop(t + 0.1);
+    const c = current; current = null; until = 0; if (!c?.node) return;
+    const t = ctx!.currentTime; c.gain.gain.setValueAtTime(1, t); c.gain.gain.linearRampToValueAtTime(0, t + 0.18); c.node.stop(t + 0.2); faded = t + 0.22;
   },
   play(file: string, text: string, rate: number, pitch: number): number {
     if (!on()) return 0;
@@ -82,18 +85,19 @@ export const sound = {
     if (ms) {
       // Through the same context as the effects: phones refuse an <audio> element that no finger started.
       if (ctx!.state === 'running') {
-        const me: NonNullable<typeof current> = { gain: ctx!.createGain() }; me.gain.connect(ctx!.destination); current = me;
+        const me: NonNullable<typeof current> = { gain: ctx!.createGain() }; me.gain.connect(ctx!.destination); current = me; until = performance.now() + ms;
         void fetch(`${base}audio/${file}`).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => {
           if (current !== me) return;
-          me.node = ctx!.createBufferSource(); me.node.buffer = b; me.node.connect(me.gain); me.node.start();
-        }).catch(() => { /* captions carry it */ });
+          me.node = ctx!.createBufferSource(); me.node.buffer = b; me.node.connect(me.gain); me.node.onended = () => { if (current === me) current = null; };
+          const at = Math.max(ctx!.currentTime, faded); me.node.start(at); until = performance.now() + (at - ctx!.currentTime) * 1000 + ms;
+        }).catch(() => { if (current === me) until = 0; /* captions carry it */ });
       }
       return ms;
     }
     // One robot among recorded voices would stand out, so a line that was never recorded stays a caption.
     if (known && Object.keys(known).length) return 0;
     try { say(text, rate, pitch); } catch { /* captions carry it */ }
-    return estimate(text);
+    until = performance.now() + estimate(text); return estimate(text);
   },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
   voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, { kip: 1.12, morrow: 0.86, dot: 0.94 }[c], { kip: 1.45, morrow: 1.0, dot: 1.2 }[c]); },
