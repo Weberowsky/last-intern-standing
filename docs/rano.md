@@ -20,11 +20,21 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 ## Co musisz zrobić, w tej kolejności
 
 1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
-2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Nagram 4 głosy narratora do wyboru, a potem wszystkie 248 kwestii (ok. 14 700 znaków).
+2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Potem `node ops/voice.mjs` nagra 4 głosy narratora do wyboru, a `node ops/voice.mjs all NAZWA` całą resztę (razem 259 nagrań, ok. 15 600 znaków).
 3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
 4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze są 204 odpowiedzi.
 5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.
 6. **Zgódź się na publikację:** strona na Fly, repo na GitHubie, kopia na GitHub Pages.
+
+## Zrobione 31 grudnia: pięć nowych pomysłów
+
+- **Co z moim stażystą?** Jeśli Twój stażysta wygra, plakietka prowadzi do jego strony `/i/NUMER`: ilu szefów przeżył, kto spadł zamiast niego, a na końcu kiedy, za co i z jakimi ostatnimi słowami spadł sam. Przy następnej wizycie narrator wie, czy jeszcze stoi.
+- **Tajne zakończenie.** Zapadnia otwiera się pod szefem, gdy przez 42 s nie wybierze albo trzy dni z rzędu zrobi na przekór narratorowi. Nagrodą jest siódma plakietka, The Former Boss.
+- **Pamiętnik mistrza** pod `/diary` i na piętrze serwerowni. To plik z dysku Sprite'a, odczytany po każdym zrzucie. Są w nim tylko nasze zdania, nigdy wiadomości graczy.
+- **Drobiazgi:** stażyści patrzą na dźwignię i na tego, kto mówi, a sąsiad odsuwa się od zapadni.
+- **Głos narratora** czeka na Deepgram (punkt 2 wyżej). Skrypt jest gotowy, ale samego nagrywania nie dało się jeszcze sprawdzić.
+
+Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer 3. Tajne zakończenie tylko na udawanych komputerach, bo dzieje się na piętrze treningowym.
 
 ## Zrobione 31 grudnia: kolejka i limit klonów
 

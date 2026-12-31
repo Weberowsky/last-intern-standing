@@ -18,6 +18,9 @@ Two AI interns answer the same awkward message. You drop the worse one through a
 3. Give both interns a message you have been avoiding. Copy the better reply, it is yours to send.
 4. Drop the other one. The page shows the name of the deleted Sprite and the `404` that follows.
 5. Scroll down. The rest of the page is the rest of the building: live numbers, the server room, and the shelf of former interns.
+6. If your intern won, the badge links to its own page. It stays champion until somebody else drops it, and the page says who did and why.
+
+There is also an ending for people who refuse to choose.
 
 ## The champion has a job
 
@@ -32,6 +35,7 @@ The joke is the infrastructure.
 | An intern | A Sprite with its own disk, persona and diary |
 | The trapdoor | `sprite.destroy`, then waiting for a real `404` |
 | "The survivor has been copied" | A checkpoint and a `fork`. The copy wakes up with the champion's diary |
+| The champion's memory | One file on its Sprite's disk. `/diary` shows it, read again after every drop |
 | The boss | A third Sprite that holds service grants for `intern` Sprites and no Fly token |
 | How interns think | The OpenRouter connector, allowed by label. No API key on any Sprite |
 

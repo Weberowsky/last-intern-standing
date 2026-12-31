@@ -106,6 +106,12 @@ Liczymy 3 powody z części 1. Sprawdzaj w tej kolejności:
 
 Na plakietce: typ, portret ostatniego stażysty, jego cechy i jego recenzja szefa. Przyciski: `Share my badge` i `Rehire Kip III`. Rehire kopiuje gotowy opis stylu stażysty do wklejenia w dowolnego asystenta. To nic nie kosztuje.
 
+**Dodane 31 grudnia:**
+
+- **The Former Boss**, siódma plakietka: dla kogoś, pod kim narrator otworzył zapadnię (42 s bez wyboru albo trzy razy na przekór przepowiedni). Raz na grę.
+- **`/i/NUMER`**: dalsze losy stażysty, który wygrał na prawdziwym piętrze. Liczone z listy zrzutów.
+- **`/diary`**: pamiętnik mistrza z dysku jego Sprite'a. Zapis tylko z gotowych zdań (`intern/src/diary.ts`), bo jest publiczny.
+
 ### Część 4: Mistrz ma etat (to czyni z niego osobistego agenta)
 
 Codziennie o 8:00 automat budzi `boss` i mistrza. Mistrz pisze szkice odpowiedzi na moje wiadomości, a ja rano oznaczam: wysłane bez zmian, poprawione, wyrzucone.

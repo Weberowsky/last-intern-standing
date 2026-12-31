@@ -38,6 +38,7 @@ Surowe dane: `a-dowod.json`.
    Potem: `node ops/up.mjs --ai`. Inny model: `--model=anthropic/claude-haiku-5.5`. Domyślny to `anthropic/claude-sonnet-5.6`.
 2. **Podłącz Deepgram:** https://fly.io/dashboard/filip-weber/sprites/connectors/new?type=deepgram&sprite=boss
    Dostęp: **Sprite Labels** = `boss`. Link może sam wpisać nazwę Sprite'a jako przedrostek. Usuń go, zostaw etykietę.
+   Potem: `node ops/voice.mjs` (próbki 4 głosów), a po wyborze `node ops/voice.mjs all NAZWA`.
 3. **Wklej 3–5 wiadomości dla mistrza.** Adres panelu pokaże `node ops/links.mjs`. Musisz być zalogowany do Fly.
 4. **Włącz budzik na 8:00:** `node ops/morning.mjs on`. Teraz istnieje, ale jest wstrzymany.
 5. **Przed upublicznieniem** wejdź raz na stronę w przeglądarce i uruchom `curl -s http://127.0.0.1:8081/headers` w `boss` (`fly sprites exec -s boss -- curl -s http://127.0.0.1:8081/headers`). Znajdziesz tam nazwę nagłówka z adresem gościa. Podaj ją: `node ops/up.mjs --ip-header=NAZWA`. Bez tego limit „raz dziennie” opiera się na ciasteczku i łatwo go obejść. Limit dzienny działa zawsze.
