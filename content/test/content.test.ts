@@ -226,7 +226,7 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
   assert.equal(bosses.size, 6, `boss types: ${JSON.stringify([...bosses])}`);
   if (process.env.SHOW) console.log(bosses);
   const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'muted', 'unmuted', 'skipToReal', ...EVENTS.slice(EVENTS.indexOf('mindChanged'))]);
-  const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event) && !l.when?.why).map((l) => l.id);
+  const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event) && !l.when?.why && !l.id.startsWith('lever-early')).map((l) => l.id);
   // Badge without a Monday is for people who skipped straight to the real floor.
   // A first game always opens with "You will drop Kip". The game marks it as used when somebody comes back.
   const again = new Set<string>();

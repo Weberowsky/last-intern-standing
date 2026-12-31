@@ -63,6 +63,7 @@ const ODD: Record<OddMessage, string> = {
 };
 const when = (l: NarratorLine) => {
   const w = l.when ?? {};
+  if (l.id.startsWith('lever-early')) return 'gracz pociągnął, zanim narrator powiedział przepowiednię';
   return [
     w.day && { mon: 'poniedziałek', tue: 'wtorek', wed: 'środa' }[w.day], w.char && `spada ${NAME[w.char]}`, w.reason && `powód ${en(w.reason)}`,
     w.sameReason && `${w.sameReason}. raz ten sam powód`, w.obeyed !== undefined && (w.obeyed ? 'gracz posłuchał' : 'gracz zrobił inaczej'), w.mondayDropped && `w poniedziałek spadł(a) ${NAME[w.mondayDropped]}`,

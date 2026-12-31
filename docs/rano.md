@@ -20,7 +20,7 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 ## Co musisz zrobić, w tej kolejności
 
 1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
-2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Nagram 4 głosy narratora do wyboru, a potem wszystkie 197 kwestii.
+2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Nagram 4 głosy narratora do wyboru, a potem wszystkie 247 kwestii (ok. 14 700 znaków).
 3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
 4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze są 204 odpowiedzi.
 5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.

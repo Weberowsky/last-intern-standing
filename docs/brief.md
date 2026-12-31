@@ -242,6 +242,10 @@ Głos w plikach wzorcowych to zastępczy głos przeglądarki. Pokaż mi 4 głosy
 | czwartek | I have no joke for this floor. These two are real. |
 | koniec | I was asked to review you fairly. I declined. |
 
+**Zmiana z 31 grudnia, rano (decyzja Filipa):** wszystkie kwestie bliżej stylu The Stanley Parable. Narrator opowiada historię gracza w czasie przeszłym, jak z książki (`The boss read both replies, and then the boss dropped Kip.`). Gdy gracz robi coś innego, gubi stronę, obraża się i mówi wprost do niego. Tabela wyżej pokazuje momenty, ale teksty są już nowe: `content/data/narrator.json`. Kwestie w trakcie spadania mają do 12 słów, pozostałe do 20. Nadal bez cudzych tekstów i żartów.
+
+**Edge case'y też mają żart** (decyzja Filipa). Żadna awaria nie kończy się komunikatem o błędzie. Dziwna wiadomość gracza („t”, „asdf”, „test”, emoji, link, próba oszukania AI) dostaje własną odpowiedź Kipa i Morrow oraz komentarz narratora.
+
 **Technicznie:** lista `{zdarzenie, warunek, tekst, plik audio, priorytet}`. Bez AI na żywo. Każda kwestia raz na grę, do 4 sekund. Akcja gracza od razu ją przerywa, z krótkim wyciszeniem. Nie nachodzi na głosy stażystów i milczy, gdy gracz czyta odpowiedzi. 60 własnych kwestii. Odrzucamy te, które tylko opisują, co widać na ekranie.
 
 ### Prowadzenie wzroku (najważniejsza zasada wizualna)

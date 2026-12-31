@@ -103,7 +103,7 @@ function waitTitle(st: d.State): string {
   if (st.offline) return 'The internet has left the building.';
   switch (st.real.trouble) {
     case 'late': return 'They went back to their desks.';
-    case 'beaten': if (!f?.open) return 'Somebody got there first.'; break;
+    case 'beaten': if (!f?.open) return 'The door closed a second ago.'; break;
     case 'mute': return 'Both interns are out of words.';
     case 'lost': return 'The lever did not answer.';
   }
