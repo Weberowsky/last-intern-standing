@@ -33,6 +33,8 @@ export interface State {
   who: Lane | null;
   reason: Reason | null;
   lastWords: string;
+  /** The second reply can be read while the first is still being said. */
+  both: boolean;
   greeting: string;
   /** What the narrator is saying. Always shown as a caption. */
   say: string;
@@ -85,7 +87,7 @@ function fresh(returning: boolean): State {
     step: returning ? 'mail' : 'test', day: 0,
     pair: { L: hire(left), R: hire(right) },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
-    replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
+    replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, both: false, lastWords: '', greeting: '', say: '',
     mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '', aim: null, fell: null, career: state?.career ?? null,
     real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null, draft: '', ready: false },
     replay: null, offline: typeof navigator !== 'undefined' && navigator.onLine === false, poked: null,
@@ -210,12 +212,14 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
   const e = state.emails[state.day];
   if (state.pair.L.char === 'dot' || state.pair.R.char === 'dot') store.set('lis-dot', '1');
   obeyed = undefined; prediction = undefined;
-  set({ step: 'mail', who: null, reason: null, poked: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
+  rightAt = 0;
+  set({ step: 'mail', both: false, who: null, reason: null, poked: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
   sound.prepare([state.replies.L, state.replies.R]);
   say();
   // Each of them reads its own reply. A tap on the room, or a lever, is always faster than they are.
   const right = () => {
-    set({ step: 'right' }); sound.pop(); rightAt = performance.now();
+    if (!state.both) { sound.pop(); rightAt = performance.now(); }
+    set({ step: 'right', both: true });
     const spoken = sound.reply(state.replies.R);
     beat2(Math.max(pace(1500), spoken + 250), () => {
       set({ step: 'pick' });
@@ -225,7 +229,12 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
       waitForThem();
     });
   };
-  const left = () => { set({ step: 'left' }); sound.pop(); beat2(Math.max(pace(1900), sound.reply(state.replies.L) + 250), right); };
+  const left = () => {
+    set({ step: 'left' }); sound.pop();
+    const spoken = sound.reply(state.replies.L), soon = pace(1900);
+    if (spoken > soon + 600) later(soon, () => { set({ both: true }); sound.pop(); rightAt = performance.now(); });
+    beat2(Math.max(soon, spoken + 250), right);
+  };
   beat2(pace(firstBeat ?? 2600), () => whenQuiet(left), left);
 }
 
@@ -275,7 +284,7 @@ export function bossBack() {
 export function pull(lane: Lane) {
   if (!['mail', 'left', 'right', 'pick'].includes(state.step)) return;
   // Whoever has had the second reply in front of them for a while may well have read it, even if it is still being said.
-  const quick = state.step !== 'pick' && !(state.step === 'right' && performance.now() - rightAt > 1500);
+  const quick = state.step !== 'pick' && !(rightAt && performance.now() - rightAt > 1500);
   next = null;
   stop(); sound.unlock(); sound.hush(); sound.lever();
   const it = state.pair[lane], other = state.pair[lane === 'L' ? 'R' : 'L'];

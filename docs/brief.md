@@ -66,7 +66,7 @@ Trzy rundy, razem około 50 sekund. Działa w całości w przeglądarce na przyg
 
 1. **Czytasz** wiadomość i dwie odpowiedzi.
 2. **Ciągniesz dźwignię** pod gorszym.
-3. **Podajesz powód.** Trzy do wyboru, najpierw te, które pasują do tej odpowiedzi.
+3. **Podajesz powód.** Dwa albo trzy do wyboru, każdy prawdziwy dla tej odpowiedzi i z dowodem („two in one message”). Lepiej dwa niż jeden bez sensu (decyzja z 31 grudnia). Odpowiedzi na piętrach próbnych stażyści czytają na głos, a stuknięcie w pokój przyspiesza. Na prawdziwym piętrze nikt nie czyta, bo głos zdradziłby, kto jest w pudle.
 4. **Spada** przez 5 pięter, kamera leci za nim, w piwnicy mówi ostatnie słowa.
 5. **Wjeżdża następca** (tylko po poniedziałku i wtorku): kopia ocalałego z poprawką wziętą zbyt dosłownie. Przedstawia się jednym zdaniem.
 
@@ -155,7 +155,7 @@ Odpowiedź zależy tylko od postaci, wiadomości i zestawu poprawek, więc da si
 | Kiedy | Od kogo | Treść |
 |---|---|---|
 | Pon 1 | szef | Can you work this Saturday? We're like a family here. |
-| Pon 2 | ciocia | So when is the wedding? I already bought the hat. |
+| Pon 2 | ciocia | You're good with computers. Can you fix my printer tonight? It's haunted. (zmiana 31 grudnia: prośba na tak albo nie zamiast pytania o ślub) |
 | Wt 1 | znajomy | Quick favor! Just a logo. And maybe the app. I'll pay you in coffee. |
 | Wt 2 | właściciel mieszkania | Rent goes up $300. In return, we painted the mailbox. |
 | Śr 1 | koleżanka z pracy | We're all chipping in $20 for Greg's dog. It's his half birthday. |

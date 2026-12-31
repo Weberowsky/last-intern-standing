@@ -31,10 +31,10 @@ export function Panel({ st }: { st: d.State }) {
 
   if (['mail', 'left', 'right', 'pick'].includes(s)) {
     const name = (l: Lane) => internName(st.pair[l]);
-    const hint = s === 'mail' ? 'Read the message.' : s === 'left' ? `${name('L')} answers.` : s === 'right' ? `${name('R')} answers.` : 'Which reply is worse?';
+    const hint = s === 'mail' ? 'Read the message.' : s !== 'pick' && st.both ? 'Which reply is worse?' : s === 'left' ? `${name('L')} answers.` : s === 'right' ? `${name('R')} answers.` : 'Which reply is worse?';
     return (
       <Head title={hint} say={st.say}>
-        <div className="two" style={{ opacity: s === 'pick' || s === 'right' ? 1 : 0.5 }}>
+        <div className="two" style={{ opacity: s === 'pick' || st.both ? 1 : 0.5 }}>
           {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon aim={l} onClick={() => d.pull(l)}>Drop {name(l)}</Big>)}
         </div>
       </Head>

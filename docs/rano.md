@@ -59,7 +59,7 @@ Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer
 | Prawdziwe kasowanie i klonowanie | działa, 5 zrzutów z rzędu i 1 przez przeglądarkę |
 | Zabicie `boss` w trakcie zrzutu | wraca z dwoma stażystami |
 | Odpowiedzi AI | czekają na OpenRouter, na razie są gotowe teksty |
-| Głosy | nagrane, 332 kwestie. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
+| Głosy | nagrane, 634 kwestie, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
 | Poranna praca mistrza | działa po ręcznym uruchomieniu, budzik jest wstrzymany |
 | Kopia na GitHub Pages | buduje się i działa, brakuje nagrania prawdziwego zrzutu z AI |
 | README | szkic bez linków. Zdania o OpenRouterze i o pracy co rano będą prawdą dopiero po punktach 1 i 3 |

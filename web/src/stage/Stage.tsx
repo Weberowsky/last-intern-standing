@@ -191,7 +191,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
 
           {/* speech */}
           {!real && LANES.map((l) => (
-            <Bubble key={l} lane={l} y={headY - 12} show={showReplies && (l === 'L' || s !== 'left')} dim={(s === 'right' && l === 'L') || (s === 'why' && who !== l)}>
+            <Bubble key={l} lane={l} y={headY - 12} show={showReplies && (l === 'L' || s !== 'left' || st.both)} dim={(s === 'right' && l === 'L') || (s === 'left' && l === 'R') || (s === 'why' && who !== l)}>
               {st.replies[l]?.text ?? ''}
             </Bubble>
           ))}
