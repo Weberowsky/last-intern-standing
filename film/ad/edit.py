@@ -1,5 +1,5 @@
 # Colour, glow, grain, captions, titles, sound: film/frames/ad -> film/out/ad/ad.mp4
-#   python film/ad/edit.py [still T...] [draft] [from A to B]
+#   python film/ad/edit.py [still T...] [draft] [part K | join]
 import sys, os, glob, subprocess, math, numpy as np, cv2
 import collections
 from concurrent.futures import ProcessPoolExecutor
@@ -100,12 +100,17 @@ if __name__=='__main__':
     if 'still' in a:
         for t in [float(q) for q in a[a.index('still')+1:] if q.replace('.','').isdigit()]: cv2.imwrite(f'{O}cut-{t:05.1f}.jpg',frame(round(t*FPS)))
         sys.exit()
-    n=sum(N.values()); lo,hi=(round(float(a[a.index('from')+1])*FPS),round(float(a[a.index('to')+1])*FPS)) if 'from' in a else (0,n); out=O+('draft.mp4' if DR else 'ad.mp4')
-    ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(lo/FPS),'-i',O+'mix.wav','-map','0:v','-map','1:a','-t',str((hi-lo)/FPS),'-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-c:a','aac','-b:a','256k','-movflags','+faststart',out],stdin=subprocess.PIPE)
-    with ProcessPoolExecutor(8) as ex:      # at most 20 finished frames wait for the encoder, 6 MB each
-        q=collections.deque()
-        for i in range(lo,hi):
-            q.append(ex.submit(job,i))
-            if len(q)>=20: ff.stdin.write(q.popleft().result())
-        while q: ff.stdin.write(q.popleft().result())
-    ff.stdin.close(); ff.wait(); print(out,(hi-lo)/FPS,'s')
+    n=sum(N.values()); P=6; out=O+('draft.mp4' if DR else 'ad.mp4'); part=lambda k: O+f"part-{'d' if DR else 'a'}{k}.mp4"
+    todo=[int(a[a.index('part')+1])] if 'part' in a else [] if 'join' in a else range(P)      # in parts, so that a stop costs one part and not the film
+    for k in todo:
+        ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-f','mp4',part(k)+'.tmp'],stdin=subprocess.PIPE)
+        with ProcessPoolExecutor(6) as ex:      # at most 14 finished frames wait for the encoder, 6 MB each
+            q=collections.deque()
+            for i in range(n*k//P,n*(k+1)//P):
+                q.append(ex.submit(job,i))
+                if len(q)>=14: ff.stdin.write(q.popleft().result())
+            while q: ff.stdin.write(q.popleft().result())
+        ff.stdin.close(); assert ff.wait()==0; os.replace(part(k)+'.tmp',part(k)); print('part',k,flush=True)
+    if 'part' not in a:
+        open(O+'parts.txt','w').write(''.join(f"file '{part(k)}'\n" for k in range(P)))
+        subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',O+'parts.txt','-i',O+'mix.wav','-map','0:v','-map','1:a','-c:v','copy','-t',str(n/FPS),'-c:a','aac','-b:a','256k','-movflags','+faststart',out],check=True); print(out,n/FPS,'s')
