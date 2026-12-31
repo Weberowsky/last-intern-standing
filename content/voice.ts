@@ -1,6 +1,6 @@
 // Records every spoken line once, through the Deepgram connector. No key: the gateway adds it.
 // Run it inside the `boss` Sprite, where the connector answers:
-//   SPEAK_BASE=<gateway_base_url of the deepgram connector> node content/voice.ts samples   -> 4 narrators, 5 lines each
+//   SPEAK_BASE=<gateway_base_url of the deepgram connector> node content/voice.ts samples   -> the narrators to choose from, 5 lines each
 //   SPEAK_BASE=... node content/voice.ts all aura-2-draco-en                                 -> everything that is still missing
 // Files land in web/public/audio (or OUT). Existing files are never recorded or paid for again.
 import { CHARS, NAME } from '@lis/core';
@@ -12,7 +12,8 @@ const base = process.env.SPEAK_BASE?.replace(/\/$/, '');
 const out = process.env.OUT ?? 'web/public/audio';
 const [mode = 'plan', narrator = 'aura-2-draco-en'] = process.argv.slice(2);
 const CAST = { kip: process.env.KIP ?? 'aura-2-aries-en', morrow: process.env.MORROW ?? 'aura-2-athena-en', dot: process.env.DOT ?? 'aura-2-hera-en' };
-const CANDIDATES = ['aura-2-draco-en', 'aura-helios-en', 'aura-angus-en', 'aura-athena-en'];
+// Filip turned down draco, helios, angus and athena on 31 December.
+const CANDIDATES = ['pluto', 'jupiter', 'zeus', 'orpheus', 'hyperion', 'pandora'].map((v) => `aura-2-${v}-en`);
 /** Sure of himself, sulking, waiting, shaken, saying goodbye. */
 const SAMPLE = ['predict-mon-1', 'lever-mon-no-1', 'wait20-3', 'floor-choose', 'end'].map((id) => NARRATOR.find((l) => l.id === id)!.text);
 
@@ -36,13 +37,14 @@ console.log(`${jobs.length} lines, ${todo.length} to record, ${todo.reduce((n, j
 if (mode === 'plan') process.exit(0);
 if (!base) { console.error('SPEAK_BASE is missing'); process.exit(1); }
 
-for (const j of todo) {
+// Four at a time. A line that was refused for speed goes back to the end.
+await Promise.all([1, 2, 3, 4].map(async () => { for (let j = todo.shift(); j; j = todo.shift()) {
   const r = await fetch(`${base}/v1/speak?model=${j.model}&encoding=mp3`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: j.text }) });
   if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 3000)); todo.push(j); continue; }
   if (!r.ok) { console.error(r.status, j.file, (await r.text()).slice(0, 200)); process.exit(1); }
   mkdirSync(`${out}/${j.file.split('/')[0]}`, { recursive: true });
   writeFileSync(`${out}/${j.file}`, Buffer.from(await r.arrayBuffer()));
-}
+} }));
 const files = ['narrator', 'voices'].flatMap((d) => (existsSync(`${out}/${d}`) ? readdirSync(`${out}/${d}`).map((f) => `${d}/${f}`) : []));
 if (mode === 'samples') writeFileSync(`${out}/samples/index.html`, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Głosy narratora</title><body style="font:18px sans-serif;max-width:640px;margin:24px auto;padding:0 16px"><h1>Wybierz głos narratora</h1>${CANDIDATES.map((m, k) => `<h2>Głos ${k + 1} <small>(${m})</small></h2>${SAMPLE.map((t, i) => `<p>${t}<br><audio controls src="${m}-${i + 1}.mp3"></audio></p>`).join('')}`).join('')}`);
 else writeFileSync(`${out}/manifest.json`, JSON.stringify(files));
