@@ -14,18 +14,15 @@ export interface Kit { code: string; env: Record<string, string> }
 
 /** A small Sprite. Warm instead of suspended when idle, so that its memory is never saved to its disk. */
 const SIZE = { max_cpus: 1, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000, auto_idle: 'warm' };
-/**
- * The code travels inside the service definition and unpacks itself on the first start. So boss needs one permission,
- * sprite.create, and not sprite.exec, which would let it run anything anywhere.
- */
-const UNPACK = `const fs=require('fs'),d='/home/sprite/intern',f=d+'/intern.mjs';if(!fs.existsSync(f)){fs.mkdirSync(d+'/disk',{recursive:true});fs.writeFileSync(f+'.new',require('zlib').gunzipSync(Buffer.from(process.env.CODE,'base64')));fs.renameSync(f+'.new',f)}delete process.env.CODE;import(f)`;
-export const internService = (kit: Kit) => ({
-  description: 'Last Intern Standing: one intern. Only boss may call it.',
-  endpoint: { port: 8090, protocol: 'http' }, restart: 'always',
-  process: {
-    argv: ['/bin/sh', '-c', 'exec "$(ls -d /usr/local/share/mise/installs/node/*/bin/node | tail -n 1)" -e "$UNPACK"'],
-    env: { ...kit.env, PORT: '8090', INTERN_DIR: '/home/sprite/intern/disk', UNPACK, CODE: gzipSync(kit.code, { level: 9 }).toString('base64') },
-  },
+/** Runs once on a new Sprite. Fly does not let a Sprite define services on one it creates, so this happens from the inside. */
+const INSTALL = `set -e
+mkdir -p /home/sprite/intern/disk
+printf %s "$CODE" | base64 -d | gunzip > /home/sprite/intern/intern.new && mv /home/sprite/intern/intern.new /home/sprite/intern/intern.mjs
+node=$(ls -d /usr/local/share/mise/installs/node/*/bin/node | tail -n 1)
+exec sprite-env services create intern --restart always --http-port 8090 --env PORT=8090 --env INTERN_DIR=/home/sprite/intern/disk "$@" -- "$node" /home/sprite/intern/intern.mjs`;
+export const installCommand = (kit: Kit) => ({
+  argv: ['/bin/sh', '-c', INSTALL, 'install', ...Object.entries(kit.env).flatMap(([k, v]) => ['--env', `${k}=${v}`])],
+  env: { CODE: gzipSync(kit.code, { level: 9 }).toString('base64') }, timeout_ms: 60_000, stream: false,
 });
 
 /**
@@ -66,8 +63,9 @@ export class LiveOffice implements Office {
     return this.#call(`http://intern--${sprite}.sprite.internal${path}`, body, body ? 'POST' : 'GET', timeoutMs);
   }
 
+  async #discover() { return (await this.#call(`${HOST}/v1/discovery`, undefined, 'GET', 10_000)).json as Discovery; }
   async list() {
-    const d = (await this.#call(`${HOST}/v1/discovery`, undefined, 'GET', 10_000)).json as Discovery;
+    const d = await this.#discover();
     const all = new Map<string, { name: string; status: string }>();
     for (const g of d.service_grants ?? []) for (const x of g.destinations ?? []) if (x.name.startsWith('intern-')) all.set(x.name, { name: x.name, status: x.status });
     return [...all.values()];
@@ -101,24 +99,37 @@ export class LiveOffice implements Office {
    * The persona and the diary move over, and the chain of copies starts again from zero.
    */
   async hireClean(from: string, known: string[]) {
-    const fresh = (await this.list()).find((s) => s.status !== 'deleting' && !known.includes(s.name))?.name ?? await this.#create();
+    // Creating is no use without being allowed to install, and an empty Sprite would take the only free place.
+    const able = this.#kit !== null && (await this.#discover()).service_grants?.some((g) => g.service_name === 'sprite.exec') === true;
+    const well = (n: string) => this.health(n).catch(() => false);
+    let fresh = (await this.list()).find((s) => s.status !== 'deleting' && !known.includes(s.name))?.name ?? null;
+    if (!fresh && able) fresh = await this.#create();
     if (!fresh) return null;
-    const until = Date.now() + this.#patience;
-    while (!(await this.health(fresh).catch(() => false))) {
-      if (Date.now() > until) { await this.destroy(fresh).catch(() => {}); return null; }   // it takes the only free place
-      await new Promise((r) => setTimeout(r, Math.min(500, this.#patience)));
+    if (!(await well(fresh))) {
+      if (!able) return null;   // somebody else is still preparing it
+      const until = Date.now() + this.#patience;
+      try {
+        await this.#control(fresh, 'exec', installCommand(this.#kit!), 70_000);
+        while (!(await well(fresh))) {
+          if (Date.now() > until) throw new OfficeError('never-woke-up', 0, true);
+          await new Promise((r) => setTimeout(r, Math.min(500, this.#patience)));
+        }
+      } catch (e) {
+        console.error(`install failed (${e instanceof OfficeError ? `${e.code} ${e.status}` : 'error'})`);
+        await this.destroy(fresh).catch(() => {});
+        return null;
+      }
     }
     const { persona, diary } = (await this.#intern(from, '/memory')).json;
     await this.#intern(fresh, '/memory', { persona, diary });
     return fresh;
   }
   async #create(): Promise<string | null> {
-    if (!this.#kit) return null;
     const name = `intern-${randomBytes(4).toString('hex')}`;
     assertIntern(name);
     try {
       // `name`, not the `id` that sprite-env prints in its example: with `id` Fly picks a name of its own.
-      const { json } = await this.#call(`${HOST}/v1/sprites/control/create`, { name, labels: ['intern'], config: SIZE, services: { intern: internService(this.#kit) }, start: true }, 'POST', 90_000);
+      const { json } = await this.#call(`${HOST}/v1/sprites/control/create`, { name, labels: ['intern'], config: SIZE, start: true }, 'POST', 90_000);
       const got = (json.sprite as { name?: string } | undefined)?.name;
       if (got !== name) throw new OfficeError('wrong-name', 0, false);
       return name;

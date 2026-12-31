@@ -55,13 +55,14 @@ Uruchamiaj z głównego folderu. Używają Twojego logowania w `fly`, nie zapisu
 | `node ops/links.mjs` | prywatne linki: strona, jury, panel. Nie wklejaj ich publicznie |
 | `node ops/drops.mjs 5` | pięć prawdziwych zrzutów |
 | `node ops/drops.mjs --crash=FORK` | zabija `boss` w trakcie i sprawdza, czy wrócił |
-| `node ops/fresh.mjs` | zaczyna łańcuch klonów od zera, ok. 50 s |
+| `node ops/fresh.mjs` | zaczyna łańcuch klonów od zera, ok. 32 s |
 | `node ops/morning.mjs on/off/test` | budzik mistrza |
 | `AI_ENABLED=false node ops/up.mjs` | wyłącza prawdziwe piętro, gra solo zostaje. Włączasz przez `AI_ENABLED=true` |
 
 ## Otwarte sprawy
 
-- **Limit klonów wymaga Twojej ręki.** Gdy wygrywa pretendent, następny klon jest o poziom głębiej. Po 8 poziomach piętro czeka, aż uruchomisz `node ops/fresh.mjs`. Rób to, gdy `status` pokaże poziom 5 lub więcej. `boss` mógłby robić to sam, ale wymaga to prawa do tworzenia Sprite'ów i dodatkowej etykiety, przez którą `boss` mógłby technicznie skasować także siebie. Automat blokuje mi testowanie tego, więc tego nie włączyłem. To Twoja decyzja.
+- **Limit klonów wymaga Twojej ręki.** Gdy wygrywa pretendent, następny klon jest o poziom głębiej. Po 8 poziomach piętro czeka, aż uruchomisz `node ops/fresh.mjs`. Rób to, gdy `status` pokaże poziom 5 lub więcej. Kod, w którym `boss` robi to sam, jest gotowy (`node ops/up.mjs --self-renew`), ale czeka na Twoją zgodę na `sprite.exec`.
+- **Tworzenie z wnętrza Sprite'a, sprawdzone na Fly:** `POST http://sprite.internal/v1/sprites/control/create` z polem `name`. Z polem `id`, jak w przykładzie `sprite-env`, Fly sam wymyśla nazwę. Nowy Sprite dostaje tylko etykiety, które ma twórca (`labels_not_held`). Pole `services` jest zabronione (`provider_params_not_allowed`), dlatego potrzebne jest `sprite.exec`.
 - **Klon nie dziedziczy limitu wydatków.** Z wnętrza Sprite'a nie da się go ustawić. Chroni nas to, że stażystów budzi tylko `boss`, śpią po 30 s, a `boss` ma limit 2 $. `ops/up.mjs` ustawia limit stażystom, którzy akurat stoją.
 - **Fly odpowiada `200`, nie `204`,** gdy kasuje `boss`. Strona ma pokazywać prawdziwą liczbę z danych.
 - `404` widziane przez `boss` to odpowiedź na próbę uruchomienia skasowanego Sprite'a, bo z wnętrza nie ma zwykłego `GET`. Z zewnątrz `GET` też za każdym razem dał `404`.

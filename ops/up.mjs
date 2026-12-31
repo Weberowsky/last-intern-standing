@@ -21,14 +21,16 @@ if (strangers.length) say(`Not ours, left alone: ${strangers.join(', ')}. They t
 
 if (!all.includes(BOSS)) {
   say('creating boss');
-  const made = api('POST', '/v1/sprites', { name: BOSS, labels: ['boss', 'intern'], config: { max_cpus: 2, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000 } });
+  const made = api('POST', '/v1/sprites', { name: BOSS, labels: ['boss'], config: { max_cpus: 2, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000 } });
   if (made.name !== BOSS) throw new Error(`Fly answered with the name ${made.name}`);
 }
-// Fly lets a Sprite create only Sprites with labels it carries itself, so boss needs "intern" too. The price: Fly would now
-// also let boss delete itself. Its code cannot: every name passes assertIntern (boss/src/office.ts).
-fly(['sprites', 'labels', 'add', 'intern', BOSS]);
+// --self-renew: boss may start a new chain of copies by itself. It needs three things for that: sprite.create, sprite.exec (to
+// install the intern on the empty Sprite) and the label "intern", because a Sprite may only hand out labels it carries.
+// The price: Fly would then also let boss delete itself. Off unless asked for; without it use ops/fresh.mjs.
+const renew = process.argv.includes('--self-renew');
+if (renew) fly(['sprites', 'labels', 'add', 'intern', BOSS]);
 const grants = JSON.stringify(api('GET', '/v1/service-grants'));
-for (const s of ['intern', 'sprite.start', 'sprite.checkpoint', 'sprite.fork', 'sprite.destroy', 'sprite.create']) {
+for (const s of ['intern', 'sprite.start', 'sprite.checkpoint', 'sprite.fork', 'sprite.destroy', ...(renew ? ['sprite.create', 'sprite.exec'] : [])]) {
   const id = `boss-${s.replace('.', '-')}`;
   if (!grants.includes(`"${id}"`)) { say(`grant ${id}`); api('POST', '/v1/service-grants', { id, service_name: s, source: { labels_all: ['boss'] }, target: { labels_all: ['intern'] }, description: `Last Intern Standing: boss may use ${s} on interns only` }); }
 }

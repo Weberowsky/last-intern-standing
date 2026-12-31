@@ -28,12 +28,12 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 
 ## Decyzja dla Ciebie: limit klonów
 
-Fly pozwala na 8 poziomów klonów. Gdy wygrywa pretendent, dochodzi jeden poziom, a po ośmiu prawdziwe piętro staje, aż ktoś uruchomi `node ops/fresh.mjs` (50 s).
+Fly pozwala na 8 poziomów klonów. Gdy wygrywa pretendent, dochodzi jeden poziom, a po ośmiu prawdziwe piętro staje, aż ktoś uruchomi `node ops/fresh.mjs` (32 s, sprawdzone 31 grudnia).
 
-- **Zostawić tak:** bezpiecznie, ale trzeba pilnować. Jeśli piętro stanie, gdy śpisz, jury zobaczy powtórkę zamiast zrzutu na żywo.
-- **Pozwolić, żeby `boss` robił to sam:** nikt nie musi pilnować, ale `boss` dostaje prawo do tworzenia Sprite'ów i technicznie mógłby skasować też siebie.
+31 grudnia zgodziłeś się, żeby `boss` tworzył Sprite'y. Okazało się, że to nie wystarczy: Fly nie pozwala mu od razu wgrać programu na nowy Sprite. Potrzebuje jeszcze `sprite.exec`, czyli prawa do uruchamiania poleceń na stażystach. Plan w `docs/brief.md` je przewidywał, ale pytałem Cię tylko o tworzenie, więc cofnąłem uprawnienia i czekam na decyzję.
 
-Polecam drugą opcję, bo jury ocenia przez kilka dni. Sam jej nie włączyłem, bo to większe uprawnienia, a automat zablokował jej test.
+- **Kod jest gotowy**, włącza go `node ops/up.mjs --self-renew`. Testy na atrapie przechodzą. Na prawdziwym Fly sprawdziłem samo tworzenie, bez wgrywania programu.
+- **Bez zgody:** uruchamiaj `node ops/fresh.mjs`, gdy `node ops/status.mjs` pokaże poziom 5 lub więcej.
 
 ## Stan
 
