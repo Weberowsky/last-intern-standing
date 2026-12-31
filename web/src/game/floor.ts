@@ -1,4 +1,4 @@
-import type { Answers, Building, DropProgress, FloorState, Intern, Lane, Place, RealDrop, Reason, Ticket } from '@lis/core';
+import type { Answers, Building, Career, DropProgress, FloorState, Intern, Lane, Place, RealDrop, Reason, Ticket } from '@lis/core';
 import recording from './recording.json' with { type: 'json' };
 
 /** A real drop saved to a file, for the copy that has no server. Null until one has been recorded. */
@@ -36,4 +36,5 @@ export const enter = (i: Intern) => call<Ticket>('/floor/enter', { persona: { ch
 export const ask = (ticket: string, q: { message: string } | { preset: string }) => call<Answers>('/floor/ask', { ticket, ...q }, 40_000);
 export const drop = (ticket: string, lane: Lane, reason: Reason) => call<{ id: number }>('/floor/drop', { ticket, lane, reason });
 export const progress = (id: number) => call<DropProgress>(`/floor/drops/${id}`, undefined, 8000);
+export const career = (id: number) => call<Career>(`/interns/${id}`, undefined, 3000);
 export const building = () => call<Building>('/building', undefined, 8000);

@@ -8,7 +8,7 @@ import { Badge } from './badge/Badge.tsx';
 import { drawBadge } from './badge/draw.ts';
 import { Tour } from './tour/Tour.tsx';
 
-const MOVING: d.Step[] = ['testfall', 'testland', 'wide', 'fall', 'ride', 'rfall'];
+const MOVING: d.Step[] = ['testfall', 'testland', 'wide', 'fall', 'ride', 'rfall', 'bossfall'];
 
 export function App() {
   const st = useSyncExternalStore(d.subscribe, d.getState);
@@ -49,8 +49,8 @@ export function App() {
   useEffect(() => { if (keyed.current && !moving && document.activeElement === document.body) panel.current?.querySelector<HTMLElement>('button:not(:disabled), textarea')?.focus({ preventScroll: true }); }, [st.step, moving]);
 
   const L = useMemo(() => layout({ ...size, panel: Math.min(ph, size.h * 0.5) }), [size, ph]);
-  const s = st.step, mail = mailOf(st), start = s === 'test', dark = REAL.includes(s) || s === 'badge' || !['pick', 'wide', 'testfall', 'fall'].includes(s);
-  const deep = ['testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal'].includes(s);
+  const s = st.step, mail = mailOf(st), start = s === 'test', dark = REAL.includes(s) || s === 'badge' || !['pick', 'wide', 'testfall', 'fall', 'bossfall'].includes(s);
+  const deep = ['testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal', 'bossfall', 'bossland'].includes(s);
   const night = REAL.includes(s) || s === 'badge';
 
   async function copy(l: Lane) { try { await navigator.clipboard.writeText(st.real.answers[l]); setCopied(l); setTimeout(() => setCopied(null), 1600); } catch { /* not allowed */ } }

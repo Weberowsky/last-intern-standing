@@ -8,6 +8,7 @@ const INK = '#1b2a38', PAPER = '#eef3f2', ORANGE = '#ff5a1f', YELLOW = '#ffc930'
 export const BOSS_LINE: Record<BossType, string> = {
   bouncer: 'Nobody gets in by apologising.', redpen: 'Every word is on probation.', therapist: 'Wants to know how the reply feels.',
   sentimentalist: 'Always keeps the old one.', upgrader: 'Always keeps the new one.', movingtarget: 'Three drops. Three different problems.',
+  former: 'Went through the floor. Came back up.',
 };
 
 const img = (svg: string, w: number, h: number) => new Promise<HTMLImageElement>((ok, no) => {
@@ -58,7 +59,7 @@ export async function drawBadge(canvas: HTMLCanvasElement, b: BadgeData, shape: 
     let y = 552;
     rules.forEach((r) => { box(c, 540, y - 34, 40, 40, 20, INK, 0); c.fillStyle = '#fff'; c.font = `700 24px ${FONT}`; c.textAlign = 'center'; c.fillText('✓', 560, y - 6); c.textAlign = 'left'; c.fillStyle = INK; const f = fit(c, r[0].toUpperCase() + r.slice(1), 400, 44, 31, true); c.fillText(f.l[0], 596, y - 4); y += 66; });
     // the review
-    const f = fit(c, `“${b.review}”`, 400, 230, 34); const by = 950 - (f.l.length * f.lh + 78);
+    const f = fit(c, `“${b.review}”`, 400, 230, 34); const by = Math.max(950 - (f.l.length * f.lh + 78), y);
     c.font = `400 26px ${FONT}`; c.fillText(`${name} reviews you:`, 540, by + 18);
     c.font = `700 ${f.s}px ${FONT}`; const g = fit(c, `“${b.review}”`, 400, 240, 34, true);
     g.l.forEach((l, i) => c.fillText(l, 540, by + 66 + i * g.lh));

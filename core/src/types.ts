@@ -37,7 +37,7 @@ export interface Reply {
 /** One spoken line. lastWords: char = who falls. greetings: char = who arrives; "{name}" becomes "Kip II". */
 export interface CharReasonLine { char: Char; reason: Reason; variant: 0 | 1 | 2; text: string }
 
-export type BossType = 'bouncer' | 'redpen' | 'therapist' | 'sentimentalist' | 'upgrader' | 'movingtarget';
+export type BossType = 'bouncer' | 'redpen' | 'therapist' | 'sentimentalist' | 'upgrader' | 'movingtarget' | 'former';
 export interface BossReview { boss: BossType; char: Char; variant: 0 | 1 | 2; text: string }
 
 export interface Drop { day: Day; dropped: Intern; survivor: Intern; reason: Reason }

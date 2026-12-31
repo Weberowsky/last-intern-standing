@@ -74,4 +74,6 @@ export function bossType(drops: Drop[]): BossType {
 export const BOSS_NAME: Record<BossType, string> = {
   bouncer: 'The Bouncer', redpen: 'The Red Pen', therapist: 'The Therapist',
   sentimentalist: 'The Sentimentalist', upgrader: 'The Upgrader', movingtarget: 'The Moving Target',
+  // Not from the reasons: for whoever went through the floor themselves.
+  former: 'The Former Boss',
 };

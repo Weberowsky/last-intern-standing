@@ -17,6 +17,8 @@ export type NarratorEvent =
   | 'floorEnter' | 'floorWait' | 'floorAsk' | 'floorChoose' | 'floorDrop'
   | 'ownDropped' | 'championBeaten' | 'gone'
   | 'badge' | 'share' | 'rehire' | 'end'
+  // The narrator has a lever too: for a boss who never chooses, or who defies him three days in a row.
+  | 'bossFall' | 'bossLand' | 'bossBack'
   // When something goes wrong, or the player does something nobody planned.
   | 'mindChanged' | 'poked' | 'away' | 'awayReal' | 'offline' | 'online'
   | 'oddMessage' | 'bothSilent' | 'oneSilent' | 'sameReply' | 'sameName'
@@ -41,6 +43,14 @@ export interface NarratorWhen {
   times?: 1 | 2 | 3;
   why?: WaitWhy;
   message?: OddMessage;
+  /** Why the boss went through the floor. */
+  by?: 'idle' | 'defied';
+  /** Who was in the basement already. */
+  company?: 'chair' | Char;
+  /** The boss has been down there. */
+  fell?: true;
+  /** What became of the intern this visitor left on the real floor. */
+  mine?: 'standing' | 'fell';
   /** What the player did on Monday, so later lines can bring it up. */
   mondayDropped?: Char;
 }

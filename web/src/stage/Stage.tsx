@@ -1,3 +1,4 @@
+import { FIRST_TIME } from '../../../content/src/index.ts';
 import { internName, REASON, type Lane } from '@lis/core';
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { calm, FALL, poke, type State, type Step } from '../game/director.ts';
@@ -12,15 +13,15 @@ const LANES: Lane[] = ['L', 'R'];
 
 export function shotOf(s: Step): Shot {
   if (s === 'wide') return 'wide';
-  return is(s, 'testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal') ? 'deep' : 'room';
+  return is(s, 'testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal', 'bossfall', 'bossland') ? 'deep' : 'room';
 }
 
 /** What is lit right now. 'all' = the lights are on everywhere. */
 function lightOf(st: State): 'all' | 'L' | 'R' | 'both' | 'none' | 'deepL' | 'deepR' {
   const { step: s, who } = st;
-  if (is(s, 'testfall', 'wide', 'fall', 'rfall', 'pick')) return 'all';
+  if (is(s, 'testfall', 'wide', 'fall', 'rfall', 'pick', 'bossfall')) return 'all';
   if (s === 'test') return 'L';
-  if (s === 'testland') return 'deepL';
+  if (is(s, 'testland', 'bossland')) return 'deepL';
   if (is(s, 'left', 'rleft')) return 'L';
   if (s === 'right') return 'R';
   if (is(s, 'why', 'clone', 'rwhy', 'replay')) return who ?? 'L';
@@ -84,27 +85,37 @@ function Bubble({ lane, children, y, tone = 'white', wide, dim, show, action }: 
   );
 }
 
+/** What an intern does about the lever: looks at whoever is talking, looks down when it is theirs, and steps away when it is not. */
+function notice(st: State, l: Lane): { look?: 'left' | 'right' | 'down'; step: number; quick?: boolean } {
+  const { step: s } = st, other = l === 'L' ? 'right' as const : 'left' as const;
+  const lever = is(s, 'pick', 'rpick', 'rleft') ? st.aim : is(s, 'why', 'rwhy') ? st.who : null;
+  if (lever) return lever === l ? { look: 'down', step: 0, quick: true } : { look: other, step: l === 'L' ? -9 : 9, quick: true };
+  const talking = is(s, 'left', 'rleft') ? 'L' : s === 'right' ? 'R' : null;
+  return { look: talking && talking !== l ? other : undefined, step: 0, quick: is(s, 'pick') };
+}
+
 const DAYNAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 
 export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy: (lane: Lane) => void; copied: Lane | null }) {
   const { step: s, who } = st, shot = shotOf(s), light = lightOf(st), real = REAL.includes(s) || s === 'badge';
   const chairDown = is(s, 'testfall', 'testland'), intro = s === 'test' || chairDown || s === 'wide';
   const falling = is(s, 'fall', 'land', 'rfall', 'rland', 'reveal'), down = falling ? who : null;
+  const boss = is(s, 'bossfall', 'bossland');
   const deepNow = shot === 'deep', after = s === 'clone';
   const camT = calm() ? 'none'
-    : is(s, 'testfall', 'testland') ? fallT(FALL.chair) : falling ? fallT(FALL.intern)
+    : is(s, 'testfall', 'testland') ? fallT(FALL.chair) : falling || boss ? fallT(FALL.intern)
     : `transform ${s === 'wide' ? '1.5s cubic-bezier(.55,0,.1,1)' : '1.35s cubic-bezier(.6,0,.15,1)'}`;
   const darkCity = light === 'all' ? (real ? 0.62 : 0) : real ? 0.86 : deepNow ? 0.55 : 0.78;
   const headY = G.feet - 200 * G.scale, deepHead = headY + G.fall;
   const showReplies = is(s, 'left', 'right', 'pick', 'why');
-  const shake = is(s, 'testland', 'land', 'rland') && !calm();
+  const shake = is(s, 'testland', 'land', 'rland', 'bossland') && !calm();
   const lastDrop = st.drops.at(-1);
   const revealed = is(s, 'reveal', 'proof');
   const drop = st.real.progress?.drop;
 
   return (
     <div className="stage" data-step={s}>
-      <div className={shake ? 'shake' : ''} style={{ position: 'absolute', inset: 0 }}>
+      <div className={shake ? 'shake' : s === 'bossfall' && !calm() ? 'tumble' : ''} style={{ position: 'absolute', inset: 0 }}>
         <div className="layer" style={{ width: CITY.w, height: CITY.h, transform: L.city[shot], transition: camT }}>
           {D3 ? <Town /> : <img src={`${base}art/flat/city.webp`} alt="" width={CITY.w} height={CITY.h} />}
         </div>
@@ -120,8 +131,8 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
         <div className="layer building" style={{ ['--ps' as string]: G.scale, width: B.w, height: B.h, transform: L.cam[shot], transition: camT }}>
           {D3 ? <>
             <Floors solid={!L.desk} />
-            <People fall={chairDown ? FALL.chair : falling ? FALL.intern : null} delay={FALL.delay} />
-            <Basement names={st.shelf} newest={is(s, 'land', 'clone') && lastDrop ? internName(lastDrop.dropped) : is(s, 'proof') && drop ? drop.name : null} hit={s === 'testland' ? 'L' : is(s, 'land', 'rland') ? who : null} />
+            <People fall={chairDown ? FALL.chair : falling || boss ? FALL.intern : null} delay={FALL.delay} />
+            <Basement names={st.shelf} newest={is(s, 'land', 'clone') && lastDrop ? internName(lastDrop.dropped) : is(s, 'proof') && drop ? drop.name : null} hit={s === 'testland' ? 'L' : s === 'bossland' ? 'R' : is(s, 'land', 'rland') ? who : null} />
             {LANES.map((l) => <Trapdoor key={l} lane={l} open={(chairDown && l === 'L') || (falling && who === l)} />)}
             <Shadow who="chair" lane="L" show={s === 'test'} />
             {LANES.map((l) => (['kip', 'morrow'] as const).map((c) => <Shadow key={l + c} who={c} lane={l} show={!intro && !real && s !== 'ride' && !(falling && who === l) && !(after && who === l) && st.pair[l].char === c} />))}
@@ -134,7 +145,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
           <div className="say-works" style={{ opacity: s === 'testland' ? 1 : 0 }}>Works.</div>
           {!D3 && lastDrop && is(s, 'land', 'clone') && <div className={`carton ${who}`}><span>{internName(lastDrop.dropped)}</span></div>}
 
-          <div className="actor chair" style={{ ...at('L'), opacity: intro ? 1 : 0, transform: `translate3d(0, ${chairDown || s === 'wide' ? G.fall : 0}px, 0) rotate(${chairDown || s === 'wide' ? -14 : 0}deg)`, transition: chairDown ? fallT(FALL.chair) : 'none' }}><Svg art="chair" /></div>
+          <div className="actor chair" style={{ ...at('L'), opacity: intro || (boss && !lastDrop) ? 1 : 0, transform: `translate3d(0, ${chairDown || boss || s === 'wide' ? G.fall : 0}px, 0) rotate(${chairDown || boss || s === 'wide' ? -14 : 0}deg)`, transition: chairDown ? fallT(FALL.chair) : 'none' }}><Svg art="chair" /></div>
 
           {/* practice floor: two people */}
           {!real && s !== 'ride' && LANES.map((l) => {
@@ -143,11 +154,12 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
             if (arriving) return (
               <div key="new" className="shaft"><div className="actor arrive" style={{ left: G.lane[l] - 12, top: G.feet - 216 }}><Person art={artOf(it.char)} gen={it.gen} mark={markOf(it)} /></div></div>
             );
+            const n = notice(st, l);
             return (
-              <div key={l + internName(it)} className="actor" style={{
+              <div key={l + internName(it)} className="actor" data-look={n.look} style={{
                 ...at(l), opacity: intro ? 0 : 1,
-                transform: `translate3d(${intro ? (l === 'L' ? -46 : 46) : 0}px, ${dropped ? G.fall : 0}px, 0)`,
-                transition: calm() ? 'none' : falling ? fallT(FALL.intern) : 'transform .6s cubic-bezier(.2,.8,.3,1) .6s, opacity .4s .6s',
+                transform: `translate3d(${intro ? (l === 'L' ? -46 : 46) : n.step}px, ${dropped ? G.fall : 0}px, 0)`,
+                transition: calm() ? 'none' : falling ? fallT(FALL.intern) : n.quick ? 'transform .3s cubic-bezier(.2,.8,.3,1)' : 'transform .6s cubic-bezier(.2,.8,.3,1) .6s, opacity .4s .6s',
               }}>
                 <div key={st.poked?.lane === l ? st.poked.n : 0} onClick={() => poke(l)} className={(dropped && s === 'land') || (st.poked?.lane === l && !falling) ? 'bounce' : ''}><Person art={artOf(it.char, dropped)} gen={it.gen} mark={markOf(it)} lit={lit} /></div>
               </div>
@@ -156,13 +168,17 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
           {after && lastDrop && who && <div className="actor" style={at(who, G.fall)}><Person art={artOf(lastDrop.dropped.char)} gen={lastDrop.dropped.gen} mark={markOf(lastDrop.dropped)} /></div>}
           {falling && !real && who && st.pair[who].char === 'kip' && <Papers lane={who} />}
 
+          {/* the boss came down: whoever was dropped last says hello, and the sign from the door lands on the other mattress */}
+          {boss && lastDrop && <div className="actor" style={at('L', G.fall)}><Person art={artOf(lastDrop.dropped.char)} gen={lastDrop.dropped.gen} mark={markOf(lastDrop.dropped)} /></div>}
+          {boss && <div className="door-sign" style={{ left: G.lane.R, top: G.feet - 30, ['--fall' as string]: `${G.fall + 8}px`, animationDuration: `${FALL.intern + FALL.delay}ms` }}>BOSS</div>}
+
           {/* the real floor: two boxes with legs */}
           {real && s !== 'badge' && LANES.filter((l) => s !== 'replay' || l === 'L').map((l) => {
             const dropped = down === l || (s === 'proof' && who === l);
             const survivor = s === 'proof' && l !== who && drop ? drop.survivor : null;
             const bare = revealed && drop && (l === who || !!survivor), char = survivor ? (survivor.startsWith('Kip') ? 'kip' : 'morrow') : drop?.char ?? 'kip';
             return (
-              <div key={'real' + l} className="actor" style={{
+              <div key={'real' + l} className="actor" data-look={notice(st, l).look} style={{
                 ...at(l), transform: `translate3d(0, ${dropped ? G.fall : 0}px, 0)`, transition: falling ? fallT(FALL.intern) : 'none',
               }}>
                 <div key={st.poked?.lane === l ? st.poked.n : 0} onClick={() => poke(l)} className={(dropped && s === 'rland') || (st.poked?.lane === l && !falling) ? 'bounce' : ''}>
@@ -186,6 +202,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
             </Bubble>
           ))}
           <Bubble lane={who ?? 'L'} y={deepHead - 10} wide show={is(s, 'land', 'rland') && !!st.lastWords}>{st.lastWords}</Bubble>
+          <Bubble lane="L" y={lastDrop ? deepHead - 10 : deepHead + 60} wide show={s === 'bossland'}>{FIRST_TIME[lastDrop?.dropped.char ?? 'chair']}</Bubble>
           <Bubble lane={who ?? 'L'} y={headY - 10} wide tone="yellow" show={after} key={'g' + st.gen}><span className="late">{st.greeting}</span></Bubble>
 
           <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) ? 0 : 1 }}>

@@ -64,6 +64,7 @@ export function Tour() {
       <Floor n={3} id="servers">
         <h3><i>2</i>Server room</h3>
         {b ? <ul className="servers">{b.servers.map((s) => <li key={s.name}><b>{s.name}</b><span>{s.role}</span><em>{status(s.status)}</em></li>)}</ul> : <p>Three Sprites: one boss, two interns. Do not pet the servers.</p>}
+        {b?.diary && b.diary.lines.length > 0 && <><p className="diary-head"><b>The champion’s diary,</b> straight from its disk:</p><q className="diary">{b.diary.lines.at(-1)!.replace(/ \(drop \d+\)$/, '')}</q><p><a href="/diary">Read all of it</a></p></>}
       </Floor>
       <Floor n={4} id="kitchen" side="left">
         <h3><i>1</i>Kitchen</h3>

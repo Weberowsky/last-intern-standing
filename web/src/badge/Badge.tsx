@@ -38,6 +38,7 @@ export function Badge({ st }: { st: d.State }) {
         <button className="big" onClick={share}>Share my badge</button>
         <button className="plain" onClick={rehire}>Rehire {internName(mine)}</button>
         {byHand && <textarea readOnly rows={3} aria-label="Rehire text" value={rehireText(mine)} onFocus={(e) => e.target.select()} />}
+        {st.career && <a className="plain follow" href={`/i/${st.career.id}`} target="_blank" rel="noopener">{st.career.standing ? `See how long ${st.career.name} lasts` : `See where ${st.career.name} ended up`}</a>}
         <div className="row"><button className="plain" onClick={save}>Save image</button><button className="plain" onClick={d.again}>Play again</button></div>
         <a className="link" href="#tour">Look around the building</a>
       </div>

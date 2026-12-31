@@ -154,3 +154,10 @@ footer { padding: 40px 24px 56px; display: grid; gap: 16px; justify-items: cente
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-property: opacity !important } html { scroll-behavior: auto } }
 .fell { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; } .fell h1 { font-size: clamp(26px, 6vw, 44px); line-height: 1.1; max-width: 15em; } .fell p { max-width: 32em; } .fell .big { width: auto; padding: 0 26px; }
 .bubble i { opacity: .72; }
+.eye { transition: transform .22s cubic-bezier(.2, .8, .3, 1); } [data-look=left] .eye { transform: translateX(-2.6px) } [data-look=right] .eye { transform: translateX(2.6px) } [data-look=down] .eye { transform: translateY(2.6px) }
+[data-look] .carton-head .eye { transition-duration: .3s } .actor[data-look=left] .carton-head .eye { transform: translateX(-6px) } .actor[data-look=right] .carton-head .eye { transform: translateX(6px) } .actor[data-look=down] .carton-head .eye { transform: translateY(7px) }
+.tumble { animation: tumble 3.4s cubic-bezier(.4, 0, .6, 1); transform-origin: 50% 50%; } @keyframes tumble { 12% { transform: rotate(-3deg) scale(1.08) } 45% { transform: rotate(4deg) scale(1.1) } 75% { transform: rotate(-2.5deg) scale(1.08) } }
+.door-sign { position: absolute; width: 92px; height: 34px; margin: -34px 0 0 -46px; display: grid; place-items: center; background: #fff; border: var(--line); font-size: 17px; font-weight: 700; letter-spacing: 1px; transform: translate3d(0, var(--fall), 0) rotate(-9deg); animation: sign 3.4s cubic-bezier(.45, .02, .8, .86) backwards; }
+@keyframes sign { from { transform: translate3d(0, -40px, 0) rotate(0) } 90% { transform: translate3d(0, calc(var(--fall) * .86), 0) rotate(330deg) } to { transform: translate3d(0, var(--fall), 0) rotate(351deg) } }
+.follow { display: grid; place-items: center; text-align: center; text-decoration: none; }
+q.diary { display: block; padding: 10px 12px; border: 2px solid var(--ink); background: var(--paper); } .plaque a { color: inherit; font-weight: 700 } .diary-head { margin-top: 14px }

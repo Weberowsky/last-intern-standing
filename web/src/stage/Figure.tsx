@@ -20,8 +20,10 @@ const SHADE = Object.fromEntries(Object.entries(ART).map(([k, v]) => [k, shade(v
 /** A copy carries its correction: Morrow on her mug, Kip on his papers. */
 const MUG: Record<Reason, string> = { sorry: 'SO?', yes: 'NO²', long: 'N', emailspeak: 'nah', cold: '♥♥♥', unexplained: 'NO¹' };
 const PAPER: Record<Reason, string> = { sorry: 'SAY IT', yes: 'NOPE', long: 'K.', emailspeak: 'yo', cold: '♥', unexplained: '1959' };
+/** The pupils, so that they can look at things. */
+const EYES = Object.fromEntries(Object.entries(ART).map(([k, v]) => [k, k === 'box' ? v.replace(/<rect (x="(?:-25|9)" y="-158")/g, '<rect class="eye" $1') : v.replace(/<circle (cx="-?8(?:\.\d)?" cy="-1[56][\d.]*" r="[1-3](?:\.\d)?")/g, '<circle class="eye" $1')])) as Record<Art, string>;
 export function drawingOf(art: Art, mark?: Reason | null): string {
-  const s = ART[art]; if (!mark) return s;
+  const s = EYES[art]; if (!mark) return s;
   if (art === 'morrow') return s.replace(/font-size="7\.5"([^>]*)>NO</, (_, r) => `font-size="${MUG[mark].length > 3 ? 5 : 7}"${r}>${MUG[mark]}<`);
   if (art === 'kip' || art === 'kip-panic') return s.replace(/<path d="M-28 -103 h18[^>]*>/, `<text x="-18.5" y="-94" font-family="B612, Verdana, sans-serif" font-size="${PAPER[mark].length > 4 ? 6.4 : PAPER[mark].length > 2 ? 8.5 : 13}" font-weight="700" fill="#1b2a38" text-anchor="middle">${PAPER[mark]}</text>`);
   return s;

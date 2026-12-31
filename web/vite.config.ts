@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { BOSS_NAME, NAME, type BossType, type Char } from '../core/src/index.ts';
@@ -32,6 +32,9 @@ function sharePages(): Plugin {
     transformIndexHtml: (html) => html.replace('<!--og-->', og('Last Intern Standing', 'Two AI interns. One trapdoor. Drop the worse one.', 'home')),
     writeBundle(o) {
       writeFileSync(`${o.dir}/404.html`, notFound);
+      // For the pages boss writes itself, /i/:id and /diary.
+      mkdirSync(`${o.dir}/art/who`, { recursive: true });
+      for (const c of Object.keys(NAME)) copyFileSync(new URL(`./src/art/${c}.svg`, import.meta.url), `${o.dir}/art/who/${c}.svg`);
       for (const boss of Object.keys(BOSS_NAME) as BossType[]) for (const char of Object.keys(NAME) as Char[]) {
         const dir = `${o.dir}/b/${boss}-${char}`; mkdirSync(dir, { recursive: true });
         writeFileSync(`${dir}/index.html`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${BOSS_NAME[boss]} | Last Intern Standing</title>

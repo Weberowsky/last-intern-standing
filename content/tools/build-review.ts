@@ -53,6 +53,7 @@ const EVENT: Partial<Record<NarratorLine['event'], string>> = {
   oddMessage: 'Dziwna wiadomość na prawdziwym piętrze', bothSilent: 'Obaj nic nie napisali', oneSilent: 'Jeden nic nie napisał', sameReply: 'Napisali to samo', sameName: 'Obaj nazywają się tak samo',
   floorSlow: 'Zostało 30 sekund na wybór', floorLate: 'Minęło 90 sekund', dropLost: 'Serwer nie potwierdził zrzutu', noLastWords: 'Ostatnie słowa nie doszły', stillThere: 'Kasowanie trwa zbyt długo',
 };
+const LATE: Partial<Record<string, string>> = { bossFall: 'Tajne zakończenie: zapadnia pod szefem', bossLand: 'Tajne zakończenie: szef w piwnicy', bossBack: 'Tajne zakończenie: powrót na górę' };
 const WHY: Record<WaitWhy, string> = {
   busy: 'ktoś jest na piętrze', queue: 'inni czekają w kolejce', beaten: 'ktoś wszedł sekundę wcześniej', resting: 'przerwa po zrzucie', 'daily-limit': 'limit dzienny', 'one-per-day': 'już dziś zrzucił', 'ai-off': 'AI wyłączone',
   desk: 'mistrz pisze Twoje odpowiedzi', replacing: 'brakuje stażysty', copier: 'klonowanie utknęło albo koniec łańcucha klonów', closed: 'serwer nie odpowiada', static: 'kopia bez serwera',
@@ -67,6 +68,7 @@ const when = (l: NarratorLine) => {
   return [
     w.day && { mon: 'poniedziałek', tue: 'wtorek', wed: 'środa' }[w.day], w.char && `spada ${NAME[w.char]}`, w.reason && `powód ${en(w.reason)}`,
     w.sameReason && `${w.sameReason}. raz ten sam powód`, w.obeyed !== undefined && (w.obeyed ? 'gracz posłuchał' : 'gracz zrobił inaczej'), w.mondayDropped && `w poniedziałek spadł(a) ${NAME[w.mondayDropped]}`,
+    w.by && { idle: 'gracz długo nie wybiera', defied: 'trzy razy zrobił na przekór' }[w.by], w.company && `w piwnicy czeka ${{ chair: 'krzesło', kip: 'Kip', morrow: 'Morrow' }[w.company]}`, w.fell && 'szef był w piwnicy', w.mine && { standing: 'stażysta gracza nadal jest mistrzem', fell: 'stażysta gracza spadł' }[w.mine],
     w.times && `${w.times}. raz`, w.why && WHY[w.why], w.message && ODD[w.message],
     l.predicts && `stawia na: ${{ kip: 'Kip', morrow: 'Morrow', older: 'starszy', newer: 'nowszy' }[l.predicts]}`,
   ].filter(Boolean).join(', ') || 'zawsze';
@@ -81,7 +83,7 @@ const trials = EMAILS.filter((e) => e.when !== 'real');
 
 const tabs: { id: string; name: string; filters: [string, string][]; groups: Group[] }[] = [
   { id: 'reply', name: 'Odpowiedzi', filters: trials.map((e, i) => [e.id, `${DAY[e.when]} ${i % 2 + 1}`]), groups: trials.flatMap(replyGroups) },
-  { id: 'narrator', name: 'Narrator', filters: [], groups: [...new Set(NARRATOR.map((l) => l.event))].map((e) => ({ title: EVENT[e] ?? e, filter: e, items: NARRATOR.filter((l) => l.event === e).map((l) => ({ id: `narrator:${l.id}`, label: when(l), text: l.text })) })) },
+  { id: 'narrator', name: 'Narrator', filters: [], groups: [...new Set(NARRATOR.map((l) => l.event))].map((e) => ({ title: EVENT[e] ?? LATE[e] ?? e, filter: e, items: NARRATOR.filter((l) => l.event === e).map((l) => ({ id: `narrator:${l.id}`, label: when(l), text: l.text })) })) },
   { id: 'last', name: 'Ostatnie słowa', filters: chars, groups: byChar('last', LAST_WORDS, (c, r) => `${NAME[c]} spada za ${en(r)}`) },
   { id: 'greeting', name: 'Powitania', filters: chars, groups: byChar('greeting', GREETINGS, (c, r) => `Kopia ${NAME[c]} po poprawce ${en(r)}`).map((g) => ({ ...g, lead: 'W miejscu {name} gra wstawia imię z numerem, np. Kip II.' })) },
   { id: 'review', name: 'Recenzje szefa', filters: chars, groups: Object.entries(BOSS_NAME).flatMap(([boss, name]) => CHARS.map((c) => ({ title: `${name}, pisze ${NAME[c]}`, filter: c, items: REVIEWS.filter((l) => l.boss === boss && l.char === c).map((l) => ({ id: `review:${boss}|${c}|${l.variant}`, label: `Wersja ${l.variant + 1}`, text: l.text })) }))) },

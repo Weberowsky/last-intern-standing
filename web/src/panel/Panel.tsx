@@ -5,8 +5,8 @@ import { emails } from '../game/content.ts';
 import lever from '../art/lever.svg?raw';
 
 const Lever = () => <span className="lever" aria-hidden="true" dangerouslySetInnerHTML={{ __html: lever }} />;
-const Big = ({ onClick, children, icon, disabled }: { onClick: () => void; children: ReactNode; icon?: boolean; disabled?: boolean }) =>
-  <button className="big" onClick={onClick} disabled={disabled}>{icon && <Lever />}{children}</button>;
+const Big = ({ onClick, children, icon, disabled, aim }: { onClick: () => void; children: ReactNode; icon?: boolean; disabled?: boolean; aim?: Lane }) =>
+  <button className="big" onClick={onClick} disabled={disabled} {...(aim && { onPointerEnter: () => d.aim(aim), onPointerLeave: () => d.aim(null), onFocus: () => d.aim(aim), onBlur: () => d.aim(null) })}>{icon && <Lever />}{children}</button>;
 
 const presets = emails.filter((e) => e.when === 'real');
 const SHORT: Record<string, string> = { real1: 'hey', real2: 'We can hear your socks', real3: 'It’s about your vacation', real4: 'It reminds you to blink', real5: 'It’s mostly the piano' };
@@ -35,7 +35,7 @@ export function Panel({ st }: { st: d.State }) {
     return (
       <Head title={hint} say={st.say}>
         <div className="two" style={{ opacity: s === 'pick' ? 1 : 0.5 }}>
-          {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon onClick={() => d.pull(l)}>Drop {name(l)}</Big>)}
+          {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon aim={l} onClick={() => d.pull(l)}>Drop {name(l)}</Big>)}
         </div>
       </Head>
     );
@@ -51,11 +51,13 @@ export function Panel({ st }: { st: d.State }) {
       <Big onClick={d.up}>{st.day === 2 ? 'Take the lift to the real floor' : 'Go back up'}</Big>
     </Head>
   );
+  if (s === 'bossland') return <Head title="You have left the building." say={st.say}><Big onClick={d.bossBack}>{st.fell?.then === 'ride' ? 'Take the lift. The real one.' : 'Take the lift back up'}</Big></Head>;
   if (s === 'clone') return <Head title="Meet the replacement." say={st.say}><Big onClick={d.nextDay}>{st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big></Head>;
 
   if (s === 'night') return (
     <Head title="Those were practice interns. These two run on real computers." say={st.say}>
       {st.mine && <p className="note">One is the reigning champion. The other is <b>{internName(st.mine)}</b>, {st.drops.length ? 'yours' : 'new here'}. Drop one, and its computer is deleted for good.</p>}
+      {st.career?.standing && f?.champion.name === st.career.name && <p className="note"><b>You know the champion.</b> You left it here last time.</p>}
       <Big onClick={d.enterFloor}>Enter the real floor</Big>
       <Leave />
     </Head>
@@ -76,7 +78,7 @@ export function Panel({ st }: { st: d.State }) {
   if (['think', 'rleft', 'rpick'].includes(s)) return (
     <Head title={s === 'think' ? 'Both are typing.' : 'Which reply is worse?'} say={st.say || (s === 'think' ? 'Two real computers, one awkward message.' : (st.drops.length ? 'One of these is yours. We are not saying which.' : 'One of these is the champion. We are not saying which.'))}>
       <div className="two" style={{ opacity: s === 'rpick' ? 1 : 0.5 }}>
-        {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon disabled={s === 'think'} onClick={() => d.pullReal(l)}>Drop {l === 'L' ? 'A' : 'B'}</Big>)}
+        {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon aim={l} disabled={s === 'think'} onClick={() => d.pullReal(l)}>Drop {l === 'L' ? 'A' : 'B'}</Big>)}
       </div>
     </Head>
   );

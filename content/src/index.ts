@@ -20,6 +20,9 @@ export const GREETINGS = greetingsJson as CharReasonLine[];
 export const REVIEWS = reviewsJson as BossReview[];
 export const NARRATOR = narratorJson as NarratorLine[];
 
+/** What the last one dropped says when the boss lands next to them. */
+export const FIRST_TIME = { kip: 'Boss! You came! Is this about my review?', morrow: 'You get used to it.', chair: '(The chair says nothing. It was here first.)' };
+
 export type Rand = () => number;
 type State = Pick<Intern, 'char' | 'settled' | 'fresh'>;
 

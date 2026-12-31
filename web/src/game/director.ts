@@ -1,6 +1,7 @@
+import { FIRST_TIME } from '../../../content/src/index.ts';
 import {
   WORTH_WAITING, DAYS, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
-  type BossType, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
+  type BossType, type Career, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
   type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import { emails, findReply, greeting, lastWords, review, pickNarratorLine } from './content.ts';
@@ -10,6 +11,7 @@ import * as floor from './floor.ts';
 export type Step =
   | 'test' | 'testfall' | 'testland' | 'wide'
   | 'mail' | 'left' | 'right' | 'pick' | 'why' | 'fall' | 'land' | 'clone'
+  | 'bossfall' | 'bossland'
   | 'ride' | 'night' | 'wait' | 'replay' | 'ask' | 'think' | 'rleft' | 'rpick' | 'rwhy' | 'rfall' | 'rland' | 'reveal' | 'proof'
   | 'badge';
 
@@ -36,6 +38,12 @@ export interface State {
   say: string;
   mute: boolean;
   returning: boolean;
+  /** The lever the player is reaching for. The intern above it notices. */
+  aim: Lane | null;
+  /** The boss went through the floor. then: where the lift takes them afterwards. */
+  fell: { by: 'idle' | 'defied'; then: 'pick' | 'ride' } | null;
+  /** The intern this browser left on the real floor, now or on an earlier visit. */
+  career: Career | null;
   /** Names of people really dropped here, for the boxes in the basement. */
   shelf: string[];
   /** The intern who rides to the real floor and ends up on the badge. */
@@ -70,7 +78,7 @@ function fresh(returning: boolean): State {
     pair: { L: hire('kip'), R: hire('morrow') },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
-    mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '',
+    mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '', aim: null, fell: null, career: state?.career ?? null,
     real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null, draft: '', ready: false },
     replay: null, offline: typeof navigator !== 'undefined' && navigator.onLine === false, poked: null,
   };
@@ -123,9 +131,11 @@ function narrate(event: NarratorEvent, delay = 0, keep = false, more: NarratorWh
 
 /* ---------- things nobody planned ---------- */
 const counts = { mindChanged: 0, poked: 0, away: 0 };
+let defied = 0;
 const again3 = (k: keyof typeof counts) => ({ times: Math.min(++counts[k], 3) as 1 | 2 | 3 });
 
 /** They clicked the intern. The intern hops, the narrator objects. */
+export function aim(lane: Lane | null) { if (state.aim !== lane) set({ aim: lane }); }
 export function poke(lane: Lane) {
   if (!['mail', 'left', 'right', 'pick', 'rpick', 'ask'].includes(state.step)) return;
   set({ poked: { lane, n: (state.poked?.n ?? 0) + 1 } }); sound.pop();
@@ -153,10 +163,17 @@ export function begin() {
   sound.setMute(state.mute); watch();
   window.setTimeout(() => sound.warm(), 400);
   floor.state().then((s) => { setReal({ state: s }); lend(); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
-  if (state.returning) { used.add('predict-mon-1'); startDay(narrateReturn); }
+  if (state.returning) { used.add('predict-mon-1'); void remember().then(() => { if (state.step === 'mail' && state.day === 0) startDay(narrateReturn); }); }
   else narrate('safety');
 }
-const narrateReturn = () => narrate('returning');
+const narrateReturn = () => narrate('returning', 0, false, { mine: state.career ? (state.career.standing ? 'standing' : 'fell') : undefined });
+
+/** Looks up what became of the intern they left here last time. Never holds the game up for long. */
+async function remember() {
+  const id = Number(store.get('lis-mine')) || 0; if (!id || __STATIC__) return;
+  const c = await Promise.race([floor.career(id), wait(700).then(() => null)]);
+  if (c) set({ career: c });
+}
 
 export function dropChair() {
   if (state.step !== 'test') return;
@@ -185,11 +202,42 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
         // He keeps quiet while you read, then tells you what you are about to do.
         const words = `${state.replies.L?.text} ${state.replies.R?.text}`.split(/\s+/).length;
         later(Math.min(4200, 700 + words * 90), () => { prediction = narrate('predict', 0, true)?.predicts; });
-        later(13_000, () => { sound.nudge(); narrate('waiting9', 0, true); });
-        later(24_000, () => narrate('waiting20', 0, true));
+        waitForThem();
       });
     });
   });
+}
+
+function waitForThem() {
+  later(13_000, () => { sound.nudge(); narrate('waiting9', 0, true); });
+  later(24_000, () => narrate('waiting20', 0, true));
+  // The narrator has a lever too. Once a game, and only if somebody is there to see it.
+  const patience = () => {
+    if (state.step !== 'pick' || state.fell) return;
+    if (document.hidden || scrollY > innerHeight / 3) { later(5000, patience); return; }
+    bossFalls('idle', 'pick');
+  };
+  later(42_000, patience);
+}
+
+/** The trapdoor under the boss. They land among the people they dropped, and take the lift back to where they were. */
+function bossFalls(by: 'idle' | 'defied', then: 'pick' | 'ride') {
+  stop(); sound.hush();
+  set({ step: 'bossfall', fell: { by, then }, aim: null, say: '', who: null });
+  sound.trapdoor(); sound.fall(FALL.intern); narrate('bossFall', 0, false, { by });
+  later(calm() ? 50 : FALL.intern + FALL.delay, () => {
+    const company = state.drops.at(-1)?.dropped.char ?? 'chair';
+    set({ step: 'bossland', say: '' }); sound.thump();
+    const spoken = company === 'chair' ? 0 : sound.voice(company, FIRST_TIME[company]);
+    later(Math.max(spoken, 1300) + 250, () => narrate('bossLand', 0, false, { company }));
+  });
+}
+
+export function bossBack() {
+  if (state.step !== 'bossland' || !state.fell) return;
+  stop(); sound.hush(); sound.lift();
+  if (state.fell.then === 'ride') { ride(); return; }
+  set({ step: 'pick', say: '' }); narrate('bossBack');
 }
 
 export function pull(lane: Lane) {
@@ -199,13 +247,15 @@ export function pull(lane: Lane) {
   const it = state.pair[lane], other = state.pair[lane === 'L' ? 'R' : 'L'];
   obeyed = prediction === undefined ? undefined
     : prediction === it.char || (prediction === 'older' && it.gen < other.gen) || (prediction === 'newer' && it.gen > other.gen);
-  set({ step: 'why', who: lane });
+  if (obeyed === false) defied++;
+  set({ step: 'why', who: lane, aim: null });
   narrate(quick ? 'quickPick' : 'leverPulled');
 }
 
 export function changeMind() {
   const real = state.step === 'rwhy';
   if (!real && state.step !== 'why') return;
+  if (!real && obeyed === false) defied--;
   sound.hush(); set({ step: real ? 'rpick' : 'pick', who: null, say: '' });
   narrate('mindChanged', 0, true, again3('mindChanged'));
 }
@@ -237,10 +287,9 @@ export function up() {
   stop(); sound.hush();
   const lane = state.who, keep: Lane = lane === 'L' ? 'R' : 'L', survivor = state.pair[keep];
   if (state.day === 2) {
-    const mine = promote(survivor, state.reason), boss = bossType(state.drops);
-    set({ mine, boss, review: review(boss, mine.char), step: 'ride', say: '' });
-    narrate('promoted');
-    later(calm() ? 1200 : 4200, enterNight);
+    const mine = promote(survivor, state.reason);
+    set({ mine });
+    if (defied >= 3 && !state.fell) bossFalls('defied', 'ride'); else ride();
     return;
   }
   const gen = state.gen + 1, copy = copyOf(survivor, state.reason, gen);
@@ -251,6 +300,13 @@ export function up() {
     const spoken = sound.voice(copy.char, state.greeting);
     later(Math.max(spoken, 1200) + 250, () => narrate('copyArrives'));
   });
+}
+
+function ride() {
+  const mine = state.mine!, boss = state.fell ? 'former' : bossType(state.drops);
+  set({ boss, review: review(boss, mine.char), step: 'ride', say: '' });
+  narrate('promoted');
+  later(calm() ? 1200 : 4200, enterNight);
 }
 
 export function nextDay() {
@@ -275,7 +331,7 @@ export function skipToReal() {
   // Nobody was raised yet, so the office lends one. A half-finished week keeps its own survivor.
   const last = state.drops.at(-1);
   const mine = last ? promote(last.survivor, last.reason) : { char: lent(), gen: 2, settled: ['long' as const], fresh: null };
-  const boss = state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
+  const boss = state.fell ? 'former' : state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
   set({ mine, boss, review: review(boss, mine.char), who: null });
   narrate('skipToReal');
   enterNight(true);
@@ -446,7 +502,7 @@ async function nobodyWrote() {
 export function pullReal(lane: Lane) {
   if (!['rleft', 'rpick'].includes(state.step)) return;
   stop(); sound.hush(); sound.lever();
-  set({ step: 'rwhy', who: lane, say: '' });
+  set({ step: 'rwhy', who: lane, say: '', aim: null });
 }
 
 export async function giveRealReason(reason: Reason) {
@@ -462,6 +518,7 @@ export async function giveRealReason(reason: Reason) {
     setReal({ state: await floor.state() }); waitOutside(late ? 'late' : 'lost'); return;
   }
   setReal({ dropId: res.id, progress: null, landed: false });
+  store.set('lis-mine', String(res.id)); set({ career: null });
   set({ step: 'rfall', reason, lastWords: '' });
   sound.trapdoor(); sound.fall(FALL.intern); narrate('floorDrop');
   pollDrop(res.id);
@@ -516,7 +573,7 @@ export function toBadge() {
   stop(); sound.hush(); clearDeadline(); leave(); setReal({ dropId: null });
   if (state.drops.length < 3 && state.reason) {
     // They skipped practice, so the one real reason decides.
-    const boss: BossType = ['sorry', 'yes'].includes(state.reason) ? 'bouncer' : ['long', 'emailspeak'].includes(state.reason) ? 'redpen' : 'therapist';
+    const boss: BossType = state.fell ? 'former' : ['sorry', 'yes'].includes(state.reason) ? 'bouncer' : ['long', 'emailspeak'].includes(state.reason) ? 'redpen' : 'therapist';
     // Their borrowed intern may be the one in the basement. The badge shows who is still standing.
     const p = state.real.progress, name = p?.drop.survivor.split(' ');
     const mine: Intern = borrowed() && p?.droppedOwn && name
@@ -524,13 +581,14 @@ export function toBadge() {
       : state.mine;
     set({ boss, mine, review: review(boss, mine.char) });
   }
-  set({ step: 'badge', day: 4 }); narrate('badge'); later(7000, () => narrate('end', 0, true)); }
+  void remember();
+  set({ step: 'badge', day: 4 }); narrate('badge', 0, false, { fell: state.fell ? true : undefined }); later(7000, () => narrate('end', 0, true)); }
 export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
 
 const leave = () => { floor.leaveLine(); stopBeat(); title(); };
 export function again() {
   stop(); sound.hush(); clearDeadline(); leave(); muted = 0; used.clear(); used.add('predict-mon-1');
-  counts.mindChanged = counts.poked = counts.away = 0;
+  counts.mindChanged = counts.poked = counts.away = defied = 0;
   const mute = state.mute; state = { ...fresh(true), mute }; set({});
   floor.state().then((s) => setReal({ state: s })); startDay(narrateReturn);
 }
