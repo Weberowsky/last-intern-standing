@@ -117,10 +117,10 @@ def morrow():
     def up(t): u=two(t); a.at(u,lid=max(.52,blink(u,.62,2.42,3.95)),mouth=say('morrow','M',u,'flat')); look(c,mv((.70,-2.35,1.34),(.72,-2.20,1.34),ss(t,0,4.8)),(.78,0,1.27),lens=55,focus=(HX,-.2,1.34),fstop=1.7); s['snow'].set(t+11)
     return up
 def phone_():
-    s=office(); rig(s['e']); f0=224; base=ROOT+'/film/frames/ui-phone/%04d.jpg'; ph=phone(s['e'],(0,-.42,0),1.62,base%f0); pm=D.materials[ph['mat']]; s['lever'].e.location=(0,.6,0); s['lever'].e.scale=(.001,)*3; k=Person('kip',s['e']); m=Person('morrow',s['e']); c=camera(); al=[o for o in D.objects if o.type=='LIGHT']; E={o:o.data.energy for o in al}
-    a=Act(k,dict(at=(-HX,0,.01),turn=.25,drop=1,mouth='grin',eyes=(.6,0),head=(0,0,.35),**KIP),(1.55,dict(brow=(1.1,-.3),head=(.05,.05,.5)),.15),(4.0,dict(eyes=(.65,-.4)),.3),(5.1,dict(eyes=(0,0),head=(0,0,-.2)),.3)); b=Act(m,dict(at=(HX,0,.01),turn=-.2,**{**MOR,'eyes':(-.55,0),'head':(0,0,-.35)}),(3.9,dict(head=(.22,0,-.2),eyes=(-.1,-.75),lid=.35),.3),(5.1,dict(head=(0,0,-.05),eyes=(-.05,0),lid=.55),.3))
+    s=office(); rig(s['e']); f0=224; base=ROOT+'/film/frames/ui-phone/%04d.jpg'; ph=phone(s['e'],(0,-.42,0),1.62,base%f0); pm=D.materials[ph['mat']]; s['lever'].e.location=(0,-.20,0); s['lever'].e.scale=(.001,)*3; ph0=ph.location.copy(); k=Person('kip',s['e']); m=Person('morrow',s['e']); c=camera(); al=[o for o in D.objects if o.type=='LIGHT']; E={o:o.data.energy for o in al}
+    a=Act(k,dict(at=(-HX,0,.01),turn=.25,drop=1,mouth='grin',eyes=(.6,0),head=(0,0,.35),**KIP),(1.55,dict(brow=(1.1,-.3),head=(.05,.05,.5)),.15),(4.0,dict(eyes=(.65,-.4)),.3),(6.15,dict(eyes=(.62,.0),head=(0,.04,.42),brow=(1.1,-.3)),.15),(6.75,dict(eyes=(.55,-.75),head=(.12,.04,.40)),.15),(7.35,dict(eyes=(0,0),head=(0,0,0),brow=(.15,-.10)),.2)); b=Act(m,dict(at=(HX,0,.01),turn=-.2,**{**MOR,'eyes':(-.55,0),'head':(0,0,-.35)}),(3.9,dict(head=(.22,0,-.2),eyes=(-.1,-.75),lid=.35),.3),(5.75,dict(head=(0,0,-.05),eyes=(-.05,0),lid=.55),.25))
     def up(t):
-        u=two(t); i=round(np.interp(t,[0,1.5,2.05,3.5,9],[f0,290,326,329,659])); i=min(619,i); g=f'tapA{int((t-1.20)*24)}' if 1.20<=t<1.5 else f'tapB{int((t-2.70)*24)}' if 2.70<=t<3.5 else None; g=g or (f'why{i}' if 291<=i<=329 else None); screen(pm,ROOT+f'/film/frames/ui-tap/{g}.jpg' if g else base%i); a.at(u,lid=blink(u,.8,2.6,4.6),mouth='grin' if u<1.55 else 'O' if u<4.4 else 'worry' if u<5.2 else 'smile'); b.at(u,lid=max(.35 if 4.0<u<5.1 else .55,blink(u,5.05)))
+        u=two(t); i=round(np.interp(t,[0,1.5,2.05,3.5,6.05,7.9],[f0,290,326,329,537,592])); i=min(619,i); g=f'tapA{int((t-1.20)*24)}' if 1.20<=t<1.5 else f'tapB{int((t-2.70)*24)}' if 2.70<=t<3.5 else None; g=g or (f'why{i}' if 291<=i<=329 else None); screen(pm,ROOT+f'/film/frames/ui-tap/{g}.jpg' if g else base%i); a.at(u,lid=blink(u,.8,2.6,4.6),mouth='grin' if u<1.55 else 'O' if u<4.4 else 'worry' if u<6.2 else 'O' if u<7.1 else 'worry'); g3=max(0,t-6.34); drp=-4.9*g3*g3*1.1; s['R'].set(lin(t,6.24,6.35)+(.08*math.sin((t-6.35)*26)*math.exp(-(t-6.35)*5) if t>6.35 else 0)); s['lever'].e.scale=(1,)*3 if t>5.3 else (.001,)*3; hg=max(0,t-6.95); ph.location=ph0+V((0,0,3.2*hg*hg*(1+hg)-.05*math.sin(min(1,hg/.18)*pi)*(hg<.18))); b.at(u,at=(HX,0,.01+(drp if g3>0 else 0)),lid=max(.35 if 4.0<u<5.7 else .55,blink(u,5.70)))
         dark=1
         for o in al: o.data.energy=E[o]*dark
         for q in ('lampL','lampR'): s[q].set(dark)
@@ -165,9 +165,9 @@ def thursday():
     def up(t):
         u=two(t); l=1. if t>.22 else 0; r=1. if t>.62 else 0; s['lampL'].set(l); s['lampR'].set(r); amb=.03+.97*ss(t,.7,1.5)
         for o in al: o.data.energy=E[o]*amb
-        boxes(s,u+3,dict(eyes=(0,0),head=(0,0,.12*math.sin(u*1.2)),lid=max(.45,blink(u,1.6))),dict(eyes=(.5*math.sin(u*2.4),0),head=(0,.05*math.sin(u*3),.22*math.sin(u*2.4)),lid=blink(u,1.2,2.6)))
+        boxes(s,u+3,dict(eyes=(.55*ss(u,4.3,4.5),0),head=(0,0,.12*math.sin(u*1.2)+.35*ss(u,4.3,4.6)),lid=max(.45,blink(u,1.6))),dict(eyes=(.5*math.sin(u*2.4),0),head=(0,.05*math.sin(u*3),.22*math.sin(u*2.4)),lid=blink(u,1.2,2.6,4.6),**(dict(hR='open',aR=WAVE(math.sin(u*12))['aR'],bob=.02*abs(math.sin(u*9))) if 4.0<u<5.6 else {})))
         for n,v in(('A',l),('B',r)): s[n].set(u+3,.15+.85*v*(ss(t,.9,1.1)))
-        look(c,mv((0,-6.6,1.05),(0,-5.5,1.12),ss(t,-.4,3.9)),(0,0,.98),lens=45,focus=(0,-.1,1.2),fstop=2.2); s['snow'].set(t+20)
+        look(c,mv((0,-6.6,1.05),(0,-5.2,1.12),ss(t,-.6,6.9)),(0,0,.98),lens=45,focus=(0,-.1,1.2),fstop=2.2); s['snow'].set(t+20)
     return up
 def machine():
     s=real(); c=camera(); s['lampL'].set(1); cable(s['wA'],(-HX-.05,.16,.72),(-1.62,.05,.30),1,-1); cable(s['wB'],(HX+.05,.16,.72),(1.62,.05,.30),1,1); area('lab',(2.2,-1.9,1.3),(1.86,-.2,.4),.5,9,(1,.86,.7))

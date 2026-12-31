@@ -110,7 +110,7 @@ for k in range(12):
 for a,ns in((1.6,('D4','F4')),(3.8,('D4','G#4')),(T['drop']-t+.3,('D4','F4','A4','C#5'))):
     for n in ns: note('trem',m(n)+12,t+a,.3,dur=1.9,g=.26,att=.6,rel=.5)
 p=T['drop']+SM.PULL; hit('susCymb1-cresc-Short_v1',p-1.05,.5)
-t=T['play']; sneak(t+.02,t+9.8,tune=1,v=.42,low=True,ch=True,walk=False)
+t=T['play']; sneak(t+.02,t+9.4,tune=1,v=.42,low=True,ch=True,walk=False)
 # silence after the machine is gone; then the two checks
 note('cb','A1',T['gone']+1.8,.7,g=1.1); note('cb','D2',T['gone']+3.30,.7,g=1.1)
 # the winner: a very small fanfare
@@ -160,11 +160,11 @@ hum(t+1.95,2.1,.045,120)
 t=T['mail']; hum(t,4.5,.02,120); beep(t+1.62,1318,.07,.12); beep(t+1.71,1760,.10,.12)
 for a,b in((2.0,2.4),(2.45,3.0),(3.05,3.5),(3.6,4.1)):
     for x in np.arange(a,b,.055): click(t+x,.09)
-t=T['phone']; click(t+1.48,.45); click(t+3.46,.45); doors(t+3.54,.40); whoosh(t+3.54,1.6,.18)
+t=T['phone']; click(t+1.48,.45); click(t+3.46,.45); doors(t+3.54,.40); whoosh(t+3.54,2.3,.18); fx(t+6.05,thud(180,70,.05,.5),.35); doors(t+6.26,.5); whoosh(t+6.34,.6,.3); whoosh(t+6.95,.8,.25,300,3500,True)
 t=T['clone']; hum(t+.85,1.1,.05,90); whoosh(t+.95,.95,.22,200,1800,True); fx(t+1.95,thud(300,120,.05,.5),.45); beep(t+1.98,1568,.35,.10); beep(t+1.98,2349,.30,.05); [click(t+8.02+.42*k,.35) for k in range(3)]; beep(T['thursday']+.62,1174,.12,.10); beep(T['thursday']+.70,1568,.20,.10); [fx(t+x,thud(240,110,.03,.4),.25) for x in(5.70,6.0)]; clank(t+9.72,.55); fx(t+9.72,thud(90,36,.3,.3),.6)
 t=T['thursday']; click(t+.22,.7); hum(t+.22,D['thursday']+D['machine']-.2,.05,60); hum(T['drop'],SM.TAUT+.8,.05,60); click(t+.62,.7); hum(t+.9,D['thursday']+D['machine']-.9,.035,150); hum(T['drop'],SM.TAUT+.8,.035,150); whoosh(T['machine']+.05,1.5,.12,300,2500)
 for a in np.arange(.9,D['thursday']+D['machine'],.31): beep(t+a+rs.rand()*.1,rs.choice([1568,1976,2093]),.025,.018)
-t=T['play']; whoosh(t-.05,.3,.2,400,5000); [click(t+x,.12) for x in np.arange(.04,1.02,.055)]; click(t+1.10,.3); whoosh(t+1.0,.4,.14,400,4000); beep(t+1.80,880,.06,.09); beep(t+1.88,1174,.09,.09); beep(t+4.40,784,.06,.09); beep(t+4.48,1046,.09,.09); whoosh(t+4.3,.3,.12,400,4000); whoosh(t+4.85,.35,.10,400,4000); whoosh(t+8.65,.35,.12,400,4000); click(t+9.85,.55)
+t=T['play']; whoosh(t-.05,.3,.2,400,5000); [click(t+x,.12) for x in np.arange(.04,1.02,.055)]; click(t+1.10,.3); whoosh(t+1.0,.4,.14,400,4000); beep(t+1.80,880,.06,.09); beep(t+1.88,1174,.09,.09); beep(t+4.40,784,.06,.09); beep(t+4.48,1046,.09,.09); whoosh(t+4.3,.3,.12,400,4000); whoosh(t+4.75,.35,.10,400,4000); whoosh(t+8.25,.35,.12,400,4000); click(t+9.45,.55)
 t=T['drop']; clank(t+SM.PULL+.07); doors(t+SM.PULL+.12); whoosh(t+SM.PULL+.3,.6,.4); k=t+SM.TAUT; fx(k,thud(320,150,.05,.9),.45); n=int(.62*SR); fx(k,bp(noise(.62),250,2200)*(.4+.6*np.abs(np.sin(np.arange(n)*.012)))*np.linspace(.3,1,n)**1.2,.48); beep(k+.40,300,.16,.12); beep(k+.56,180,.12,.10)
 whoosh(k+.72,.8,.35,120,900); c=k+1.5; fx(c,thud(85,30,.35,.9),1.0); hit('Anvil_Hit1_v3_Sum',c+.02,.25,b='fx',rate=.4,dur=1.2); hit('BrakeDrum1_Hammer_v3_Sum',c+.12,.28,b='fx',rate=.5,dur=1.); hit('gongHit_p',c,.22,b='fx',dur=2.2); fx(c+.34,bp(noise(.7),500,5000)*env(int(.7*SR),.003,.13),.16); hit('Triangle6-Hit_v1_rr1_Sum',c+.75,.12,b='fx',dur=.8)
 t=T['gone']; hum(t,4.4,.018,120); beep(t+3.30,392,.12,.13); beep(t+3.42,294,.22,.13); [click(t+x,.10) for x in(.06,.13,.2,.27,.34,.41)]; beep(t+.55,1046,.08,.10); [click(t+x,.10) for x in(1.05,1.11,1.18,1.25)]; beep(t+1.75,392,.12,.13); beep(t+1.90,294,.22,.13); t=T['proof']; whoosh(t-.05,.25,.2,400,5000); beep(t+.05,392,.10,.10); beep(t+.17,294,.24,.10)

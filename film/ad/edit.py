@@ -25,8 +25,8 @@ def over(im,l,k=1.):
     c,a=l; return im*(1-a*k)+c*k
 # ---------- the real game, filmed from the page (film/capture.mjs): one genuine drop, only the waiting is cut ----------
 UI=R+'/film/frames/ui-real/'
-PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.4,509),(10.4,511)]      # seconds into the shot -> frame on disk
-VIEW=[(0,640,528,560),(1.10,492,272,965),(5.0,648,141,500),(8.8,662,560,560)]                       # from when: middle and width of the picture, in page points
+PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.0,509),(10.0,511)]      # seconds into the shot -> frame on disk
+VIEW=[(0,640,528,560),(1.10,492,272,965),(4.9,640,213,770),(8.4,662,560,560)]                       # from when: middle and width of the picture, in page points
 sm=lambda k: k*k*k*(k*(6*k-15)+10)
 def view(t,V_,d=.45):
     at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
@@ -44,7 +44,17 @@ def pointer(x,c,px,py,press=0,a=1.):
 def play(n,u):
     if n=='play':
         f=np.interp(u,[a for a,_ in PLAY],[b for _,b in PLAY]); c=view(u,VIEW); x=ui(round(f),c).astype(np.float32)/255
-        if u>8.8: k=sm(min(1,(u-8.8)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-9.85)/.12),min(1,(u-8.8)/.2))
+        q=ss(u,4.7,5.2)*(1-ss(u,8.35,8.6))
+        if q>0:      # while they are read, only the two replies and the two boxes stay sharp
+            hs=cv2.cvtColor(x,cv2.COLOR_BGR2HSV); m=np.zeros((H,W),np.uint8); g=(x.min(2)>.90).astype(np.uint8); tan=((hs[...,0]>14)&(hs[...,0]<42)&(hs[...,1]>.38)&(hs[...,2]>.60)).astype(np.uint8)
+            for c_ in cv2.findContours(cv2.morphologyEx(cv2.morphologyEx(g,cv2.MORPH_CLOSE,np.ones((25,25),np.uint8)),cv2.MORPH_OPEN,np.ones((61,61),np.uint8)),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]:
+                X,Y,w_,h_=cv2.boundingRect(c_)
+                if X<W*.16 or w_*h_<60000 or X>W*.8: continue
+                r=22; cv2.rectangle(m,(X+r,Y),(X+w_-r,Y+h_),1,-1); cv2.rectangle(m,(X,Y+r),(X+w_,Y+h_-r),1,-1); [cv2.circle(m,(a_,b_),r,1,-1) for a_ in(X+r,X+w_-r) for b_ in(Y+r,Y+h_-r)]; e_=min(H,Y+h_+46); m[Y+h_:e_,X:X+w_]|=g[Y+h_:e_,X:X+w_]
+            for c_ in cv2.findContours(cv2.morphologyEx(tan,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]:
+                if cv2.contourArea(c_)>9000 and W*.16<cv2.boundingRect(c_)[0]<W*.8: cv2.drawContours(m,[cv2.convexHull(c_)],-1,1,-1)
+            m=cv2.GaussianBlur(cv2.dilate(m,np.ones((9,9),np.uint8)).astype(np.float32),(0,0),1.6)[...,None]; bg=cv2.GaussianBlur(x,(0,0),16)*.42; x=x*(1-q)+(bg*(1-m)+x*m)*q
+        if u>8.4: k=sm(min(1,(u-8.4)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-9.45)/.12),min(1,(u-8.4)/.2))
         return x
     c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
 def week(x,lit,a,live):
@@ -64,7 +74,7 @@ def frame(i):
     if n in('play','proof'):
         u=t-T[n]; x=play(n,u); key='real '+n
         if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game, 31 December 2026.',32,48)
-        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.6,4.9) if n=='play' else 1)); c=cap(t)
+        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1)); c=cap(t)
         if c:
             if 'p'+c not in _l: _l['p'+c]=pill(c,46,1000)
             x=over(x,_l['p'+c])
@@ -99,9 +109,9 @@ def frame(i):
         if 'd' not in _l: _l['d']=pill('Dramatised. The deleted computer, the 200 and the 404 are real: 31 December 2026.',32,48)
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
     w=t-T['clone']-7.75      # the week, over the change from practice to the real floor
-    if 0<w and t<T['thursday']+3.45:
+    if 0<w and t<T['thursday']+2.95:
         x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
-        lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)),th>0)
+        lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+2.7,T['thursday']+2.95)),th>0)
     c=cap(t)
     if n=='machine' and u>.75:
         if 'fly2' not in _l: _l['fly2']=pill('A real Fly.io Sprite',40,176)
