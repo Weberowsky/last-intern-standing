@@ -4,7 +4,7 @@ import sys, os, glob, subprocess, math, numpy as np, cv2
 import collections
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
-import plan; from plan import T, N, S, FPS
+import plan; from plan import T, N, S, FPS, D as D_
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); O=R+'/film/out/ad/'; DR='draft' in sys.argv; FR=R+('/film/frames/draft/' if DR else '/film/frames/ad/'); W,H=1920,1080; F=R+'/art/blender/b612b.ttf'
 ss=lambda t,a,b: (lambda k: k*k*(3-2*k))(min(1,max(0,(t-a)/(b-a))))
 def layer(lines,shadow=.55):   # [(text, size, colour, x, y, anchor)] -> premultiplied BGR and alpha
@@ -25,8 +25,8 @@ def over(im,l,k=1.):
     c,a=l; return im*(1-a*k)+c*k
 # ---------- the real game, filmed from the page (film/capture.mjs): one genuine drop, only the waiting is cut ----------
 UI=R+'/film/frames/ui-real/'
-PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(7.6,509),(8.6,511)]      # seconds into the shot -> frame on disk
-VIEW=[(0,640,522,540),(1.10,492,272,965),(7.05,662,560,560)]                       # from when: middle and width of the picture, in page points
+PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.4,509),(10.4,511)]      # seconds into the shot -> frame on disk
+VIEW=[(0,640,487,540),(1.10,492,272,965),(5.0,648,141,500),(8.8,662,560,560)]                       # from when: middle and width of the picture, in page points
 sm=lambda k: k*k*k*(k*(6*k-15)+10)
 def view(t,V_,d=.45):
     at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
@@ -44,17 +44,27 @@ def pointer(x,c,px,py,press=0,a=1.):
 def play(n,u):
     if n=='play':
         f=np.interp(u,[a for a,_ in PLAY],[b for _,b in PLAY]); c=view(u,VIEW); x=ui(round(f),c).astype(np.float32)/255
-        if u>7.0: k=sm(min(1,(u-7.0)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-8.05)/.12),min(1,(u-7.0)/.2))
+        if u>8.8: k=sm(min(1,(u-8.8)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-9.85)/.12),min(1,(u-8.8)/.2))
         return x
     c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
+def week(x,lit,a,live):
+    w,h,g=170,74,16; X0=int(W/2-(5*w+4*g)/2)
+    for k,d in enumerate(('MON','TUE','WED','THU','FRI')):
+        for on,al in((0,a*(1-lit[k])*(.45 if live and k!=3 else 1)),(1,a*lit[k])):
+            if al<=0: continue
+            q=f'w{k}{on}'
+            if q not in _l:
+                im=Image.new('RGBA',(w*2,h*2),(0,0,0,0)); D2=ImageDraw.Draw(im); D2.rounded_rectangle((3,3,w*2-4,h*2-4),14,fill=(255,200,46,255) if on else (240,243,241,255),outline=(27,42,56,255),width=7); D2.text((w,h),d,font=ImageFont.truetype(F,76),fill=(27,42,56,255),anchor='mm'); b=np.asarray(im.resize((w,h),Image.LANCZOS),np.float32)/255; _l[q]=(b[...,2::-1]*b[...,3:],b[...,3:])
+            b,m=_l[q]; r=x[48:48+h,X0+k*(w+g):X0+k*(w+g)+w]; r[:]=r*(1-m*al)+b*al
+    return x
 VG=None
 def frame(i):
     global VG
     t=i/FPS; n=[k for k in T if T[k]<=t+1e-6][-1]; j=min(N[n]-1,round((t-T[n])*FPS)); p=f'{FR}{n}/{j:04d}.jpg'
     if n in('play','proof'):
         u=t-T[n]; x=play(n,u); key='real '+n
-        if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game, 31 December 2026.',26,44)
-        x=over(x,_l[key],ss(u,.0,.3)); c=cap(t)
+        if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game, 31 December 2026.',32,48)
+        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.6,4.9) if n=='play' else 1)); c=cap(t)
         if c:
             if 'p'+c not in _l: _l['p'+c]=pill(c,46,1000)
             x=over(x,_l['p'+c])
@@ -74,21 +84,25 @@ def frame(i):
     if n=='end':
         x*=ss(u,.0,.35); k=ss(u,2.45,2.95); 
         if k>0:
-            if 'dark' not in _l: gy=np.clip(1-(np.arange(H)-250)/330,0,1)[:,None]; _l['dark']=(gy*gy*(3-2*gy)*np.exp(-((np.arange(W)-W/2)/760.)**4)[None])[...,None].astype(np.float32)
+            if 'dark' not in _l: gy=np.clip(1-(np.arange(H)-300)/330,0,1)[:,None]; _l['dark']=(gy*gy*(3-2*gy)*np.exp(-((np.arange(W)-W/2)/760.)**4)[None])[...,None].astype(np.float32)
             x=x*(1-.62*_l['dark']*ss(u,2.2,3.2))
-            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',50,(255,247,232,255),W/2,336,'mm'),('Built on Fly.io Sprites. Voices by Deepgram.',30,(255,247,232,245),W/2,396,'mm')],.75)
-            x=x*(1-.30*k*(1-np.clip((np.mgrid[0:H,0:1][0]/H-.30)/.35,0,1))[...,None].astype(np.float32)); x=over(x,_l['e'],k); x=over(x,_l['u'],ss(u,3.3,3.8))
-        x*=1-ss(u,6.6,6.98)
-    if n=='phone' and .1<u<5.6:
-        if 'g' not in _l: _l['g']=layer([('The real game',26,(255,247,232,235),64,1024,'lm')])
+            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,350,'mm'),('Play it in your browser. Built on Fly.io Sprites. Voices by Deepgram.',32,(255,247,232,250),W/2,424,'mm')],.75)
+            x=x*(1-.30*k*(1-np.clip((np.mgrid[0:H,0:1][0]/H-.30)/.35,0,1))[...,None].astype(np.float32)); x=over(x,_l['e'],k); x=over(x,_l['u'],ss(u,2.8,3.2))
+        x*=1-ss(u,D_['end']-.4,D_['end']-.02)
+    if n=='phone' and .1<u:
+        if 'g' not in _l: _l['g']=layer([('The real game',36,(255,247,232,235),64,1024,'lm')])
         x=over(x,_l['g'],ss(u,.1,.4))
     if n in('gone','drop') and not(n=='drop' and u<2.9):
-        if 'd' not in _l: _l['d']=layer([('Dramatised. The deleted computer, the 200 and the 404 were real: 31 December 2026.',24,(255,247,232,225),W/2,48,'mm')])
+        if 'd' not in _l: _l['d']=pill('Dramatised. The deleted computer, the 200 and the 404 are real: 31 December 2026.',32,48)
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
+    w=t-T['clone']-7.75      # the week, over the change from practice to the real floor
+    if 0<w and t<T['thursday']+3.45:
+        x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
+        lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)),th>0)
     c=cap(t)
     if c:
         if n=='phone':      # the game has its own words at the bottom of the phone
-            if 'p'+c not in _l: _l['p'+c]=pill(c,46,76)
+            if 'p'+c not in _l: _l['p'+c]=pill(c,50,76 if u<1.6 else 1000)
             x=over(x,_l['p'+c])
         else:
             if c not in _l: _l[c]=layer([(c,46,(255,250,240,255),W/2,1004,'mm')])

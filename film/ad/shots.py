@@ -113,18 +113,18 @@ def kip():
     def up(t): u=two(t); a.at(u,lid=blink(u,.9,2.05,3.0,3.75),mouth=say('kip','K',u,'grin' if u<.2 else 'worry'),drop=1+.8*((u*.8)%1)*(u>1),turn=.03*math.sin(u*9)); look(c,mv((-.92,-2.65,1.30),(-.86,-2.25,1.34),ss(t,0,4.1)),(-.78,0,1.22),lens=52,focus=(-HX,-.2,1.34),fstop=1.7); s['snow'].set(t+9)
     return up
 def morrow():
-    s=office(); rig(s['e']); m=Person('morrow',s['e']); c=camera(); Act(Person('kip',s['e']),dict(at=(-HX,0,.01),drop=1,eyes=(.5,0),head=(0,0,.4),**KIP)).at(0); a=Act(m,dict(at=(HX,0,.01),**{**MOR,**SIP}),(.30,dict(aR=MOR['aR']),.3),(1.75,dict(aR=SIP['aR'],head=(.03,0,0)),.5))
-    def up(t): u=two(t); a.at(u,lid=max(.52,blink(u,.42,1.62)),mouth=say('morrow','M',u,'flat')); look(c,mv((.70,-2.35,1.34),(.72,-2.20,1.34),ss(t,0,2.6)),(.78,0,1.27),lens=55,focus=(HX,-.2,1.34),fstop=1.7); s['snow'].set(t+11)
+    s=office(); rig(s['e']); m=Person('morrow',s['e']); c=camera(); Act(Person('kip',s['e']),dict(at=(-HX,0,.01),drop=1,eyes=(.5,0),head=(0,0,.4),**KIP)).at(0); a=Act(m,dict(at=(HX,0,.01),**{**MOR,**SIP}),(1.0,dict(aR=MOR['aR'],eyes=(0,.25)),.3),(1.75,dict(eyes=(-.45,.0),head=(0,0,-.10)),.2),(2.45,dict(eyes=(0,0),head=(0,0,0)),.2),(4.05,dict(aR=SIP['aR'],head=(.03,0,0)),.5))
+    def up(t): u=two(t); a.at(u,lid=max(.52,blink(u,.62,2.42,3.95)),mouth=say('morrow','M',u,'flat')); look(c,mv((.70,-2.35,1.34),(.72,-2.20,1.34),ss(t,0,4.8)),(.78,0,1.27),lens=55,focus=(HX,-.2,1.34),fstop=1.7); s['snow'].set(t+11)
     return up
 def phone_():
     s=office(); rig(s['e']); f0=224; base=ROOT+'/film/frames/ui-phone/%04d.jpg'; ph=phone(s['e'],(0,-.42,0),1.62,base%f0); pm=D.materials[ph['mat']]; s['lever'].e.location=(0,.6,0); s['lever'].e.scale=(.001,)*3; k=Person('kip',s['e']); m=Person('morrow',s['e']); c=camera(); al=[o for o in D.objects if o.type=='LIGHT']; E={o:o.data.energy for o in al}
-    a=Act(k,dict(at=(-HX,0,.01),turn=.25,drop=1,mouth='grin',eyes=(.6,0),head=(0,0,.35),**KIP),(1.25,dict(brow=(1.1,-.3),head=(.05,.05,.5)),.15),(2.3,dict(eyes=(.65,-.4)),.3),(3.3,dict(eyes=(0,0),head=(0,0,-.2)),.3)); b=Act(m,dict(at=(HX,0,.01),turn=-.2,**{**MOR,'eyes':(-.55,0),'head':(0,0,-.35)}),(2.2,dict(head=(.22,0,-.2),eyes=(-.1,-.75),lid=.35),.3),(3.4,dict(head=(0,0,-.05),eyes=(-.05,0),lid=.55),.3))
+    a=Act(k,dict(at=(-HX,0,.01),turn=.25,drop=1,mouth='grin',eyes=(.6,0),head=(0,0,.35),**KIP),(1.55,dict(brow=(1.1,-.3),head=(.05,.05,.5)),.15),(4.0,dict(eyes=(.65,-.4)),.3),(5.1,dict(eyes=(0,0),head=(0,0,-.2)),.3)); b=Act(m,dict(at=(HX,0,.01),turn=-.2,**{**MOR,'eyes':(-.55,0),'head':(0,0,-.35)}),(3.9,dict(head=(.22,0,-.2),eyes=(-.1,-.75),lid=.35),.3),(5.1,dict(head=(0,0,-.05),eyes=(-.05,0),lid=.55),.3))
     def up(t):
-        u=two(t); i=min(619,max(0,f0+round(t*60))); screen(pm,base%i); a.at(u,lid=blink(u,.8,2.2,4.1),mouth='grin' if u<1.25 else 'O' if u<2.5 else 'worry' if u<3.4 else 'smile'); b.at(u,lid=max(.35 if 2.3<u<3.4 else .55,blink(u,3.35)))
-        dark=1 if t<5.62 else 0
+        u=two(t); i=round(np.interp(t,[0,1.5,2.05,3.5,9],[f0,290,326,329,659])); i=min(619,i); g=f'tapA{int((t-1.20)*24)}' if 1.20<=t<1.5 else f'tapB{int((t-2.70)*24)}' if 2.70<=t<3.5 else None; screen(pm,ROOT+f'/film/frames/ui-tap/{g}.jpg' if g else base%i); a.at(u,lid=blink(u,.8,2.6,4.6),mouth='grin' if u<1.55 else 'O' if u<4.4 else 'worry' if u<5.2 else 'smile'); b.at(u,lid=max(.35 if 4.0<u<5.1 else .55,blink(u,5.05)))
+        dark=1
         for o in al: o.data.energy=E[o]*dark
         for q in ('lampL','lampR'): s[q].set(dark)
-        pm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.80*dark; q=io(t,1.75,3.35); zz=.86-.46*io(t,.45,.95); look(c,mv((.03,-2.08-.02*t,zz),(-.10+.05*(t-3.3),-4.45,1.08),q),mv((0,-.47,zz),(0,-.2,.97),q),lens=50,focus=(0,-.47,1.0),fstop=mix(5.6,2.6,q)); s['snow'].set(t+13)
+        pm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.80*dark; q=io(t,3.65,5.1); zz=.86-.46*io(t,.65,1.15); look(c,mv((.03,-2.08-.012*t,zz),(-.10+.05*(t-5.0),-4.45,1.08),q),mv((0,-.47,zz),(0,-.2,.97),q),lens=50,focus=(0,-.47,1.0),fstop=mix(5.6,2.6,q)); s['snow'].set(t+13)
     return up
 
 def clone():   # practice floor: the survivor is copied, and the copy heard "Too cold"
@@ -233,7 +233,7 @@ def end():   # on our back on the mattress, looking up the shaft
     K=Act(k,dict(mouth='grin',drop=1,**KIP),(.75,dict(brow=(1,-.1)),.2)); B=Act(b,dict(brow=(.5,-.2)))
     def up(t):   # they stand at our feet and bend over us, so their faces are the right way up
         u=two(t); i1=back(u,.30,.70); i2=back(u,2.0,2.45); w=WAVE(math.sin(u*10) if .9<u<3.2 else .2)
-        K.at(u,at=(-HX-.52,1.10-.24*i1,zb),tip=(.02+.42*i1,.10),lid=blink(u,.8,2.4,4.2,5.9),mouth=say('end','K',u,'grin'),head=(.42,.05*math.sin(u*2),.16+.05*math.sin(u*3)),eyes=(.16,-.62),hL='soft',aL=((-.27,-.02,.02),(-.4,.3,0),(0,-.1,-1),0),aR=((.40,-.02,.40),*w['aR'][1:]),hR='open')
+        K.at(u,at=(-HX-.52,1.10-.24*i1,zb),tip=(.02+.42*i1,.10),lid=blink(u,.8,2.4,4.2,5.9,7.4),mouth=say('end','K',u,'grin'),head=(.42,.05*math.sin(u*2),.16+.05*math.sin(u*3)),eyes=(.16,-.62),hL='soft',aL=((-.27,-.02,.02),(-.4,.3,0),(0,-.1,-1),0),aR=((.40,-.02,.40),*w['aR'][1:]),hR='open')
         B.at(u,at=(-HX+.57,1.12-.22*i2,zb),tip=(.02+.42*i2,-.10),lid=blink(u,2.6,4.9),eyes=(-.15+.25*math.sin(u*1.7),-.60),head=(.42,0,-.12+.08*math.sin(u*1.7)))
         for i,o in enumerate(sh.o): r=sh.r[i]; o.location=(-HX+(r[0]-.5)*.9,(r[1]-.5)*.8-.15,zb+2.2+(r[2]*6+1.5-t*.55)%6); o.rotation_euler=(r[4]*6+t*(r[5]-.3)*2,r[6]*3+t*1.2*(r[3]-.3),r[7]*6)
         look(c,(-HX,0,zb+.30),(-HX,.1,zb+9),lens=19,focus=1.05,fstop=2.6); F=V((.012*math.sin(t*.8),.05+.01*math.cos(t*.6),1)).normalized(); R_=V((1,0,0)); U_=R_.cross(F)*1; U_=-U_ if U_.y>0 else U_; R_=F.cross(U_); c.rotation_euler=Matrix((R_,U_,-F)).transposed().to_euler()
