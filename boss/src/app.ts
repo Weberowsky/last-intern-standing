@@ -4,7 +4,7 @@ import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
 import emails from '../../content/data/emails.json' with { type: 'json' };
-import type { Building } from '../../core/src/index.ts';
+import type { Building, Diary } from '../../core/src/index.ts';
 import { cleanPersona, isPersona, isReason } from '../../intern/src/persona.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db.ts';
@@ -12,6 +12,7 @@ import { dayOf } from './db.ts';
 import { deskPage } from './desk-page.ts';
 import { isMark } from './desk.ts';
 import type { Desk } from './desk.ts';
+import { diaryPage, internPage } from './intern-page.ts';
 import { FloorError } from './floor.ts';
 import type { Floor } from './floor.ts';
 import type { Office } from './office.ts';
@@ -90,11 +91,18 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
         ...(seats.challenger ? [{ name: seats.challenger, role: 'challenger' as const, status: status(seats.challenger) }] : []),
       ],
       basement: db.basement(24),
+      diary: db.get<Diary>('diary'),
       shift: desk.shift(),
     };
     return c.json(out);
   });
+  app.get('/api/interns/:id', (c) => { c.header('cache-control', 'no-store'); const k = db.career(Number(c.req.param('id')) || 0); return k ? c.json(k) : c.json({ error: 'no-such-intern' }, 404); });
   app.all('/api/*', (c) => c.json({ error: 'not-found' }, 404));
+
+  // Pages for people who come from a link, with their own preview text. Previews want an absolute address.
+  const origin = (c: Context) => { const u = new URL(c.req.url), host = c.req.header('host') ?? u.host; return `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}`; };
+  app.get('/i/:id', async (c, next) => { const k = db.career(Number(c.req.param('id')) || 0); if (!k) return next(); c.header('cache-control', 'no-store'); return c.html(internPage(k, origin(c))); });
+  app.get('/diary', (c) => { c.header('cache-control', 'no-store'); return c.html(diaryPage(db.get<Diary>('diary'), config.mode, origin(c))); });
 
   // The owner's page. A wrong key looks exactly like a page that does not exist.
   const digest = (s: string) => createHash('sha256').update(s).digest();

@@ -13,6 +13,8 @@ export interface Office {
   reply(sprite: string, message: string): Promise<string>;
   lastWords(sprite: string, reason: Reason): Promise<string>;
   survived(sprite: string, drop: number, other: Persona, reason: Reason): Promise<void>;
+  /** diary.md, as it is on the disk. */
+  diary(sprite: string): Promise<string>;
   destroy(sprite: string): Promise<Answer>;
   /** null while the Sprite still exists, 404 once the platform says it does not. */
   gone(sprite: string): Promise<404 | null>;

@@ -1,5 +1,7 @@
 import type { Persona, Reason } from '../../core/src/index.ts';
 import { cannedLastWords, cannedReply } from '../../intern/src/canned.ts';
+import { internName } from '../../core/src/index.ts';
+import { survivedLine, wakeUpLine } from '../../intern/src/diary.ts';
 import { assertIntern, OfficeError } from './office.ts';
 import type { Office } from './office.ts';
 
@@ -37,10 +39,11 @@ export class FakeOffice implements Office {
   }
   async list() { this.#sweep(); return [...this.sprites].map(([name, s]) => ({ name, status: s.status as string })); }
   async health(n: string) { await this.#step('health', n); return this.sprites.get(n)?.status === 'warm'; }
-  async assign(n: string, p: Persona) { await this.#step('assign', n); const s = this.#get(n); s.persona = p; s.diary.push('assigned'); }
+  async assign(n: string, p: Persona) { await this.#step('assign', n); const s = this.#get(n); const was = internName(s.persona) === internName(p) ? null : internName(s.persona); s.persona = p; s.diary.push(wakeUpLine(p, was)); }
   async reply(n: string, m: string) { await this.#step('reply', n); return cannedReply(this.#get(n).persona, m); }
   async lastWords(n: string, r: Reason) { await this.#step('lastWords', n); return cannedLastWords(this.#get(n).persona, r); }
-  async survived(n: string, drop: number) { await this.#step('survived', n); this.#get(n).diary.push(`survived ${drop}`); }
+  async survived(n: string, drop: number, other: Persona, reason: Reason) { await this.#step('survived', n); const s = this.#get(n); s.diary.push(survivedLine(s.persona, other, reason, drop)); }
+  async diary(n: string) { return this.#get(n).diary.map((l) => `- ${l}\n`).join(''); }
   async destroy(n: string) {
     assertIntern(n);
     const t = Date.now();

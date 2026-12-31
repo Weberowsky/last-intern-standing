@@ -88,6 +88,7 @@ export class LiveOffice implements Office {
   async lastWords(n: string, reason: Reason) { return String((await this.#intern(n, '/last-words', { reason }, 12_000)).json.text); }
   async survived(n: string, drop: number, other: Persona, reason: Reason) { await this.#intern(n, '/survived', { drop, other, reason }, 15_000); }
 
+  async diary(n: string) { const { json } = await this.#intern(n, '/memory'); return typeof json.diary === 'string' ? json.diary : ''; }
   async destroy(n: string): Promise<Answer> { const { status, ms } = await this.#control(n, 'destroy'); return { status, ms }; }
   /**
    * There is no GET for other Sprites from inside, so this asks twice: first the platform's list must no longer

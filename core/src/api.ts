@@ -84,10 +84,38 @@ export interface DropProgress {
   drop: RealDrop;
 }
 
+/**
+ * GET /api/interns/:id -> what became of the intern a visitor brought to the real floor. id is the number of the drop
+ * they arrived with. The same facts are on the page /i/:id.
+ */
+export interface Career {
+  id: number;
+  name: string;
+  char: Char;
+  mode: 'live' | 'fake';
+  since: string;
+  /** Still the champion. */
+  standing: boolean;
+  /** Bosses it stood in front of and stayed. */
+  survived: number;
+  /** Who fell instead of it, newest first. */
+  beat: { name: string; reason: Reason; at: string }[];
+  /** How it ended. */
+  fell: RealDrop | null;
+  /** Dropped by the very person who raised it. */
+  byOwnBoss: boolean;
+  /** Replies it wrote for the owner. */
+  drafted: number;
+}
+
+/** The champion's diary, read from the disk of its Sprite after every drop. */
+export interface Diary { name: string; sprite: string; at: string; lines: string[] }
+
 /** GET /api/building: everything the floors below show. */
 export interface Building {
   accounting: { drops: number; byReason: Partial<Record<Reason, number>> };
   servers: { name: string; role: 'boss' | 'champion' | 'challenger'; status: string }[];
   basement: RealDrop[];
+  diary: Diary | null;
   shift: { day: string; champion: string; drafted: number; sent: number; rewrote: number; binned: number; line: string } | null;
 }

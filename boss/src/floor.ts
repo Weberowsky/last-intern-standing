@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { internName, WORTH_WAITING } from '../../core/src/index.ts';
-import type { Answers, DropProgress, FloorPhase, FloorState, Lane, Persona, Place, Reason, Ticket } from '../../core/src/index.ts';
+import type { Answers, Diary, DropProgress, FloorPhase, FloorState, Lane, Persona, Place, Reason, Ticket } from '../../core/src/index.ts';
+import { readDiary } from '../../intern/src/diary.ts';
 import { cannedLastWords } from '../../intern/src/canned.ts';
 import type { Config, Seat } from './config.ts';
 import { dayOf } from './db.ts';
@@ -90,6 +91,14 @@ export class Floor {
     if (s.job) { this.#log(`resume ${s.phase}`); this.#work(); return; }
     if (!saved) await this.#sitDown();
     await this.#rollCall(seed);
+    if (!this.#state.job) void this.#readDiary();
+  }
+  /** Read while the champion is awake anyway, so that visitors of the page never wake anybody. */
+  async #readDiary(): Promise<void> {
+    const { sprite, persona } = this.#state.champion;
+    const md = await this.#office.diary(sprite).catch(() => null);
+    if (md === null || sprite !== this.#state.champion.sprite || this.#stopped) return;
+    this.#db.set('diary', { name: internName(persona), sprite, at: new Date(this.#now()).toISOString(), lines: readDiary(md).slice(-60) } satisfies Diary);
   }
   /** Tests: pretend the process died. */
   kill(): void { this.#stopped = true; }
@@ -441,6 +450,7 @@ export class Floor {
             s.job = null;
             if (dropped) s.restUntil = this.#now() + this.#config.cooldownMs;
             this.#to('READY');
+            void this.#readDiary();
             void this.#office.maySleep().catch(() => {});
             return;
           }

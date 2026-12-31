@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import type { Reason, RealDrop } from '../../core/src/index.ts';
+import type { Career, Reason, RealDrop } from '../../core/src/index.ts';
 
 const WARSAW = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' });
 /** Days start at midnight in Warsaw. */
@@ -60,6 +60,21 @@ export class Db {
   /** Finished ones only: the platform has said 404. */
   basement(limit: number): RealDrop[] {
     return (this.#db.prepare('SELECT * FROM drops WHERE gone_status = 404 ORDER BY id DESC LIMIT ?').all(limit) as Row[]).map((r) => toDrop(r).drop);
+  }
+  /** What became of the intern somebody brought with drop `id`. Everything is already in the list of drops. */
+  career(id: number): Career | null {
+    const r = this.#db.prepare('SELECT * FROM drops WHERE id = ?').get(id) as Row | undefined;
+    if (!r) return null;
+    const { drop: first, droppedOwn } = toDrop(r);
+    const end = droppedOwn ? r : this.#db.prepare('SELECT * FROM drops WHERE id > ? AND survivor_was_champion = 0 ORDER BY id LIMIT 1').get(id) as Row | undefined;
+    const beat = droppedOwn ? [] : this.#db.prepare('SELECT * FROM drops WHERE id >= ? AND id < ? ORDER BY id DESC').all(id, end ? end.id as number : Number.MAX_SAFE_INTEGER) as Row[];
+    const fell = end ? toDrop(end).drop : null, name = droppedOwn ? first.name : first.survivor;
+    const work = this.#db.prepare('SELECT COUNT(*) AS n FROM mail WHERE by = ? AND day >= ? AND day <= ?').get(name, r.day as string, end ? end.day as string : '9999') as Row;
+    return {
+      id, name, char: droppedOwn ? first.char : name.startsWith('Kip') ? 'kip' : 'morrow', mode: first.mode, since: first.at, standing: !end,
+      survived: beat.length, beat: beat.slice(0, 12).map((b) => ({ name: b.name as string, reason: b.reason as Reason, at: new Date(b.at as number).toISOString() })),
+      fell, byOwnBoss: droppedOwn, drafted: droppedOwn ? 0 : work.n as number,
+    };
   }
   accounting(): { drops: number; byReason: Partial<Record<Reason, number>> } {
     const rows = this.#db.prepare('SELECT reason, COUNT(*) AS n FROM drops WHERE gone_status = 404 GROUP BY reason').all() as Row[];
