@@ -1,6 +1,8 @@
 :root { --ink: #1b2a38; --night: #14212e; --paper: #eef3f2; --orange: #ff5a1f; --yellow: #ffc930; --green: #0b7f56; --line: 2.4px solid var(--ink); }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+/* On a very low screen the panel would be out of reach, so there the page still scrolls. */
+@media (min-height: 480px) { html.playing, html.playing body { overflow: hidden; overscroll-behavior: none; } }
 body { margin: 0; background: var(--ink); color: var(--ink); font-family: B612, Verdana, sans-serif; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
@@ -117,6 +119,7 @@ h1 { font-size: 46px; line-height: 1.02; letter-spacing: -1.4px; } .phone h1 spa
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; transition: opacity .3s; }
 .list { display: grid; gap: 8px } .list.grid { grid-template-columns: 1fr 1fr }
 .list button { min-height: 46px; display: flex; align-items: center; gap: 11px; padding: 6px 13px; text-align: left; background: #fff; border: var(--line); border-radius: 9px; font-size: .94em; font-weight: 700; line-height: 1.2; }
+.list small { display: block; font-size: .8em; font-weight: 400; opacity: .78; } .list .other { min-height: 36px; justify-content: center; background: none; border-style: dashed; font-weight: 400; }
 .list.grid button { font-size: .86em }
 .list i, .plaque h3 i { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-size: 13px; }
 @media (hover: hover) { .list button:hover, .presets button:hover, .plain:hover, nav button:hover { background: #fff4d6; } }

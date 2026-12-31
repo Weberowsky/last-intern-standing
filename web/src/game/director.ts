@@ -211,20 +211,30 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
   if (state.pair.L.char === 'dot' || state.pair.R.char === 'dot') store.set('lis-dot', '1');
   obeyed = undefined; prediction = undefined;
   set({ step: 'mail', who: null, reason: null, poked: null, replies: { L: findReply(state.pair.L, e.id), R: findReply(state.pair.R, e.id) } });
+  sound.prepare([state.replies.L, state.replies.R]);
   say();
-  later(pace(firstBeat ?? 2600), () => {
-    set({ step: 'left' }); sound.pop();
-    later(pace(1900), () => {
-      set({ step: 'right' }); sound.pop();
-      later(pace(1500), () => {
-        set({ step: 'pick' });
-        // He keeps quiet while you read, then tells you what you are about to do.
-        const words = `${state.replies.L?.text} ${state.replies.R?.text}`.split(/\s+/).length;
-        later(Math.min(4200, 700 + words * 90), () => narrate('predict', 0, true, {}, (l) => { prediction = l.predicts; }));
-        waitForThem();
-      });
+  // Each of them reads its own reply. A tap on the room, or a lever, is always faster than they are.
+  const right = () => {
+    set({ step: 'right' }); sound.pop(); rightAt = performance.now();
+    const spoken = sound.reply(state.replies.R);
+    beat2(Math.max(pace(1500), spoken + 250), () => {
+      set({ step: 'pick' });
+      // He keeps quiet while you read, then tells you what you are about to do.
+      const words = `${state.replies.L?.text} ${state.replies.R?.text}`.split(/\s+/).length;
+      later(spoken ? 900 : Math.min(4200, 700 + words * 90), () => narrate('predict', 0, true, {}, (l) => { prediction = l.predicts; }));
+      waitForThem();
     });
-  });
+  };
+  const left = () => { set({ step: 'left' }); sound.pop(); beat2(Math.max(pace(1900), sound.reply(state.replies.L) + 250), right); };
+  beat2(pace(firstBeat ?? 2600), () => whenQuiet(left), left);
+}
+
+/** The next thing in line, which an impatient player can have at once. */
+let next: (() => void) | null = null, rightAt = 0;
+function beat2(ms: number, f: () => void, now = f) { next = now; later(ms, f); }
+export function hurry() {
+  if (!['mail', 'left', 'right'].includes(state.step) || !next) return;
+  const f = next; next = null; stop(); sound.unlock(); sound.hush(); f();
 }
 
 function waitForThem() {
@@ -264,7 +274,9 @@ export function bossBack() {
 
 export function pull(lane: Lane) {
   if (!['mail', 'left', 'right', 'pick'].includes(state.step)) return;
-  const quick = state.step !== 'pick';
+  // Whoever has had the second reply in front of them for a while may well have read it, even if it is still being said.
+  const quick = state.step !== 'pick' && !(state.step === 'right' && performance.now() - rightAt > 1500);
+  next = null;
   stop(); sound.unlock(); sound.hush(); sound.lever();
   const it = state.pair[lane], other = state.pair[lane === 'L' ? 'R' : 'L'];
   obeyed = prediction === undefined ? undefined
@@ -285,7 +297,7 @@ export function changeMind() {
 export const reasonsNow = (): Reason[] => {
   if (!state.who) return [];
   const r = state.replies[state.who];
-  return offeredReasons({ flaws: r?.flaws ?? [] }, state.pair[state.who === 'L' ? 'R' : 'L'], state.drops.map((x) => x.reason));
+  return offeredReasons({ flaws: r?.flaws ?? [] }, state.drops.map((x) => x.reason));
 };
 
 export function giveReason(reason: Reason) {

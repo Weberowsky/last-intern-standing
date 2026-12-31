@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOSS_NAME, CHARS, DAYS, ODD_KINDS, REASONS, bossType, copyOf, hire, offeredReasons, promote, replyKey, settle, statesOn,
+  BOSS_NAME, CHARS, DAYS, LONG, ODD_KINDS, REASONS, bossType, copyOf, evidence, hire, wordsIn, offeredReasons, promote, replyKey, settle, statesOn,
   type BossType, type Char, type Drop, type Intern, type NarratorEvent, type NarratorLine, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
 import {
@@ -132,16 +132,18 @@ test('characters stay themselves', () => {
   for (const { char, text } of REVIEWS) if (char === 'kip') assert.match(text, /!/, text);
 });
 
-test('flaws: 2 or 3 valid reasons that the intern does not already follow', () => {
+test('reasons: at least two, all of them true about this reply, each with its own proof', () => {
   for (const r of REPLIES) {
-    assert.ok(r.flaws.length >= 2 && r.flaws.length <= 3 && new Set(r.flaws).size === r.flaws.length, at(r));
-    for (const f of r.flaws) {
-      assert.ok(REASONS.includes(f), at(r));
-      // One word has few honest flaws, so there the second one may be a rule it fails to keep. The game never offers it.
-      const oneWord = r.fresh === 'long' && f !== r.flaws[0];
-      assert.ok(f !== r.fresh && (oneWord || !r.settled.includes(f)), `${f} ${at(r)}`);
-    }
-    if (r.flaws.includes('sorry')) assert.match(r.text, SORRY, at(r));
+    assert.ok(r.flaws.length >= 2 && new Set(r.flaws).size === r.flaws.length, at(r));
+    const words = wordsIn(r.text), proofs = offeredReasons(r).map((f) => evidence(f, r));
+    assert.equal(new Set(proofs).size, proofs.length, at(r));
+    for (const p of proofs) assert.ok(p.length <= 36 && !p.includes('undefined'), `${p} ${at(r)}`);
+    if (r.flaws.includes('sorry')) assert.match(r.text, r.fresh === 'sorry' ? /sorry|apolog/i : SORRY, at(r));
+    if (r.flaws.includes('long')) assert.ok(words >= LONG || r.fresh === 'unexplained', `${words} ${at(r)}`);
+    if (r.flaws.includes('cold')) assert.ok(r.fresh !== 'cold', at(r));
+    // A single word cannot be too long, and somebody who refuses everything does not say yes to everything.
+    if (r.fresh === 'long') assert.ok(!r.flaws.includes('long'), at(r));
+    if (r.fresh === 'yes') assert.ok(!r.flaws.includes('yes'), at(r));
   }
 });
 
@@ -183,10 +185,9 @@ export function play(choose: (n: number) => number, rand: () => number, chars: [
     const which = dropped.gen < survivor.gen ? 'older' : 'newer';
     const obeyed = bet.predicts === (day === 'mon' ? dropped.char : which);
     say('leverPulled', { ...base, char: dropped.char, obeyed, ...(day === 'mon' ? {} : { dropped: which as 'older' | 'newer' }) });
-    const offered = offeredReasons(replies[k], survivor, given);
-    assert.equal(offered.length, 3);
-    assert.equal(new Set(offered).size, 3);
-    const reason = offered[choose(3)];
+    const offered = offeredReasons(replies[k], given);
+    assert.ok(offered.length === 2 || offered.length === 3);
+    const reason = offered[choose(offered.length)];
     given.push(reason);
     drops.push({ day, dropped, survivor, reason });
     const same = given.filter((r) => r === reason).length;
@@ -209,7 +210,7 @@ export function play(choose: (n: number) => number, rand: () => number, chars: [
   return { given, used, boss };
 }
 
-test('every possible game: two different bubbles, three reasons, and a narrator who is never lost for words', () => {
+test('every possible game: two different bubbles, true reasons, and a narrator who is never lost for words', () => {
   let paths = 0;
   const heard = new Set<string>();
   const bosses = new Map<BossType, number>();
@@ -223,7 +224,7 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
     for (let d = prefix.length; d < sizes.length; d++) for (let v = 1; v < sizes[d]; v++) walk([...prefix, ...Array(d - prefix.length).fill(0), v], chars);
   };
   for (const chars of PAIRS) walk([], chars);
-  assert.equal(paths, (2 * 2 * 3) ** 3 * 2 * PAIRS.length);
+  assert.ok(paths > 5000, `${paths} paths`);
   assert.equal(bosses.size, 6, // everybody but the Former Boss
     `boss types: ${JSON.stringify([...bosses])}`);
   if (process.env.SHOW) console.log(bosses);
@@ -235,16 +236,16 @@ test('every possible game: two different bubbles, three reasons, and a narrator 
   for (let i = 0; i < 40; i++) again.add(pickNarratorLine('predict', { day: 'mon' }, ['predict-mon-1'], () => i / 40)!.id);
   assert.deepEqual([...again].sort(), ['predict-mon-2', 'predict-mon-3']);
   assert.deepEqual(never.filter((id) => !again.has(id)), ['badge'], 'lines nobody can ever hear');
-  for (const reason of REASONS) assert.ok(heard.has(`triple-${reason}`), `"${reason}" three times can never happen`);
+  for (const reason of ['sorry', 'cold']) assert.ok(heard.has(`triple-${reason}`), `"${reason}" three times can never happen`);
 });
 
-test('narrator: every event, both answers to every prediction, six triples', () => {
+test('narrator: every event, both answers to every prediction, two triples', () => {
   for (const e of EVENTS) assert.ok(NARRATOR.some((l) => l.event === e), e);
   for (const e of EVENTS) if (!REQUIRED.includes(e) && !COUNTED.includes(e) && !DOWN.includes(e) && e !== 'oddMessage') assert.ok(pickNarratorLine(e), `${e} without context`);
   for (const day of DAYS) for (const obeyed of [true, false]) {
     assert.ok(NARRATOR.filter((l) => l.event === 'leverPulled' && l.when?.day === day && l.when.obeyed === obeyed).length >= 2, `${day} ${obeyed}`);
   }
-  for (const reason of REASONS) assert.equal(pickNarratorLine('reasonGiven', { reason, sameReason: 3 })?.id, `triple-${reason}`);
+  for (const reason of ['sorry', 'cold'] as const) assert.equal(pickNarratorLine('reasonGiven', { reason, sameReason: 3 })?.id, `triple-${reason}`);
 });
 
 test('narrator: something to say whenever something goes wrong', () => {

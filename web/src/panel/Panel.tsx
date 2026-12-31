@@ -1,4 +1,4 @@
-import { internName, REASON, REASONS, roman, type Lane } from '@lis/core';
+import { evidence, flawsIn, internName, REASON, reasonLabel, REASONS, roman, type Lane } from '@lis/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as d from '../game/director.ts';
 import { emails } from '../game/content.ts';
@@ -34,7 +34,7 @@ export function Panel({ st }: { st: d.State }) {
     const hint = s === 'mail' ? 'Read the message.' : s === 'left' ? `${name('L')} answers.` : s === 'right' ? `${name('R')} answers.` : 'Which reply is worse?';
     return (
       <Head title={hint} say={st.say}>
-        <div className="two" style={{ opacity: s === 'pick' ? 1 : 0.5 }}>
+        <div className="two" style={{ opacity: s === 'pick' || s === 'right' ? 1 : 0.5 }}>
           {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon aim={l} onClick={() => d.pull(l)}>Drop {name(l)}</Big>)}
         </div>
       </Head>
@@ -42,7 +42,7 @@ export function Panel({ st }: { st: d.State }) {
   }
   if (s === 'why' && who) return (
     <Head title={`Why ${internName(st.pair[who])}?`} say={st.say}>
-      <div className="list">{d.reasonsNow().map((r, i) => <button key={r} onClick={() => d.giveReason(r)}><i>{i + 1}</i>{REASON[r].label}</button>)}</div>
+      <div className="list">{d.reasonsNow().map((r, i) => <button key={r} onClick={() => d.giveReason(r)}><i>{i + 1}</i><span>{reasonLabel(r, st.replies[who]?.fresh)}<small>{evidence(r, st.replies[who]!)}</small></span></button>)}</div>
       <button className="link" onClick={d.changeMind}>Wait, go back</button>
     </Head>
   );
@@ -84,7 +84,7 @@ export function Panel({ st }: { st: d.State }) {
   );
   if (s === 'rwhy') return (
     <Head title={`Why intern ${who === 'L' ? 'A' : 'B'}?`} say={st.real.silent === who ? 'It wrote nothing. This still deletes a real computer.' : 'This deletes a real computer. It does not come back.'}>
-      <div className="list grid">{REASONS.map((r) => <button key={r} onClick={() => d.giveRealReason(r)}>{REASON[r].label}</button>)}</div>
+      <RealReasons key={who} text={st.real.silent === who ? '' : st.real.answers[who ?? 'L']} />
       <button className="link" onClick={d.changeMind}>Wait, go back</button>
     </Head>
   );
@@ -92,6 +92,16 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'reveal') return <Head title={d.borrowed() ? (st.real.progress?.droppedOwn ? 'The champion stays.' : 'There is a new champion.') : st.real.progress?.droppedOwn ? 'You just dropped your own intern.' : 'Your intern is the new champion.'} say={st.say} />;
   if (s === 'proof') return <Proof st={st} />;
   return null;
+}
+
+/** Nobody checked these replies in advance, so what plainly fits comes first and the rest is one tap away. */
+function RealReasons({ text }: { text: string }) {
+  const fits = text ? flawsIn(text).slice(0, 3) : [], [all, setAll] = useState(fits.length < 2);
+  if (all) return <div className="list grid">{REASONS.map((r) => <button key={r} onClick={() => d.giveRealReason(r)}>{REASON[r].label}</button>)}</div>;
+  return <div className="list">
+    {fits.map((r, i) => <button key={r} onClick={() => d.giveRealReason(r)}><i>{i + 1}</i><span>{REASON[r].label}<small>{evidence(r, { text })}</small></span></button>)}
+    <button className="other" onClick={() => setAll(true)}>Something else</button>
+  </div>;
 }
 
 /** The badge needs a week of decisions, or at least one. Without any, there is still an intern to raise. */

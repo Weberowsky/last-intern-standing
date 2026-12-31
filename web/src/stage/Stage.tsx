@@ -1,7 +1,7 @@
 import { FIRST_TIME } from '../../../content/src/index.ts';
 import { CHARS, charOf, internName, REASON, type Lane } from '@lis/core';
 import { memo, type CSSProperties, type ReactNode } from 'react';
-import { calm, FALL, poke, type State, type Step } from '../game/director.ts';
+import { calm, hurry, FALL, poke, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
 import { artOf, markOf, Person, Svg } from './Figure.tsx';
 import { Basement, Floors, hole, People, Shadow, Town, Trapdoor } from './Building.tsx';
@@ -114,7 +114,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
   const drop = st.real.progress?.drop;
 
   return (
-    <div className="stage" data-step={s}>
+    <div className="stage" data-step={s} onClick={(e) => { if (!(e.target as HTMLElement).closest('.actor, button')) hurry(); }}>
       <div className={shake ? 'shake' : s === 'bossfall' && !calm() ? 'tumble' : ''} style={{ position: 'absolute', inset: 0 }}>
         <div className="layer" style={{ width: CITY.w, height: CITY.h, transform: L.city[shot], transition: camT }}>
           {D3 ? <Town /> : <img src={`${base}art/flat/city.webp`} alt="" width={CITY.w} height={CITY.h} />}

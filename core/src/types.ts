@@ -32,7 +32,10 @@ export interface Reply {
   fresh: Reason | null;
   text: string;
   /** 2-3 reasons that honestly fit this text, best first. */
+  /** Reasons to drop this one. All of them true, the clearest first. */
   flaws: Reason[];
+  /** Words next to a reason, where the usual ones would be wrong. */
+  proof?: Partial<Record<Reason, string>>;
 }
 
 /** One spoken line. lastWords: char = who falls. greetings: char = who arrives; "{name}" becomes "Kip II". */

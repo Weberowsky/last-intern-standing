@@ -31,6 +31,14 @@ export function App() {
   }, [moving, st.step === 'badge']);
   useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, drawBadge, get state() { return d.getState(); } }; }, []);
 
+  // The rest of the building is for before and after. In the middle of a game a thumb must not scroll the room away.
+  const free = ['test', 'wait', 'badge'].includes(st.step);
+  useEffect(() => {
+    const html = document.documentElement, lock = () => html.classList.toggle('playing', !free && scrollY < 4);
+    lock(); addEventListener('scroll', lock, { passive: true });
+    return () => { removeEventListener('scroll', lock); html.classList.remove('playing'); };
+  }, [free]);
+
   // Keyboard: arrows pull the levers, digits give the reason, and focus follows the panel instead of getting lost.
   const keyed = useRef(false);
   useEffect(() => {

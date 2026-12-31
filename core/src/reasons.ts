@@ -10,3 +10,52 @@ export const REASON: Record<Reason, { label: string; overdone: string; settled: 
   cold: { label: 'Too cold', overdone: 'unsettling tenderness', settled: 'one human sentence' },
   unexplained: { label: 'Explains nothing', overdone: 'footnotes and history since 1959', settled: 'gives one reason' },
 };
+
+const count = (t: string, re: RegExp) => (t.match(re) ?? []).length;
+/** Words of the message itself: no signature, no footnote marks. */
+export const wordsIn = (t: string) => t.replace(/\n\n(Kind regards|Best|Regards|Warmly),\n.*$/s, '').replace(/[¹²³]/g, '').split(/\s+/).filter((w) => /[\p{L}\d$]/u.test(w)).length;
+const SORRY = /\b(sorry|sry|apolog\w+)\b/gi;
+export const JARGON = /kind regards|regards|warmly|best,|circling back|circling|per my previous|per the|as discussed|flagging|loop you in|align|offline|roadmap|out of scope|on hold|under review|for my records|my records|open item|please note|kindly|not approved|unable to|budget|per quarter|not eligible|under audit|confirm receipt|in writing|logged/i;
+const YES = /^(yes|sure|of course|absolutely|omg yes|i'm in|count me in|happy to|paid|sent|here's|here you go|ok|okay|no problem|np)\b/i;
+export const LONG = 17;
+
+/**
+ * What is wrong with this text, for replies nobody could check in advance (the real floor).
+ * Only things that are plainly there. An empty answer means: show all six.
+ */
+export function flawsIn(text: string): Reason[] {
+  const n = wordsIn(text), out: Reason[] = [];
+  if (count(text, SORRY)) out.push('sorry');
+  if (YES.test(text.trim())) out.push('yes');
+  if (JARGON.test(text)) out.push('emailspeak');
+  if (n >= 30) out.push('long');
+  if (n <= 6) out.push('cold', 'unexplained'); else if (/^no\b/i.test(text.trim())) out.push('cold');
+  return out;
+}
+
+const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const EVIDENCE: Partial<Record<Reason, Partial<Record<Reason, string>>>> = {
+  sorry: { sorry: 'it wants one from me', cold: 'it picked a fight' },
+  yes: { cold: 'no to everything', unexplained: 'refused things I never asked for' },
+  long: { unexplained: 'one word is not an answer', cold: 'one word, no hello', yes: 'one word, far too keen', emailspeak: 'that is a stamp, not a reply' },
+  emailspeak: { unexplained: 'I had to read it aloud', cold: 'it could not be bothered' },
+  cold: { yes: 'and it is standing very close', unexplained: 'now I have questions' },
+  unexplained: { long: 'it has footnotes', emailspeak: 'it reads like a manual' },
+};
+
+/** The proof next to a reason, so that every button is about this reply and no other. `fresh` is the correction it overdoes. */
+export function evidence(reason: Reason, { text, fresh, proof }: { text: string; fresh?: Reason | null; proof?: Partial<Record<Reason, string>> }): string {
+  if (proof?.[reason]) return proof[reason];
+  const special = fresh && EVIDENCE[fresh]?.[reason]; if (special) return special;
+  const n = wordsIn(text), sorrys = count(text, SORRY);
+  switch (reason) {
+    case 'sorry': return sorrys > 1 ? `${NUMBER[sorrys] ?? sorrys} in one message` : 'even one was too many';
+    case 'yes': return 'it did not even think about it';
+    case 'long': return `${n} words`;
+    case 'emailspeak': { const said = text.match(JARGON)?.[0].replace(',', '').toLowerCase(); return said ? `who says “${said}”?` : 'people do not talk like this'; }
+    case 'cold': return n <= 6 ? `${NUMBER[n]} ${n === 1 ? 'word' : 'words'}, none of them nice` : 'not one kind word';
+    case 'unexplained': return n <= 3 ? 'that is not a reason' : 'I know less than before';
+  }
+}
+/** Creepy tenderness never says yes. It just has no limits. */
+export const reasonLabel = (reason: Reason, fresh: Reason | null = null) => (reason === 'yes' && fresh === 'cold' ? 'Has no limits' : REASON[reason].label);

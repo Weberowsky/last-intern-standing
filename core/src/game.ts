@@ -27,7 +27,8 @@ export function settle(i: Intern): Intern {
 
 /** Monday and Tuesday: the survivor stays, and a copy arrives with the correction taken too literally. */
 export function copyOf(survivor: Intern, reason: Reason, gen: number): Intern {
-  return { char: survivor.char, gen, settled: settle(survivor).settled, fresh: reason };
+  // Told the same thing twice, it overdoes the same rule again instead of following it calmly.
+  return { char: survivor.char, gen, settled: settle(survivor).settled.filter((r) => r !== reason), fresh: reason };
 }
 
 /** Wednesday: nobody is copied. The survivor takes the last reason as one more calm rule and rides to the real floor. */
@@ -37,12 +38,12 @@ export function promote(survivor: Intern, reason: Reason): Intern {
 }
 
 /**
- * Three reasons to choose from: two that fit the text, then one the boss has given before, so a stubborn
- * boss can repeat themselves. A rule the survivor already follows cannot be given again.
+ * Up to three reasons to choose from. Every one of them is true about this reply: better two buttons than one that makes
+ * no sense. The clearest flaw comes first, and one the boss has complained about before is never left out.
  */
-export function offeredReasons(reply: Pick<Reply, 'flaws'>, survivor: Intern, given: Reason[] = []): Reason[] {
-  const taken = settle(survivor).settled;
-  return [...new Set([...reply.flaws.slice(0, 2), ...[...given].reverse(), ...reply.flaws, ...REASONS])].filter((r) => !taken.includes(r)).slice(0, 3);
+export function offeredReasons(reply: Pick<Reply, 'flaws'>, given: Reason[] = []): Reason[] {
+  const [first, ...rest] = reply.flaws, again = rest.filter((r) => given.includes(r));
+  return [...new Set([first, ...again, ...rest])].slice(0, 3);
 }
 
 export function replyKey(r: { char: Char; email: string; settled: Reason[]; fresh: Reason | null }): string {

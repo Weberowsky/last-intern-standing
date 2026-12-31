@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAYS, REASONS, bossType, copyOf, hire, internName, offeredReasons, promote, replyKey, settle, statesOn, type BossType, type Day, type Drop, type Intern } from '../src/index.ts';
+import { DAYS, REASONS, bossType, copyOf, evidence, flawsIn, hire, internName, offeredReasons, promote, replyKey, settle, statesOn, type BossType, type Day, type Drop, type Intern } from '../src/index.ts';
 
 test('204 replies: 4 + 28 + 172', () => {
   const n = (d: Day) => statesOn(d).length * 2 * 2;
@@ -15,9 +15,17 @@ test('copies are numbered and calm down when they survive', () => {
 });
 
 test('a stubborn boss can give the same reason three times', () => {
-  const kip = hire('kip'), morrow = hire('morrow');
-  for (const r of REASONS) assert.ok(offeredReasons({ flaws: REASONS.filter((x) => x !== r).slice(0, 3) }, settle(copyOf(kip, r === 'yes' ? 'sorry' : 'yes', 2)), [r, r]).includes(r));
-  assert.ok(!offeredReasons({ flaws: ['long'] }, settle(copyOf(morrow, 'long', 2)), ['long']).includes('long'));
+  for (const r of REASONS) assert.ok(offeredReasons({ flaws: [...REASONS.filter((x) => x !== r), r] }, [r, r]).includes(r));
+  assert.deepEqual(copyOf(settle(copyOf(hire('morrow'), 'long', 2)), 'long', 3), { char: 'morrow', gen: 3, settled: [], fresh: 'long' });
+});
+
+test('nobody is offered a reason that is not true', () => {
+  assert.deepEqual(offeredReasons({ flaws: ['cold', 'unexplained'] }, ['yes', 'sorry']), ['cold', 'unexplained']);
+  assert.deepEqual(flawsIn('No.'), ['cold', 'unexplained']);
+  assert.deepEqual(flawsIn('Of course! Sorry, sorry! I can be there at six.'), ['sorry', 'yes']);
+  assert.deepEqual(flawsIn('Thank you, but I am busy on Saturday, so I will see you at work.'), []);
+  assert.equal(evidence('sorry', { text: 'Sorry! So sorry. I apologise.' }), 'three in one message');
+  assert.equal(evidence('cold', { text: 'No.\n\nBest,\nM.' }), 'one word, none of them nice');
 });
 
 test('every path stays inside the library, and every boss type is reachable', () => {
@@ -30,9 +38,7 @@ test('every path stays inside the library, and every boss type is reachable', ()
     for (const i of pair) assert.ok(known[d].has(replyKey({ ...i, char: 'kip', email: 'x' })), `${d} ${JSON.stringify(i)}`);
     for (const k of [0, 1]) for (const flaw of REASONS) {
       const dropped = pair[k], survivor = pair[1 - k];
-      const offered = offeredReasons({ flaws: [flaw] }, survivor);
-      assert.equal(offered.length, 3);
-      const reason = offered[0];
+      const reason = offeredReasons({ flaws: [flaw] })[0];
       play([settle(survivor), copyOf(survivor, reason, gen + 1)], day + 1, gen + 1, [...drops, { day: d, dropped, survivor, reason }]);
     }
   };
