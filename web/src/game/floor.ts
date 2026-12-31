@@ -1,4 +1,4 @@
-import type { Answers, Building, DropProgress, FloorState, Intern, Lane, RealDrop, Reason, Ticket } from '@lis/core';
+import type { Answers, Building, DropProgress, FloorState, Intern, Lane, Place, RealDrop, Reason, Ticket } from '@lis/core';
 import recording from './recording.json' with { type: 'json' };
 
 /** A real drop saved to a file, for the copy that has no server. Null until one has been recorded. */
@@ -22,8 +22,17 @@ async function call<T>(path: string, body?: unknown, ms = 20_000): Promise<T | n
   } catch { lastError = ''; return null; }
 }
 
-export const state = () => call<FloorState>('/floor' + (code ? `?code=${encodeURIComponent(code)}` : ''), undefined, 6000);
-export const enter = (i: Intern) => call<Ticket>('/floor/enter', { persona: { char: i.char, gen: i.gen, settled: i.settled }, code });
+/** Our place in line. Asking for the state with it is what keeps it. */
+let place: string | null = null;
+export const inLine = () => place !== null;
+export const leaveLine = () => { place = null; };
+export async function join() { place = (await call<Place>('/floor/line', { code }, 6000))?.place ?? null; return place !== null; }
+
+export const state = () => {
+  const q = new URLSearchParams({ ...(code && { code }), ...(place && { place }) });
+  return call<FloorState>(`/floor${q.size ? `?${q}` : ''}`, undefined, 6000);
+};
+export const enter = (i: Intern) => call<Ticket>('/floor/enter', { persona: { char: i.char, gen: i.gen, settled: i.settled }, code, place: place ?? undefined });
 export const ask = (ticket: string, q: { message: string } | { preset: string }) => call<Answers>('/floor/ask', { ticket, ...q }, 40_000);
 export const drop = (ticket: string, lane: Lane, reason: Reason) => call<{ id: number }>('/floor/drop', { ticket, lane, reason });
 export const progress = (id: number) => call<DropProgress>(`/floor/drops/${id}`, undefined, 8000);

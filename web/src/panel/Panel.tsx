@@ -60,16 +60,18 @@ export function Panel({ st }: { st: d.State }) {
       <Leave />
     </Head>
   );
+  if (s === 'wait' && (f?.line?.ahead ?? null) !== null) return <InLine st={st} />;
   if (s === 'wait') return (
     <Head title={waitTitle(st)} say={st.say}>
       {!f?.open && !st.say && waitNote(st) && <p className="note">{waitNote(st)}</p>}
       {f?.opensInMs ? <p className="note"><Clock key={f.phase + f.opensInMs} ms={f.opensInMs} /></p> : null}
       {f?.open ? <Big onClick={d.enterFloor}>The floor is ready. Go in</Big>
+        : st.real.trouble === 'missed' ? <Big onClick={() => void d.queue()}>Get back in line</Big>
         : st.replay ? <Big onClick={d.watchReplay}>Watch the last real drop</Big> : null}
       <Leave big={!f?.open && !st.replay} />
     </Head>
   );
-  if (s === 'replay') return <Head title={st.replay!.kind} say={`${st.replay!.drop.name} was dropped here for real. Reason: ${REASON[st.replay!.drop.reason].label.toLowerCase()}.`} />;
+  if (s === 'replay') return <Head title={st.replay!.kind === 'Live' ? 'This is happening right now.' : st.replay!.kind} say={`${st.replay!.drop.name} ${st.replay!.kind === 'Live' ? 'is being' : 'was'} dropped here for real. Reason: ${REASON[st.replay!.drop.reason].label.toLowerCase()}.`} />;
   if (s === 'ask') return <Ask st={st} />;
   if (['think', 'rleft', 'rpick'].includes(s)) return (
     <Head title={s === 'think' ? 'Both are typing.' : 'Which reply is worse?'} say={st.say || (s === 'think' ? 'Two real computers, one awkward message.' : (st.drops.length ? 'One of these is yours. We are not saying which.' : 'One of these is the champion. We are not saying which.'))}>
@@ -106,10 +108,11 @@ function waitTitle(st: d.State): string {
     case 'beaten': if (!f?.open) return 'The door closed a second ago.'; break;
     case 'mute': return 'Both interns are out of words.';
     case 'lost': return 'The lever did not answer.';
+    case 'missed': return 'You missed your turn.';
   }
   if (!f) return 'The real floor is closed for a moment.';
   switch (f.why) {
-    case 'busy': return 'Someone is on the real floor right now.';
+    case 'busy': case 'queue': return 'Someone is on the real floor right now.';
     case 'resting': return 'The survivor is being copied.';
     case 'daily-limit': return 'No more drops today. HR insists.';
     case 'one-per-day': return 'One real drop per person per day.';
@@ -127,6 +130,7 @@ function waitNote(st: d.State): string | null {
   switch (st.real.trouble) {
     case 'late': return 'You had 90 seconds to choose. Nobody was dropped.';
     case 'mute': return 'Nobody was dropped, and it did not count as your turn.';
+    case 'missed': return 'The door was open for 25 seconds. The next person in line used it.';
     case 'lost': return 'We do not know yet if anybody fell. The basement downstairs will.';
   }
   switch (f?.why) {
@@ -137,9 +141,47 @@ function waitNote(st: d.State): string | null {
   }
 }
 
+/** What a passer-by may know: that something is happening, never what anybody wrote. */
+function happening(f: NonNullable<d.State['real']['state']>): string {
+  if (f.why === 'desk') return 'The champion is answering Filip’s real mail. It will not be long.';
+  if (f.why === 'copier') return 'The photocopier is jammed. It has happened before.';
+  if (f.why === 'replacing') return 'An intern did not come back from lunch. We are copying the other one.';
+  switch (f.phase) {
+    case 'ASSIGN': return 'Inside, somebody is explaining their problem to two boxes.';
+    case 'REPLY': return 'Inside, both interns are typing.';
+    case 'CHOOSE': return 'Inside, somebody is reading two replies. One lever will move.';
+    case 'DROP': case 'LAST_WORDS': return 'Inside, somebody pulled the lever.';
+    case 'DESTROY': return 'Inside, a computer is being deleted.';
+    case 'CHECKPOINT': case 'FORK': case 'HEALTH': return 'Inside, the survivor is being copied.';
+    case 'RESTING': return 'Inside, somebody is closing the trapdoor.';
+    default: return 'The door is open. The person in front of you has seen it. Probably.';
+  }
+}
+
+function InLine({ st }: { st: d.State }) {
+  const f = st.real.state!, { ahead, etaMs, turnMs } = f.line, { draft, ready } = st.real, turn = f.open && ahead === 0;
+  const minutes = Math.round((etaMs ?? 0) / 60_000);
+  return (
+    <Head title={turn ? 'It is your turn.' : ahead === 0 ? 'You are next.' : `${ahead} ${ahead === 1 ? 'person' : 'people'} in front of you.`} say={turn ? 'Your boxes are waiting. They cannot see you either.' : st.say}>
+      {turn ? <Big onClick={d.enterFloor}>Go in{turnMs !== null && <Left key={Math.round(turnMs / 5000)} ms={turnMs} />}</Big> : <>
+        <p className="note">{happening(f)} <b>{minutes < 1 ? 'Less than a minute' : `About ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`} to go.</b></p>
+        {ready ? <p className="note ready"><b>Ready:</b> “{draft.length > 70 ? `${draft.slice(0, 70)}…` : draft}” It goes in when you do.</p>
+          : <textarea value={draft} maxLength={300} rows={2} aria-label="The message you do not want to answer" placeholder="What message are you avoiding? Write it now, use it when the door opens." onChange={(e) => d.setDraft(e.target.value)} />}
+        {(ready || draft.trim()) && <Big onClick={() => d.setDraft(draft, !ready)}>{ready ? 'Change it' : 'Have it ready'}</Big>}
+      </>}
+      <Leave />
+    </Head>
+  );
+}
+function Left({ ms }: { ms: number }) {
+  const [end] = useState(() => Date.now() + ms), [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, []);
+  return <> ({Math.max(0, Math.ceil((end - Date.now()) / 1000))})</>;
+}
+
 function Ask({ st }: { st: d.State }) {
   // After a failed try the message is still here. Nobody should have to type it twice.
-  const [text, setText] = useState(st.real.trouble === 'mute' && st.real.from === 'Your message' ? st.real.message : '');
+  const [text, setText] = useState(st.real.trouble === 'mute' && st.real.from === 'Your message' ? st.real.message : st.real.draft);
   const [note, setNote] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   const send = () => (text.trim() ? d.ask(text.trim()) : setNote('That is an empty page. Morrow sends those too, but she gets paid.'));
@@ -167,14 +209,14 @@ function Proof({ st }: { st: d.State }) {
   );
   const gone = drop.goneStatus === 404;
   return (
-    <Head title={gone ? 'Gone.' : 'Deleting the computer.'} say={st.say || (p ? '' : st.replay ? `${st.replay.kind} of a real drop.` : '')}>
+    <Head title={gone ? 'Gone.' : 'Deleting the computer.'} say={st.say || (p || !st.replay ? '' : st.replay.kind === 'Live' ? 'You saw it happen. So did everyone else in line.' : `${st.replay.kind} of a real drop.`)}>
       <dl className="proof">
         <dt>Computer</dt><dd>{drop.sprite}</dd>
         <dt>DELETE</dt><dd>{drop.destroyStatus ?? '…'}</dd>
         <dt>Is it still there?</dt><dd data-gone={gone}>{gone ? `404, gone${drop.destroyMs ? ` in ${(drop.destroyMs / 1000).toFixed(1)} s` : ''}` : 'checking…'}</dd>
       </dl>
       {drop.mode === 'fake' && <p className="note"><b>Demo mode:</b> no real computer was deleted.</p>}
-      <Leave big />
+      {!p && d.inLine() ? <Big onClick={d.backToLine}>Back to the line</Big> : <Leave big />}
     </Head>
   );
 }

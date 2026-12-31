@@ -53,13 +53,14 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
   };
 
   app.get('/api/health', (c) => c.json({ ok: true, mode: config.mode }));
-  app.get('/api/floor', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.view(person(c), c.req.query('code'))); });
+  app.get('/api/floor', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.view(person(c), c.req.query('code'), c.req.query('place'))); });
 
   app.post('/api/floor/enter', async (c) => {
     const b = await body(c);
     if (!isPersona(b.persona)) throw new FloorError('bad-persona', 400);
-    return c.json(floor.enter(cleanPersona(b.persona), person(c), b.code));
+    return c.json(floor.enter(cleanPersona(b.persona), person(c), b.code, b.place));
   });
+  app.post('/api/floor/line', async (c) => c.json(floor.join(person(c), (await body(c)).code)));
 
   app.post('/api/floor/ask', async (c) => {
     const b = await body(c);

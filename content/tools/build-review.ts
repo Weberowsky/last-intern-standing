@@ -54,7 +54,7 @@ const EVENT: Partial<Record<NarratorLine['event'], string>> = {
   floorSlow: 'Zostało 30 sekund na wybór', floorLate: 'Minęło 90 sekund', dropLost: 'Serwer nie potwierdził zrzutu', noLastWords: 'Ostatnie słowa nie doszły', stillThere: 'Kasowanie trwa zbyt długo',
 };
 const WHY: Record<WaitWhy, string> = {
-  busy: 'ktoś jest na piętrze', beaten: 'ktoś wszedł sekundę wcześniej', resting: 'przerwa po zrzucie', 'daily-limit': 'limit dzienny', 'one-per-day': 'już dziś zrzucił', 'ai-off': 'AI wyłączone',
+  busy: 'ktoś jest na piętrze', queue: 'inni czekają w kolejce', beaten: 'ktoś wszedł sekundę wcześniej', resting: 'przerwa po zrzucie', 'daily-limit': 'limit dzienny', 'one-per-day': 'już dziś zrzucił', 'ai-off': 'AI wyłączone',
   desk: 'mistrz pisze Twoje odpowiedzi', replacing: 'brakuje stażysty', copier: 'klonowanie utknęło albo koniec łańcucha klonów', closed: 'serwer nie odpowiada', static: 'kopia bez serwera',
 };
 const ODD: Record<OddMessage, string> = {

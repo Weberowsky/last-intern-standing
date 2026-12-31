@@ -14,16 +14,27 @@ export interface Kit { code: string; env: Record<string, string> }
 
 /** A small Sprite. Warm instead of suspended when idle, so that its memory is never saved to its disk. */
 const SIZE = { max_cpus: 1, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000, auto_idle: 'warm' };
-/** Runs once on a new Sprite. Fly does not let a Sprite define services on one it creates, so this happens from the inside. */
+/**
+ * Runs on a new Sprite. Fly does not let a Sprite define services on one it creates, so this happens from the inside.
+ * The code comes in pieces: Fly refuses long arguments, and quietly ignores `env` in a command sent by another Sprite.
+ */
+const PIECE = 4000;
+const RECEIVE = 'mkdir -p /home/sprite/intern/disk && cd /home/sprite/intern && if [ "$1" = 0 ]; then rm -f code.b64; fi && printf %s "$2" >> code.b64';
 const INSTALL = `set -e
-mkdir -p /home/sprite/intern/disk
-printf %s "$CODE" | base64 -d | gunzip > /home/sprite/intern/intern.new && mv /home/sprite/intern/intern.new /home/sprite/intern/intern.mjs
+cd /home/sprite/intern
+base64 -d code.b64 | gunzip > intern.new
+[ "$(wc -c < intern.new)" = "$1" ]
+mv intern.new intern.mjs && rm code.b64
+shift
 node=$(ls -d /usr/local/share/mise/installs/node/*/bin/node | tail -n 1)
 exec sprite-env services create intern --restart always --http-port 8090 --env PORT=8090 --env INTERN_DIR=/home/sprite/intern/disk "$@" -- "$node" /home/sprite/intern/intern.mjs`;
-export const installCommand = (kit: Kit) => ({
-  argv: ['/bin/sh', '-c', INSTALL, 'install', ...Object.entries(kit.env).flatMap(([k, v]) => ['--env', `${k}=${v}`])],
-  env: { CODE: gzipSync(kit.code, { level: 9 }).toString('base64') }, timeout_ms: 60_000, stream: false,
-});
+export function installCommands(kit: Kit): string[][] {
+  const code = gzipSync(kit.code, { level: 9 }).toString('base64');
+  const pieces = Array.from({ length: Math.ceil(code.length / PIECE) }, (_, i) => ['/bin/sh', '-c', RECEIVE, 'receive', String(i), code.slice(i * PIECE, (i + 1) * PIECE)]);
+  return [...pieces, ['/bin/sh', '-c', INSTALL, 'install', String(Buffer.byteLength(kit.code)), ...Object.entries(kit.env).flatMap(([k, v]) => ['--env', `${k}=${v}`])]];
+}
+/** Installs that failed on the same Sprite before it is thrown away for a new one. Creating is limited, trying again is not. */
+const PATIENT = 5;
 
 /**
  * Real Sprites. boss holds no token: the platform knows which Sprite is calling and checks its service grants.
@@ -33,6 +44,7 @@ export class LiveOffice implements Office {
   readonly #fetch: typeof fetch;
   readonly #kit: Kit | null;
   readonly #patience: number;
+  readonly #failed = new Map<string, number>();
   /** Without a kit it can only take in clean Sprites that somebody else created. */
   constructor(f: typeof fetch = fetch, kit: Kit | null = null, patienceMs = 45_000) { this.#fetch = f; this.#kit = kit; this.#patience = patienceMs; }
 
@@ -107,16 +119,20 @@ export class LiveOffice implements Office {
     if (!fresh) return null;
     if (!(await well(fresh))) {
       if (!able) return null;   // somebody else is still preparing it
-      const until = Date.now() + this.#patience;
       try {
-        await this.#control(fresh, 'exec', installCommand(this.#kit!), 70_000);
+        for (const argv of installCommands(this.#kit!)) {
+          const done = (await this.#control(fresh, 'exec', { argv, timeout_ms: 30_000, stream: false }, 40_000)).json as { exit_status?: number; stderr?: string };
+          if (done.exit_status !== 0) throw new OfficeError(`exit ${done.exit_status}: ${String(done.stderr ?? '').trim().slice(-160)}`, 0, true);
+        }
+        const until = Date.now() + this.#patience;
         while (!(await well(fresh))) {
           if (Date.now() > until) throw new OfficeError('never-woke-up', 0, true);
           await new Promise((r) => setTimeout(r, Math.min(500, this.#patience)));
         }
       } catch (e) {
-        console.error(`install failed (${e instanceof OfficeError ? `${e.code} ${e.status}` : 'error'})`);
-        await this.destroy(fresh).catch(() => {});
+        const n = (this.#failed.get(fresh) ?? 0) + 1; this.#failed.set(fresh, n);
+        console.error(`install failed on ${fresh} (${e instanceof OfficeError ? `${e.code} ${e.status}` : 'error'}), try ${n}`);
+        if (n >= PATIENT) await this.destroy(fresh).catch(() => {});
         return null;
       }
     }

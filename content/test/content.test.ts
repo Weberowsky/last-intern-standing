@@ -18,7 +18,7 @@ const EVENTS: NarratorEvent[] = ['safety', 'chairFall', 'chairLand', 'intro', 'i
   'floorSlow', 'floorLate', 'dropLost', 'noLastWords', 'stillThere'];
 /** Moments that need their own circumstances: nothing is said without them. */
 const COUNTED: NarratorEvent[] = ['mindChanged', 'poked', 'away'];
-const WAITS: WaitWhy[] = ['busy', 'beaten', 'resting', 'daily-limit', 'one-per-day', 'ai-off', 'desk', 'replacing', 'copier', 'closed', 'static'];
+const WAITS: WaitWhy[] = ['busy', 'queue', 'beaten', 'resting', 'daily-limit', 'one-per-day', 'ai-off', 'desk', 'replacing', 'copier', 'closed', 'static'];
 const at = (r: Reply) => `${replyKey(r)}: ${JSON.stringify(r.text)}`;
 
 /** Sentences, not counting the footnote marks. */

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -118,7 +119,7 @@ test('only an explicit MODE=live is live, and live has no default codes', () => 
   assert.equal(readConfig({}).mode, 'fake');
   assert.equal(readConfig({ MODE: 'Live' }).mode, 'fake');
   const c = readConfig({ MODE: 'live' });
-  assert.deepEqual([c.mode, c.judgeCode, c.deskKey, c.cooldownMs, c.onePerDay], ['live', null, null, 120_000, true]);
+  assert.deepEqual([c.mode, c.judgeCode, c.deskKey, c.cooldownMs, c.onePerDay], ['live', null, null, 10_000, true]);
 });
 
 test('an address that does not exist gets the office 404, a real page does not', async (t) => {
@@ -132,6 +133,8 @@ test('an address that does not exist gets the office 404, a real page does not',
   assert.equal((await get('/nope.png'))[0], 404);
 });
 
+/** Does not compress, so it needs more than one piece. */
+const randomish = randomBytes(9000).toString('hex');
 /** Just enough of the platform for creating a Sprite. */
 function platform(o: { name?: string; healthy?: boolean; refuse?: number; exec?: boolean } = {}) {
   const calls: { url: string; body: Record<string, any> }[] = []; const there = new Set(['intern-a']); let installed = false;
@@ -144,7 +147,7 @@ function platform(o: { name?: string; healthy?: boolean; refuse?: number; exec?:
     if (u.endsWith('/memory')) return Response.json(i.method === 'POST' ? { ok: true } : { persona, diary: '- line' });
     return Response.json({});
   }) as never;
-  return { calls, office: new LiveOffice(f, { code: 'export {}', env: { PROVIDER: 'openrouter' } }, 20) };
+  return { calls, office: new LiveOffice(f, { code: 'x'.repeat(9) + randomish, env: { PROVIDER: 'openrouter' } }, 20) };
 }
 
 test('boss creates a clean intern: right name, only the intern label, memory moved, and boss itself is never touched', async () => {
@@ -154,8 +157,9 @@ test('boss creates a clean intern: right name, only the intern label, memory mov
   const made = calls.find((c) => c.url.endsWith('/control/create'))!.body;
   assert.equal(made.name, name); assert.equal('id' in made, false); assert.deepEqual(made.labels, ['intern']);
   assert.equal('services' in made, false);   // Fly refuses it from inside: provider_params_not_allowed
-  const run = calls.find((c) => c.url.endsWith(`/${name}/control/exec`))!.body;
-  assert.deepEqual(run.argv.slice(3), ['install', '--env', 'PROVIDER=openrouter']); assert.equal(gunzipSync(Buffer.from(run.env.CODE, 'base64')).toString(), 'export {}');
+  const sent = calls.filter((c) => c.url.endsWith(`/${name}/control/exec`)).map((c) => c.body.argv as string[]);
+  assert.ok(sent.flat().every((a) => a.length <= 4000)); assert.deepEqual(sent.at(-1)!.slice(5), ['--env', 'PROVIDER=openrouter']);
+  assert.equal(gunzipSync(Buffer.from(sent.slice(0, -1).map((a) => a[5]).join(''), 'base64')).toString(), 'x'.repeat(9) + randomish);
   assert.deepEqual(calls.at(-1), { url: `http://intern--${name}.sprite.internal/memory`, body: { persona, diary: '- line' } });
   assert.ok(calls.every((c) => !/\/boss\/|--boss\./.test(c.url)));
 });
@@ -166,7 +170,9 @@ test('creating fails quietly: no room, a strange name, or an intern that never w
     const full = platform({ refuse: 402 }); assert.equal(await full.office.hireClean('intern-a', ['intern-a']), null);
     const odd = platform({ name: 'g0xucxcf7' }); assert.equal(await odd.office.hireClean('intern-a', ['intern-a']), null);
     assert.ok(!odd.calls.some((c) => c.url.includes('/destroy')));
-    const dead = platform({ healthy: false }); assert.equal(await dead.office.hireClean('intern-a', ['intern-a']), null);
+    const dead = platform({ healthy: false });
+    for (let i = 0; i < 5; i++) { assert.equal(dead.calls.some((c) => c.url.includes('/destroy')), false); assert.equal(await dead.office.hireClean('intern-a', ['intern-a']), null); }
+    assert.equal(dead.calls.filter((c) => c.url.endsWith('/control/create')).length, 1);   // the same Sprite every time
     assert.match(dead.calls.at(-1)!.url, /intern-[0-9a-f]{8}\/control\/destroy$/);
   } finally { console.error = real; }
 });

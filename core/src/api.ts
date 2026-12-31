@@ -27,11 +27,27 @@ export interface RealDrop {
 
 /**
  * Why nobody can go in. desk: the champion is doing the owner's mail. replacing: an intern went missing and another is
- * being made. copier: the copy is taking far too long, or the chain of copies has reached Fly's limit.
+ * being made. copier: the copy is taking far too long, or the chain of copies has reached Fly's limit. queue: the floor
+ * is free, but other people are waiting in line.
  */
-export type ClosedWhy = 'busy' | 'resting' | 'daily-limit' | 'one-per-day' | 'ai-off' | 'desk' | 'replacing' | 'copier';
+export type ClosedWhy = 'busy' | 'resting' | 'daily-limit' | 'one-per-day' | 'ai-off' | 'desk' | 'replacing' | 'copier' | 'queue';
+/** Reasons that pass by themselves, so waiting in line makes sense. */
+export const WORTH_WAITING: readonly ClosedWhy[] = ['busy', 'resting', 'desk', 'replacing', 'copier', 'queue'];
 
-/** GET /api/floor */
+/** The line in front of the real floor. Asking for the state with your place is also what keeps you in it. */
+export interface Line {
+  length: number;
+  /** How many people go in before you. null: you are not in line. */
+  ahead: number | null;
+  /** A guess: people take their time. */
+  etaMs: number | null;
+  /** It is your turn, and the door stays open for this long. */
+  turnMs: number | null;
+  /** Your turn came and nobody walked in. */
+  missed: boolean;
+}
+
+/** GET /api/floor?code=&place= */
 export interface FloorState {
   phase: FloorPhase;
   mode: 'live' | 'fake';
@@ -40,9 +56,15 @@ export interface FloorState {
   why: null | ClosedWhy;
   champion: { name: string; char: Char; dropsSurvived: number };
   replay: RealDrop | null;
+  line: Line;
+  /** What the drop in progress looks like from the outside. Never the message or the replies. */
+  live: RealDrop | null;
 }
 
-/** POST /api/floor/enter {persona, code?} -> Ticket */
+/** POST /api/floor/line {code?} -> Place */
+export interface Place { place: string }
+
+/** POST /api/floor/enter {persona, code?, place?} -> Ticket */
 export interface Ticket { ticket: string; expiresInMs: number }
 
 /** POST /api/floor/ask {ticket, message} | {ticket, preset} -> Answers. Who is who stays secret. */

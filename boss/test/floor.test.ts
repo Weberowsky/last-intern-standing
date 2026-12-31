@@ -61,12 +61,12 @@ test('one visitor at a time; an abandoned ticket expires after 90 seconds', asyn
   assert.throws(() => floor.drop(ticket, 'L', 'long'), code('ticket-expired'));
 });
 
-test('break of 2 minutes, one drop per person per day; the judge code skips both', async () => {
+test('break of 10 seconds, one drop per person per day; the judge code skips both', async () => {
   const { floor, clock } = await setup();
   await visit(floor, { win: false, person: 'p' });
   assert.equal(floor.view('q').phase, 'RESTING');
   assert.equal(floor.view('q').why, 'resting');
-  assert.ok(floor.view('q').opensInMs! > 100_000);
+  assert.ok(floor.view('q').opensInMs! > 8_000);
   assert.throws(() => floor.enter(kip, 'q'), code('resting'));
   assert.equal(floor.view('p', J).open, true);
   await visit(floor, { win: false, person: 'p', code: J });
@@ -281,4 +281,49 @@ test('the site knows why the floor is closed: mail, a missing intern, a jammed c
   await floor.settled();
   clock.now += 121_000;
   assert.equal(floor.view('q').why, null);
+});
+
+test('the line: first come, first in, and nobody can walk past it', async () => {
+  const { floor, clock } = await setup();
+  const { ticket } = floor.enter(kip, 'p');
+  const a = floor.join('a').place, b = floor.join('b').place;
+  assert.deepEqual([floor.view('a', null, a).line.ahead, floor.view('b', null, b).line.ahead, floor.view('c').line.ahead], [0, 1, null]);
+  assert.ok(floor.view('b', null, b).line.etaMs! > floor.view('a', null, a).line.etaMs!);
+  await floor.ask(ticket, 'hey'); floor.drop(ticket, 'L', 'long');
+  const during = floor.view('b', null, b);
+  assert.equal(during.live?.id, 1); assert.equal(during.why, 'busy');
+  await floor.settled();
+  assert.equal(floor.view('b', null, b).live, null);
+  clock.now += 10_000;
+  assert.deepEqual([floor.view('a', null, a).open, floor.view('b', null, b).why, floor.view('c').why], [true, 'queue', 'queue']);
+  assert.ok(floor.view('a', null, a).line.turnMs! > 0);
+  assert.throws(() => floor.enter(kip, 'c'), code('queue'));
+  assert.throws(() => floor.enter(kip, 'b', null, b), code('queue'));
+  floor.enter(kip, 'a', null, a);
+  assert.deepEqual([floor.view('a', null, a).line.ahead, floor.view('b', null, b).line.ahead], [null, 0]);
+});
+
+test('the line moves on without people who left or fell asleep', async () => {
+  const { floor, clock } = await setup();
+  floor.enter(kip, 'p');
+  const gone = floor.join('gone').place, slow = floor.join('slow').place, next = floor.join('next').place;
+  const both = () => { floor.view('slow', null, slow); return floor.view('next', null, next); };
+  for (let i = 0; i < 9; i++) { clock.now += 10_000; both(); }                    // the visitor's ticket runs out meanwhile
+  assert.equal(floor.view('gone', null, gone).line.ahead, null);
+  assert.equal(floor.view('slow', null, slow).open, true);
+  assert.equal(both().why, 'queue');
+  for (let i = 0; i < 3; i++) { clock.now += 9_000; both(); }
+  assert.deepEqual([floor.view('slow', null, slow).line.missed, floor.view('next', null, next).open], [true, true]);
+});
+
+test('the judge code goes to the front; a line is not for people who cannot go in today', async () => {
+  const { floor, clock } = await setup();
+  await visit(floor, { win: false, person: 'p' });
+  assert.throws(() => floor.join('p'), code('one-per-day'));
+  const a = floor.join('a').place, judge = floor.join('j', J).place;
+  assert.deepEqual([floor.view('j', J, judge).line.ahead, floor.view('a', null, a).line.ahead], [0, 1]);
+  assert.equal(floor.view('k', J).why, 'queue');                                  // judges wait for judges
+  floor.join('a'); floor.join('a'); assert.throws(() => floor.join('a'), code('line-full'));
+  clock.now += 16_000;
+  assert.equal(floor.view('x').line.length, 0);
 });

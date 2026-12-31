@@ -1,5 +1,5 @@
 import {
-  DAYS, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
+  WORTH_WAITING, DAYS, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
   type BossType, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane,
   type NarratorEvent, type NarratorLine, type NarratorWhen, type RealDrop, type Reason, type Reply, type WaitWhy,
 } from '@lis/core';
@@ -16,8 +16,9 @@ export type Step =
 /**
  * What went wrong on the real floor, if anything. Never an error message, always something that happens in an office.
  * beaten: somebody else got in. late: 90 seconds passed. mute: nobody wrote anything, twice. lost: no word about the drop.
+ * missed: it was their turn in line and nobody went in.
  */
-export type Trouble = 'beaten' | 'late' | 'mute' | 'lost';
+export type Trouble = 'beaten' | 'late' | 'mute' | 'lost' | 'missed';
 
 export interface State {
   step: Step;
@@ -45,11 +46,13 @@ export interface State {
     state: FloorState | null; ticket: string | null; message: string; from: string; answers: Record<Lane, string>;
     dropId: number | null; progress: DropProgress | null; landed: boolean;
     trouble: Trouble | null; silent: Lane | null;
+    /** Written while waiting in line. ready: goes in by itself when it is their turn. */
+    draft: string; ready: boolean;
   };
   offline: boolean;
   /** Somebody clicked an intern instead of the lever. The number restarts the little hop. */
   poked: { lane: Lane; n: number } | null;
-  replay: { drop: RealDrop; kind: 'Replay' | 'Recording' } | null;
+  replay: { drop: RealDrop; kind: 'Live' | 'Replay' | 'Recording' } | null;
 }
 
 const rnd = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
@@ -68,7 +71,7 @@ function fresh(returning: boolean): State {
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, lastWords: '', greeting: '', say: '',
     mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '',
-    real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null },
+    real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null, draft: '', ready: false },
     replay: null, offline: typeof navigator !== 'undefined' && navigator.onLine === false, poked: null,
   };
 }
@@ -291,13 +294,19 @@ export async function enterFloor() {
   if (asking || !['night', 'wait'].includes(state.step)) return;
   asking = true;
   try {
-    stop(); sound.hush();
+    stop(); sound.hush(); title();
     let s = await floor.state(), beaten = false;
     setReal({ state: s, trouble: null, silent: null });
     if (s?.open && state.mine) {
       const t = await floor.enter(state.mine);
-      if (t) { setReal({ ticket: t.ticket }); set({ step: 'ask' }); narrate('floorAsk'); return; }
-      beaten = ['busy', 'resting'].includes(floor.lastError);
+      if (t) {
+        const { ready, draft } = state.real;
+        floor.leaveLine(); stopBeat();
+        setReal({ ticket: t.ticket, ready: false }); set({ step: 'ask' });
+        if (ready && draft.trim()) void ask(draft.trim()); else narrate('floorAsk');
+        return;
+      }
+      beaten = ['busy', 'resting', 'queue'].includes(floor.lastError);
       s = await floor.state(); setReal({ state: s });
     }
     waitOutside(beaten ? 'beaten' : null);
@@ -312,11 +321,12 @@ function waitOutside(trouble: Trouble | null) {
   set({ step: 'wait', who: null, replay: drop ? { drop, kind: s?.replay ? 'Replay' : 'Recording' } : null });
   if (trouble === 'late') narrate('floorLate');
   else if (trouble === 'lost') narrate('dropLost');
-  else {
+  else if (trouble !== 'missed') {
     const why: WaitWhy | undefined = __STATIC__ ? 'static' : !s ? 'closed' : trouble === 'beaten' ? 'beaten' : s.why ?? undefined;
     narrate('floorWait', 0, false, { why });
-  }
-  pollFloor();
+  } else set({ say: '' });
+  lastSeen = Math.max(lastSeen, s?.replay?.id ?? 0);
+  if (!trouble || trouble === 'beaten') void queue(); else beat();
 }
 
 /* The ticket lasts 90 seconds after the answers. The interns say so before they leave. */
@@ -334,34 +344,74 @@ async function tooLate() {
   waitOutside('late');
 }
 
-function pollFloor() {
-  later(4000, async () => {
-    if (state.step !== 'wait') return;
-    const s = await floor.state(), seen = state.real.state;
-    // While the door is shut for the same reason, keep the clock that is already running.
-    setReal({ state: s && seen && s.why === seen.why && s.phase === seen.phase && s.why !== 'busy' ? { ...s, opensInMs: seen.opensInMs } : s });
-    if (state.step === 'wait') pollFloor();
-  });
+/* ---------- the line ---------- */
+const clear = (t: number) => window.clearTimeout(t);
+let beating = 0, lastSeen = 0;
+const stopBeat = () => { clear(beating); beating = 0; };
+const waiting = () => state.step === 'wait' || (floor.inLine() && ['replay', 'rfall', 'rland', 'proof'].includes(state.step));
+const title = (t?: string) => { document.title = t ?? pageTitle; };
+const pageTitle = typeof document === 'undefined' ? '' : document.title;
+
+/** Takes a place, if this is something that passes by itself. */
+export async function queue() {
+  const why = state.real.state?.why;
+  if (!__STATIC__ && !floor.inLine() && why && WORTH_WAITING.includes(why)) await floor.join();
+  if (state.step !== 'wait') { floor.leaveLine(); return; }
+  if (state.real.trouble === 'missed') setReal({ trouble: null });
+  const s = await floor.state();
+  if (state.step === 'wait') { if (s) setReal({ state: s }); beat(); }
 }
 
-export function watchReplay() {
-  if (!state.replay) return;
+/** While you wait, this keeps your place, shows other people's drops as they happen, and tells you when it is your turn. */
+function beat() {
+  stopBeat();
+  beating = window.setTimeout(async () => {
+    if (!waiting()) { floor.leaveLine(); title(); return; }
+    const s = await floor.state(), seen = state.real.state;
+    if (!waiting()) { beat(); return; }
+    // While the door is shut for the same reason, keep the clock that is already running.
+    setReal({ state: s && seen && s.why === seen.why && s.phase === seen.phase && !floor.inLine() && s.why !== 'busy' ? { ...s, opensInMs: seen.opensInMs } : s });
+    if (s?.line && floor.inLine() && s.line.ahead === null) {
+      floor.leaveLine(); title();
+      // Not missed: the office restarted and forgot everybody, or the reason changed. Ask again.
+      if (s.line.missed) { setReal({ trouble: 'missed', ready: false }); set({ say: '' }); } else if (!s.open) await floor.join();
+    }
+    const mine = s?.open && s.line?.ahead === 0;
+    if (mine && document.title === pageTitle) { title('Your turn!'); sound.nudge(); }
+    if (!mine && document.title !== pageTitle) title();
+    // Written and marked as ready: no need to click again. But nobody goes in from another tab.
+    if (mine && state.step === 'wait' && state.real.ready && !document.hidden) { void enterFloor(); return; }
+    const drop = s?.live?.lastWords ? s.live : s?.replay;
+    if (state.step === 'wait' && !mine && floor.inLine() && drop && drop.id > lastSeen) { lastSeen = drop.id; watch1(drop, 'Live'); }
+    else if (state.replay && drop?.id === state.replay.drop.id && drop.goneStatus !== state.replay.drop.goneStatus) set({ replay: { ...state.replay, drop } });
+    beat();
+  }, 2500);
+}
+export function setDraft(draft: string, ready = false) { setReal({ draft, ready }); }
+
+export function watchReplay() { if (state.replay) watch1(state.replay.drop, state.replay.kind); }
+function watch1(d: RealDrop, kind: NonNullable<State['replay']>['kind']) {
   stop(); sound.hush(); sound.unlock();
-  const d = state.replay.drop;
-  set({ step: 'replay', who: 'L', lastWords: d.lastWords, say: '' });
+  set({ step: 'replay', who: 'L', lastWords: d.lastWords, say: '', replay: { drop: d, kind } });
   later(900, () => {
     set({ step: 'rfall' }); sound.trapdoor(); sound.fall(FALL.intern);
     later(calm() ? 50 : FALL.intern + FALL.delay, () => {
       sound.thump(); set({ step: 'rland' }); sound.voice(d.char, d.lastWords);
-      later(3600, () => set({ step: 'proof' }));
+      later(kind === 'Live' ? 2600 : 3600, () => { set({ step: 'proof' }); if (floor.inLine()) later(3600, backToLine); });
     });
   });
 }
+export function backToLine() {
+  if (!state.replay || state.step !== 'proof') return;
+  stop(); sound.hush(); set({ step: 'wait', who: null, lastWords: '', say: '', replay: { ...state.replay, kind: 'Replay' } });
+  if (!beating) beat();
+}
+export const inLine = floor.inLine;
 
 export async function ask(message: string, preset?: Email) {
   if (state.step !== 'ask' || !state.real.ticket) return;
   stop(); sound.hush();
-  setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message', silent: null });
+  setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message', silent: null, draft: '' });
   set({ step: 'think', say: '' });
   const odd = preset ? null : oddOf(message);
   if (odd) narrate('oddMessage', 500, true, { message: odd });
@@ -388,7 +438,7 @@ async function nobodyWrote() {
   if (floor.lastError === 'reply-failed' && ++muted < 2) {
     setReal({ trouble: 'mute' }); set({ step: 'ask' }); narrate('bothSilent'); return;
   }
-  const beaten = ['busy', 'resting'].includes(floor.lastError);
+  const beaten = ['busy', 'resting', 'queue'].includes(floor.lastError);
   setReal({ state: await floor.state() });
   waitOutside(beaten ? 'beaten' : muted ? 'mute' : null); muted = 0;
 }
@@ -463,7 +513,7 @@ export const borrowed = () => state.drops.length === 0;
 export const canBadge = () => state.drops.length === 3 || (state.real.progress !== null && state.reason !== null);
 export function toBadge() {
   if (!canBadge() || !state.mine) return;
-  stop(); sound.hush(); clearDeadline(); setReal({ dropId: null });
+  stop(); sound.hush(); clearDeadline(); leave(); setReal({ dropId: null });
   if (state.drops.length < 3 && state.reason) {
     // They skipped practice, so the one real reason decides.
     const boss: BossType = ['sorry', 'yes'].includes(state.reason) ? 'bouncer' : ['long', 'emailspeak'].includes(state.reason) ? 'redpen' : 'therapist';
@@ -477,8 +527,9 @@ export function toBadge() {
   set({ step: 'badge', day: 4 }); narrate('badge'); later(7000, () => narrate('end', 0, true)); }
 export function said(event: 'share' | 'rehire') { narrate(event, 0, true); }
 
+const leave = () => { floor.leaveLine(); stopBeat(); title(); };
 export function again() {
-  stop(); sound.hush(); clearDeadline(); muted = 0; used.clear(); used.add('predict-mon-1');
+  stop(); sound.hush(); clearDeadline(); leave(); muted = 0; used.clear(); used.add('predict-mon-1');
   counts.mindChanged = counts.poked = counts.away = 0;
   const mute = state.mute; state = { ...fresh(true), mute }; set({});
   floor.state().then((s) => setReal({ state: s })); startDay(narrateReturn);

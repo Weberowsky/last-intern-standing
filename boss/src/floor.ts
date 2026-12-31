@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { internName } from '../../core/src/index.ts';
-import type { Answers, DropProgress, FloorPhase, FloorState, Lane, Persona, Reason, Ticket } from '../../core/src/index.ts';
+import { internName, WORTH_WAITING } from '../../core/src/index.ts';
+import type { Answers, DropProgress, FloorPhase, FloorState, Lane, Persona, Place, Reason, Ticket } from '../../core/src/index.ts';
 import { cannedLastWords } from '../../intern/src/canned.ts';
 import type { Config, Seat } from './config.ts';
 import { dayOf } from './db.ts';
@@ -28,6 +28,8 @@ interface Job {
   /** The survivor's old computer, after it moved to a clean one. */
   discard: string | null;
 }
+/** Somebody in line. Only in memory: after a restart the pages simply ask for a place again. */
+interface Waiting { place: string; person: string; judge: boolean; seen: number; turnFrom: number | null }
 interface State {
   phase: Phase;
   champion: Seat & { survived: number };
@@ -42,6 +44,11 @@ export const MOVE_AT_DEPTH = 7;
 export const MAX_DEPTH = 8;
 /** A normal drop takes 4 to 7 seconds. After this long the site stops promising a time. */
 export const JAMMED_MS = 60_000;
+/** The page asks every 2.5 seconds. Whoever stays silent for this long has closed it. */
+export const GONE_MS = 15_000;
+const LINE_MAX = 40, PLACES_PER_PERSON = 3;
+/** What one visit takes when people read, for the guess on the page. */
+const VISIT_MS = 60_000;
 
 export class FloorError extends Error {
   readonly status: 400 | 404 | 409 | 502;
@@ -61,6 +68,8 @@ export class Floor {
   #assigning: Promise<void> | null = null;
   #working: Promise<void> | null = null;
   #deskBusy = false;
+  #line: Waiting[] = [];
+  readonly #missed = new Map<string, number>();
   #stopped = false;
 
   constructor(d: Deps) {
@@ -90,18 +99,77 @@ export class Floor {
 
   isJudge(code: unknown): boolean { return typeof code === 'string' && this.#config.judgeCode !== null && same(code, this.#config.judgeCode); }
 
-  view(person: string, code?: unknown): FloorState {
+  view(person: string, code?: unknown, place?: unknown): FloorState {
     this.#expire();
     const s = this.#state;
     const now = this.#now();
-    const { why, ms } = this.#closed(person, this.isJudge(code), now);
+    const mine = this.#line.find((w) => w.place === place);
+    if (mine) mine.seen = now;
+    this.#moveUp(now);
+    const { why, ms } = this.#door(person, this.isJudge(code), now, place);
+    const at = this.#line.findIndex((w) => w.place === place);
+    const turnFrom = this.#line[at]?.turnFrom ?? null;
     return {
       phase: s.phase === 'READY' && s.restUntil > now ? 'RESTING' : s.phase,
       mode: this.#office.mode,
       open: why === null, opensInMs: ms, why,
       champion: { name: internName(s.champion.persona), char: s.champion.persona.char, dropsSurvived: s.champion.survived },
       replay: this.#db.basement(1)[0] ?? null,
+      line: {
+        length: this.#line.length,
+        ahead: at < 0 ? null : at,
+        etaMs: at < 0 ? null : at * VISIT_MS + this.#untilFree(now),
+        turnMs: turnFrom === null ? null : Math.max(0, turnFrom + this.#config.turnMs - now),
+        missed: typeof place === 'string' && this.#missed.has(place),
+      },
+      live: s.job && s.job.drop !== null ? this.#db.drop(s.job.drop)?.drop ?? null : null,
     };
+  }
+
+  // ---- the line
+
+  /** Judges with the code go before everybody else, but behind other judges. */
+  join(person: string, code?: unknown): Place {
+    this.#expire();
+    const now = this.#now(); const judge = this.isJudge(code);
+    this.#moveUp(now);
+    const { why } = this.#closed(person, judge, now);
+    if (why && !WORTH_WAITING.includes(why)) throw new FloorError(why);
+    if (this.#line.length >= LINE_MAX || this.#line.filter((w) => w.person === person).length >= PLACES_PER_PERSON) throw new FloorError('line-full');
+    const w: Waiting = { place: randomBytes(12).toString('hex'), person, judge, seen: now, turnFrom: null };
+    const before = judge ? this.#line.findIndex((x) => !x.judge) : -1;
+    this.#line.splice(before < 0 ? this.#line.length : before, 0, w);
+    this.#moveUp(now);
+    return { place: w.place };
+  }
+
+  /** Lets go of people who left, and of whoever does not walk in when the door is open. */
+  #moveUp(now: number): void {
+    for (const [place, at] of this.#missed) if (now - at > 600_000) this.#missed.delete(place);
+    this.#line = this.#line.filter((w) => now - w.seen <= GONE_MS);
+    for (let first; (first = this.#line[0]);) {
+      const { why } = this.#closed(first.person, first.judge, now);
+      if (why && !WORTH_WAITING.includes(why)) { this.#line.shift(); continue; }   // their page shows the new reason
+      if (why) first.turnFrom = null; else first.turnFrom ??= now;
+      if (first.turnFrom === null || now - first.turnFrom < this.#config.turnMs) return;
+      this.#missed.set(first.place, now);
+      this.#line.shift();
+    }
+  }
+
+  #untilFree(now: number): number {
+    const s = this.#state;
+    if (s.visit) return Math.min(VISIT_MS / 2, s.visit.expiresAt - now) + 8000 + this.#config.cooldownMs;
+    if (s.job) return 6000 + this.#config.cooldownMs;
+    return Math.max(0, s.restUntil - now);
+  }
+
+  /** #closed, and then the line. The judge code does not wait behind visitors when the floor is free. */
+  #door(person: string, judge: boolean, now: number, place: unknown): { why: FloorState['why']; ms: number | null } {
+    const c = this.#closed(person, judge, now);
+    const first = this.#line[0];
+    if (c.why || !first || first.place === place || (judge && !first.judge)) return c;
+    return { why: 'queue', ms: null };
   }
 
   #closed(person: string, judge: boolean, now: number): { why: FloorState['why']; ms: number | null } {
@@ -127,12 +195,14 @@ export class Floor {
 
   #asks(day: string): number { const a = this.#db.get<{ day: string; n: number }>('asks'); return a?.day === day ? a.n : 0; }
 
-  enter(persona: Persona, person: string, code?: unknown): Ticket {
+  enter(persona: Persona, person: string, code?: unknown, place?: unknown): Ticket {
     this.#expire();
     const now = this.#now();
     const judge = this.isJudge(code);
-    const { why } = this.#closed(person, judge, now);
+    this.#moveUp(now);
+    const { why } = this.#door(person, judge, now, place);
     if (why) throw new FloorError(why);
+    this.#line = this.#line.filter((w) => w.place !== place);
     const ticket = randomBytes(24).toString('hex');
     if (!judge) this.#db.countVisit(dayOf(now), person, 'enters');
     this.#state.visit = { ticket: hash(ticket), expiresAt: now + this.#config.ticketMs, judge, person, persona, assigned: false, left: null };

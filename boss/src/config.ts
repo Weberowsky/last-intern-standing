@@ -7,7 +7,10 @@ export interface Config {
   judgeCode: string | null;
   deskKey: string | null;
   owner: string;
+  /** Long enough to see that the floor is full again. The champion's morning job also starts in this gap. */
   cooldownMs: number;
+  /** How long the door stays open for the first person in line. */
+  turnMs: number;
   ticketMs: number;
   dropsPerDay: number;
   reservedForJudges: number;
@@ -29,7 +32,8 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     judgeCode: env.JUDGE_CODE || (mode === 'fake' ? 'judge' : null),
     deskKey: env.DESK_KEY || (mode === 'fake' ? 'dev' : null),
     owner: env.OWNER || 'Filip',
-    cooldownMs: real ? 120_000 : 10_000,
+    cooldownMs: 10_000,
+    turnMs: 25_000,
     ticketMs: 90_000,
     dropsPerDay: 48,
     reservedForJudges: 12,
