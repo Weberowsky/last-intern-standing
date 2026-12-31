@@ -57,7 +57,7 @@ Uruchamiaj z głównego folderu. Używają Twojego logowania w `fly`, nie zapisu
 | `node ops/drops.mjs --crash=FORK` | zabija `boss` w trakcie i sprawdza, czy wrócił |
 | `node ops/fresh.mjs` | zaczyna łańcuch klonów od zera, ok. 50 s |
 | `node ops/morning.mjs on/off/test` | budzik mistrza |
-| `AI_ENABLED=false node ops/up.mjs` | wyłącza prawdziwe piętro, gra solo zostaje |
+| `AI_ENABLED=false node ops/up.mjs` | wyłącza prawdziwe piętro, gra solo zostaje. Włączasz przez `AI_ENABLED=true` |
 
 ## Otwarte sprawy
 
