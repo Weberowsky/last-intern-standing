@@ -52,7 +52,15 @@ export function Panel({ st }: { st: d.State }) {
     </Head>
   );
   if (s === 'bossland') return <Head title="You have left the building." say={st.say}><Big onClick={d.bossBack}>{st.fell?.then === 'ride' ? 'Take the lift. The real one.' : 'Take the lift back up'}</Big></Head>;
-  if (s === 'clone') return <Head title="Meet the replacement." say={st.say}><Big onClick={d.nextDay}>{st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big></Head>;
+  if (s === 'clone') {
+    const lane = who!, copy = st.pair[lane], from = st.pair[lane === 'L' ? 'R' : 'L'], last = st.drops.at(-1);
+    return (
+      <Head title={`Meet ${internName(copy)}, a copy of ${internName(from)}.`} say={st.say}>
+        <p className="note">{last?.own || !st.reason ? 'It heard why you dropped the other one, and took it literally.' : <>You said <b>“{reasonLabel(st.reason, last?.dropped.fresh)}”</b>. The copy took it literally.</>}</p>
+        <Big onClick={d.nextDay}>{st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big>
+      </Head>
+    );
+  }
 
   if (s === 'night') return (
     <Head title="Those were practice interns. These two run on real computers." say={st.say}>
@@ -243,6 +251,7 @@ function Proof({ st }: { st: d.State }) {
         <dt>DELETE</dt><dd>{drop.destroyStatus ?? '…'}</dd>
         <dt>Is it still there?</dt><dd data-gone={gone}>{gone ? `404, gone${drop.destroyMs ? ` in ${(drop.destroyMs / 1000).toFixed(1)} s` : ''}` : 'checking…'}</dd>
       </dl>
+      {gone && p && <p className="note">The survivor is being copied, so the next visitor finds two again.</p>}
       {drop.mode === 'fake' && <p className="note"><b>Demo mode:</b> no real computer was deleted.</p>}
       {!p && d.inLine() ? <Big onClick={d.backToLine}>Back to the line</Big> : <Leave big />}
     </Head>

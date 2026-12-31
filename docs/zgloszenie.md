@@ -24,7 +24,7 @@ Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek
 >
 > Built on @flydotio Sprites for Hack-mas
 
-## Film, 85 sekund
+## Film, 93 sekundy
 
 Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
 
@@ -32,12 +32,13 @@ Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia:
 |---|---|
 | 0–24 | Miniaturowe biuro 3D. Kip się przedstawia, ręka w rękawiczce ciągnie dźwignię, Kip leci przez piętra. Tytuł na dachu |
 | 24–35 | Mail od szefa, odpowiedź Kipa i odpowiedź Morrow |
-| 35–41 | Telefon z prawdziwą grą: dwie odpowiedzi, wybór, powód, spada Morrow |
-| 41–47 | Czwartek: dwóch agentów w kartonach, każdy podłączony do swojego komputera |
-| 47–56 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
-| 56–67 | B spada, kabel wciąga jego komputer. `DELETE 200`, `404`. Drugie sprawdzenie to prawdziwy ekran gry |
-| 67–77 | Pracę dostaje Morrow. „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
-| 77–85 | Spadamy my. Na dole czekają Kip i karton B. Tytuł i adres |
+| 35–39 | Telefon z prawdziwą grą: dwie odpowiedzi, wybór, powód „Too cold”, spada Morrow |
+| 39–49 | Klonowanie: wjeżdża Kip II, kopia Kipa, w szaliku i z karteczką „TOO COLD”. „I love you. Warm enough?” |
+| 49–55 | Czwartek: dwóch agentów w kartonach, każdy podłączony do swojego komputera |
+| 55–64 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
+| 64–75 | B spada, kabel wciąga jego komputer. `DELETE 200`, `404`. Drugie sprawdzenie to prawdziwy ekran gry |
+| 75–85 | Pracę dostaje Morrow. „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
+| 85–93 | Spadamy my. Na dole czekają Kip i karton B. Tytuł i adres |
 
 Film sam mówi, co jest inscenizacją, a co prawdą. Poprzednia, rysunkowa wersja (80 s) leży w `film/out/film.mp4`.
 
