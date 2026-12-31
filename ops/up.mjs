@@ -21,11 +21,14 @@ if (strangers.length) say(`Not ours, left alone: ${strangers.join(', ')}. They t
 
 if (!all.includes(BOSS)) {
   say('creating boss');
-  const made = api('POST', '/v1/sprites', { name: BOSS, labels: ['boss'], config: { max_cpus: 2, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000 } });
+  const made = api('POST', '/v1/sprites', { name: BOSS, labels: ['boss', 'intern'], config: { max_cpus: 2, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000 } });
   if (made.name !== BOSS) throw new Error(`Fly answered with the name ${made.name}`);
 }
+// Fly lets a Sprite create only Sprites with labels it carries itself, so boss needs "intern" too. The price: Fly would now
+// also let boss delete itself. Its code cannot: every name passes assertIntern (boss/src/office.ts).
+fly(['sprites', 'labels', 'add', 'intern', BOSS]);
 const grants = JSON.stringify(api('GET', '/v1/service-grants'));
-for (const s of ['intern', 'sprite.start', 'sprite.checkpoint', 'sprite.fork', 'sprite.destroy']) {
+for (const s of ['intern', 'sprite.start', 'sprite.checkpoint', 'sprite.fork', 'sprite.destroy', 'sprite.create']) {
   const id = `boss-${s.replace('.', '-')}`;
   if (!grants.includes(`"${id}"`)) { say(`grant ${id}`); api('POST', '/v1/service-grants', { id, service_name: s, source: { labels_all: ['boss'] }, target: { labels_all: ['intern'] }, description: `Last Intern Standing: boss may use ${s} on interns only` }); }
 }
@@ -54,6 +57,7 @@ const seats = mine.map((n) => ({ sprite: n, depth: depth(n) })).sort((a, b) => a
 const seed = { champion: { ...seats[0], persona: { char: 'morrow', gen: 1, settled: [] } }, challenger: seats[1] };
 run(BOSS, 'mkdir', '-p', '/home/sprite/boss/data', '/home/sprite/boss/site');
 push(BOSS, join(out, 'boss.mjs'), '/home/sprite/boss/boss.mjs');
+push(BOSS, join(out, 'intern.mjs'), '/home/sprite/boss/intern.mjs');
 push(BOSS, join(root, 'ops', 'visit.mjs'), '/home/sprite/boss/visit.mjs');
 const site = join(root, 'web', 'dist');
 if (existsSync(site) && readdirSync(site).length) {
@@ -68,7 +72,7 @@ const env = {
   MODE: 'live', PORT: '8080', DB: '/home/sprite/boss/data/boss.sqlite', WEB_DIST: '/home/sprite/boss/site', ALARM_PORT: '8081', NODE_NO_WARNINGS: '1',
   AI_ENABLED: process.env.AI_ENABLED ?? before.AI_ENABLED ?? 'true',
   JUDGE_CODE: before.JUDGE_CODE ?? randomBytes(9).toString('base64url'), DESK_KEY: before.DESK_KEY ?? randomBytes(18).toString('base64url'),
-  SEED: JSON.stringify(seed), ...(arg('ip-header') ?? before.IP_HEADER ? { IP_HEADER: arg('ip-header') ?? before.IP_HEADER } : {}),
+  INTERN_ENV: JSON.stringify(provider), SEED: JSON.stringify(seed), ...(arg('ip-header') ?? before.IP_HEADER ? { IP_HEADER: arg('ip-header') ?? before.IP_HEADER } : {}),
 };
 api('PUT', `/v1/sprites/${BOSS}/services/http`, {
   description: 'Last Intern Standing: the site, the game and the real floor', endpoint: { port: 8080, protocol: 'http' }, restart: 'always',

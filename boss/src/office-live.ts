@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import type { Persona, Reason } from '../../core/src/index.ts';
 import { assertIntern, OfficeError } from './office.ts';
 import type { Answer, Office } from './office.ts';
@@ -7,13 +9,35 @@ type Json = Record<string, unknown>;
 
 interface Discovery { service_grants?: { service_name: string; destinations?: { name: string; status: string }[] }[] }
 
+/** What a brand new intern is made of: the bundled server from intern/ and its settings. */
+export interface Kit { code: string; env: Record<string, string> }
+
+/** A small Sprite. Warm instead of suspended when idle, so that its memory is never saved to its disk. */
+const SIZE = { max_cpus: 1, max_ram_gb: 1, max_disk_gb: 20, idle_timeout_ms: 30_000, auto_idle: 'warm' };
+/**
+ * The code travels inside the service definition and unpacks itself on the first start. So boss needs one permission,
+ * sprite.create, and not sprite.exec, which would let it run anything anywhere.
+ */
+const UNPACK = `const fs=require('fs'),d='/home/sprite/intern',f=d+'/intern.mjs';if(!fs.existsSync(f)){fs.mkdirSync(d+'/disk',{recursive:true});fs.writeFileSync(f+'.new',require('zlib').gunzipSync(Buffer.from(process.env.CODE,'base64')));fs.renameSync(f+'.new',f)}delete process.env.CODE;import(f)`;
+export const internService = (kit: Kit) => ({
+  description: 'Last Intern Standing: one intern. Only boss may call it.',
+  endpoint: { port: 8090, protocol: 'http' }, restart: 'always',
+  process: {
+    argv: ['/bin/sh', '-c', 'exec "$(ls -d /usr/local/share/mise/installs/node/*/bin/node | tail -n 1)" -e "$UNPACK"'],
+    env: { ...kit.env, PORT: '8090', INTERN_DIR: '/home/sprite/intern/disk', UNPACK, CODE: gzipSync(kit.code, { level: 9 }).toString('base64') },
+  },
+});
+
 /**
  * Real Sprites. boss holds no token: the platform knows which Sprite is calling and checks its service grants.
  */
 export class LiveOffice implements Office {
   readonly mode = 'live' as const;
   readonly #fetch: typeof fetch;
-  constructor(f: typeof fetch = fetch) { this.#fetch = f; }
+  readonly #kit: Kit | null;
+  readonly #patience: number;
+  /** Without a kit it can only take in clean Sprites that somebody else created. */
+  constructor(f: typeof fetch = fetch, kit: Kit | null = null, patienceMs = 45_000) { this.#fetch = f; this.#kit = kit; this.#patience = patienceMs; }
 
   async #call(url: string, body: Json | undefined, method: string, timeoutMs: number): Promise<{ status: number; ms: number; json: Json }> {
     const t = performance.now();
@@ -73,15 +97,35 @@ export class LiveOffice implements Office {
     return { depth: typeof got.fork_depth === 'number' ? got.fork_depth : null };
   }
   /**
-   * boss never creates Sprites itself. The owner's machine does (ops/fresh.mjs), and boss takes in the newcomer
-   * and moves the persona and the diary over.
+   * A clean Sprite for the survivor: one that is already there, for example from before a restart, or a new one.
+   * The persona and the diary move over, and the chain of copies starts again from zero.
    */
   async hireClean(from: string, known: string[]) {
-    const fresh = (await this.list()).find((s) => s.status !== 'deleting' && !known.includes(s.name));
-    if (!fresh || !(await this.health(fresh.name).catch(() => false))) return null;
+    const fresh = (await this.list()).find((s) => s.status !== 'deleting' && !known.includes(s.name))?.name ?? await this.#create();
+    if (!fresh) return null;
+    const until = Date.now() + this.#patience;
+    while (!(await this.health(fresh).catch(() => false))) {
+      if (Date.now() > until) { await this.destroy(fresh).catch(() => {}); return null; }   // it takes the only free place
+      await new Promise((r) => setTimeout(r, Math.min(500, this.#patience)));
+    }
     const { persona, diary } = (await this.#intern(from, '/memory')).json;
-    await this.#intern(fresh.name, '/memory', { persona, diary });
-    return fresh.name;
+    await this.#intern(fresh, '/memory', { persona, diary });
+    return fresh;
+  }
+  async #create(): Promise<string | null> {
+    if (!this.#kit) return null;
+    const name = `intern-${randomBytes(4).toString('hex')}`;
+    assertIntern(name);
+    try {
+      // `name`, not the `id` that sprite-env prints in its example: with `id` Fly picks a name of its own.
+      const { json } = await this.#call(`${HOST}/v1/sprites/control/create`, { name, labels: ['intern'], config: SIZE, services: { intern: internService(this.#kit) }, start: true }, 'POST', 90_000);
+      const got = (json.sprite as { name?: string } | undefined)?.name;
+      if (got !== name) throw new OfficeError('wrong-name', 0, false);
+      return name;
+    } catch (e) {
+      console.error(`create failed (${e instanceof OfficeError ? `${e.code} ${e.status}` : 'error'})`);
+      return null;
+    }
   }
   async stayAwake(ms: number) { await this.#call(`${HOST}/v1/self/keep-awake`, { duration_ms: ms }, 'POST', 5000); }
   async maySleep() { await this.#call(`${HOST}/v1/self/keep-awake`, undefined, 'DELETE', 5000); }

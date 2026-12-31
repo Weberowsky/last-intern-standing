@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ import { Hono } from 'hono';
 import { site } from '../src/static.ts';
 import { bossApp } from '../src/app.ts';
 import { Desk, shiftLine } from '../src/desk.ts';
-import { LiveOffice } from '../src/office-live.ts';
+import { internService, LiveOffice } from '../src/office-live.ts';
 import { assertIntern, OfficeError } from '../src/office.ts';
 import { readConfig } from '../src/config.ts';
 import { setup } from './helpers.ts';
@@ -129,4 +130,47 @@ test('an address that does not exist gets the office 404, a real page does not',
   assert.deepEqual(await get('/'), [200, 'game']); assert.deepEqual(await get('/b/redpen-kip/'), [200, 'badge']); assert.deepEqual(await get('/b/redpen-kip'), [200, 'badge']);
   assert.deepEqual(await get('/nope'), [404, 'dropped']); assert.deepEqual(await get('/b/'), [404, 'dropped']);
   assert.equal((await get('/nope.png'))[0], 404);
+});
+
+/** Just enough of the platform for creating a Sprite. */
+function platform(o: { name?: string; healthy?: boolean; refuse?: number } = {}) {
+  const calls: { url: string; body: Record<string, any> }[] = []; const there = new Set(['intern-a']);
+  const f = (async (u: string, i: RequestInit) => {
+    const body = i.body ? JSON.parse(String(i.body)) : {}; calls.push({ url: u, body });
+    if (u.endsWith('/v1/discovery')) return Response.json({ service_grants: [{ destinations: [...there, 'boss'].map((name) => ({ name, status: 'running' })) }] });
+    if (u.endsWith('/control/create')) { if (o.refuse) return Response.json({ error: { code: 'free_plan_limit' } }, { status: o.refuse }); const name = o.name ?? body.name; there.add(name); return Response.json({ sprite: { name } }); }
+    if (u.endsWith('/health')) return Response.json({ ok: o.healthy ?? true });
+    if (u.endsWith('/memory')) return Response.json(i.method === 'POST' ? { ok: true } : { persona, diary: '- line' });
+    return Response.json({});
+  }) as never;
+  return { calls, office: new LiveOffice(f, { code: 'export {}', env: { PROVIDER: 'openrouter' } }, 20) };
+}
+
+test('boss creates a clean intern: right name, only the intern label, memory moved, and boss itself is never touched', async () => {
+  const { office, calls } = platform();
+  const name = await office.hireClean('intern-a', ['intern-a']);
+  assert.match(name!, /^intern-[0-9a-f]{8}$/);
+  const made = calls.find((c) => c.url.endsWith('/control/create'))!.body;
+  assert.equal(made.name, name); assert.equal('id' in made, false); assert.deepEqual(made.labels, ['intern']);
+  assert.equal(made.services.intern.process.env.PROVIDER, 'openrouter');
+  assert.deepEqual(calls.at(-1), { url: `http://intern--${name}.sprite.internal/memory`, body: { persona, diary: '- line' } });
+  assert.ok(calls.every((c) => !/\/boss\/|--boss\./.test(c.url)));
+});
+
+test('creating fails quietly: no room, a strange name, or an intern that never wakes up', async () => {
+  const real = console.error; console.error = () => {};
+  try {
+    const full = platform({ refuse: 402 }); assert.equal(await full.office.hireClean('intern-a', ['intern-a']), null);
+    const odd = platform({ name: 'g0xucxcf7' }); assert.equal(await odd.office.hireClean('intern-a', ['intern-a']), null);
+    assert.ok(!odd.calls.some((c) => c.url.includes('/destroy')));
+    const dead = platform({ healthy: false }); assert.equal(await dead.office.hireClean('intern-a', ['intern-a']), null);
+    assert.match(dead.calls.at(-1)!.url, /intern-[0-9a-f]{8}\/control\/destroy$/);
+  } finally { console.error = real; }
+});
+
+test('the code inside the service definition unpacks and answers', async (t) => {
+  const { process: p } = internService({ code: 'console.log("intern code runs", process.env.CODE)', env: {} });
+  const dir = mkdtempSync(join(tmpdir(), 'unpack-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out = execFileSync(process.execPath, ['-e', p.env.UNPACK.replaceAll('/home/sprite/intern', dir.replaceAll('\\', '/')).replace('import(f)', "import('file://'+(f[0]==='/'?'':'/')+f)")], { env: { ...process.env, CODE: p.env.CODE }, encoding: 'utf8' });
+  assert.equal(out.trim(), 'intern code runs undefined');
 });

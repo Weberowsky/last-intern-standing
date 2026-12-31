@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +30,9 @@ let office: Office;
 if (config.mode === 'live') {
   if (!env.SEED) throw new Error('SEED is missing: deploy with ops/up.mjs');
   seed = JSON.parse(env.SEED) as Seed;
-  office = new LiveOffice();
+  // With the intern's own code at hand, boss can start a new chain of copies by itself.
+  const code = path('./intern.mjs');
+  office = new LiveOffice(fetch, existsSync(code) ? { code: readFileSync(code, 'utf8'), env: JSON.parse(env.INTERN_ENV ?? '{}') as Record<string, string> } : null);
 } else {
   seed = {
     champion: { sprite: 'intern-fake-m0rr0w', persona: { char: 'morrow', gen: 1, settled: ['emailspeak'] }, depth: 0 },
