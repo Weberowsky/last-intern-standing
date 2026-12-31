@@ -1,5 +1,6 @@
 # What happens in every shot. Each function builds its set and returns update(t): the state of everything t seconds into the shot.
 from sets import *; import plan
+from ragdoll import Ragdoll, MID; from mathutils import Euler
 ss=lambda t,a,b: (lambda k: k*k*(3-2*k))(min(1,max(0,(t-a)/(b-a)))); lin=lambda t,a,b: min(1,max(0,(t-a)/(b-a))); io=lambda t,a,b: (lambda k: k**5*(k*(k*6-15)+10) if False else k*k*k*(k*(6*k-15)+10))(min(1,max(0,(t-a)/(b-a))))
 back=lambda t,a,b: (lambda k: 1+2.7*(k-1)**3+1.7*(k-1)**2)(min(1,max(0,(t-a)/(b-a)))); mix=lambda a,b,k: a+(b-a)*k; mv=lambda a,b,k: V(a).lerp(V(b),k); two=lambda t: math.floor(t*12+.01)/12
 def tw(a,b,k):
@@ -76,10 +77,22 @@ def frontlights(e):
 def fall():
     e,s=tower(); frontlights(e); k=Person('kip',e); m=Person('morrow',e); c=camera(); city(None,-9.5,14,n=44,spread=24,emit=1.6,big=1.7); sh=Sheets(e,9,4); D_=plan.D['fall']; g=area('chase',(-1.6,-3,0),(-HX,0,0),.9,60,(1,.9,.78))
     zk=lambda t: -.5-2.0*t-.06*t*t   # steady, a little faster towards the end
-    am=Act(m,dict(at=(.05,.25,-3*FH),**{**MOR,**SIP}),)
+    am=Act(m,dict(at=(.42,.32,-3*FH),**{**MOR,**SIP}),)
+    K=[(i*FH-.5+.10)/2.06 for i in(1,2,3)]      # he clips the edge of each hole on the way
+    kn=lambda t,a,f,w: math.exp(-(t-a)*f)*math.sin((t-a)*w) if t>a else 0.
+    def path(t):
+        side=.13*ss(t,.35,.95)-.27*ss(t,K[0]+.02,K[0]+.55)+.06*ss(t,K[1]+.02,K[1]+.5)+.08*ss(t,K[2],K[2]+.3)
+        roll=.20*math.sin(t*4)*(1-ss(t,1.0,1.4))+pi*io(t,K[0]+.03,K[1]-.12)+pi*io(t,K[1]+.03,K[2]-.12)+.30*kn(t,K[0],5,15)-.34*kn(t,K[1],5,15)+.34*kn(t,K[2],4,14)
+        return V((-HX+side*.8,.02*math.sin(t*5),zk(t)+MID+.10*sum(kn(t,a,6,11) for a in K))),.10*math.sin(t*3.1)+.22*sum(kn(t,a,5,12) for a in K),roll,.22*math.sin(t*2.2)
+    def inside(t,x):      # hands and feet have to fit through the holes too
+        for i in range(4):
+            top=-i*FH
+            if top-.34<x.z<top+.10: return V((max(-HX-.36,min(-HX+.36,x.x)),max(-.34,min(.34,x.y)),x.z))
+        return x
+    rag=Ragdoll(k,path,D_+.2,lambda t: 7.5+2.5*math.sin(t*23)+3*math.sin(t*9),inside=inside)
     def up(t):
-        z=zk(t); u=t; w=math.sin(u*10); v=math.sin(u*7+1); k.pose(at=(-HX,0,z),tip=(.10*v,.16*math.sin(u*4)),turn=.25*math.sin(u*2.6),lean=(.05*w,.06*v,0),head=(-.1+.1*v,.1*w,.25*math.sin(u*3.1)),eyes=(.3*math.sin(u*3.1),-.2),brow=(1.0,-.45),lid=blink(u,1.0,2.6),drop=1,mouth=say('fall','K',two(u),'O',('O','talk','grin','O','o')),hL='open',hR='open',
-            aL=((-.40+.05*w,-.10,.60+.10*v),(-.6,.1,-.3),(-.4,-.1,1),1.57),aR=((.40-.05*v,-.12,.58-.12*w),(.6,.1,-.3),(.4,-.1,1),1.57),fL=(-.13,-.10+.13*w,.05+.07*v),fR=(.13,-.10-.13*w,.05-.07*v),toeL=.6,toeR=.3,badge=-1.2+.4*w)
+        z=zk(t); u=t; v=math.sin(u*7+1); at,tip,_=rag.at(t); q=rag.limbs(t); shake=sum(kn(t,a,4.5,19) for a in K); lag=rag.at(max(0,t-.09))[1]
+        k.pose(at=at,tip=(tip[0],tip[1]),turn=tip[2],lean=(.10*shake,-.35*(tip[1]-lag[1]),0),head=(-.08+.28*shake,-.55*(tip[1]-lag[1])+.10*v,.22*math.sin(u*3.1)),eyes=(.3*math.sin(u*3.1)+.35*shake,-.2*math.cos(tip[1])),brow=(1.0,-.45),lid=max(blink(u,2.05),*[1-abs(t-a-.07)/.09 if abs(t-a-.07)<.09 else 0 for a in K]),drop=1,mouth=say('fall','K',two(u),'O',('O','talk','grin','O','o')),hL='open',hR='open',badge=-1.2+.9*shake+.4*math.sin(u*10),**q)
         for i in range(4):
             for q in 'L': s[i][q].set(back(t,(i*FH-.5)/2.08-.42,(i*FH-.5)/2.08-.16) if i else 1)
         am.at(two(t),eyes=(-.45,max(-.5,min(.5,(z+1.3-(-3*FH+1.3))*.5))),head=(max(-.25,min(.25,-(z+1.3-(-3*FH+1.3))*.25)),0,-.35),lid=.45)
@@ -90,9 +103,16 @@ def fall():
 def land():
     b=basement(None,0); area('k',(-2.2,-3.2,2.2),(-HX,0,.4),1.1,95,(1,.86,.70)); area('f',(2.5,-3.2,1.4),(0,0,.5),1.8,36,(.6,.78,1)); beam('hole',(-HX,0,2.4),2.4,.40,.62,.10,(1,.88,.68)); spot('sp',(-HX,0,2.4),(-HX,0,0),160,.62,.5,(1,.88,.68),.2)
     k=Person('kip'); c=camera(); sh=Sheets(None,9,8); mt=[o for o in D.objects if o.name.startswith('mattress') and o.type=='EMPTY' and o.location.x<0][0]
+    def body(t):
+        h=t-.10; z=1.8-12*t if h<0 else 0; bz=.34*max(0,math.sin(min(pi,max(0,h-.06)*7.2))) if h>0 else z; sq=1-.30*math.exp(-h*7)*math.cos(h*17) if h>=0 else 1.1; y=.27*max(.45,1-1.5*max(0,1-sq)); fl=lambda a,w_: math.exp(-max(0,h)*a)*math.sin(max(0,h)*w_); ry=-pi/2+.05+.16*fl(3.5,11)
+        return V((-HX+.62,-.02,y+.20+bz))+Euler((0,ry,.10*fl(3,8))).to_matrix()@V((0,0,MID)),0,ry,.10*fl(3,8)
+    rag=Ragdoll(k,body,plan.D['land']+.2,lambda t: 16 if t<.1 else -9.8,drag=.7,floor=lambda t: .30 if t>.1 else -9,spring=(1.,5.),stand=dict(aL=(-.36,-.10,.30),aR=(.36,-.14,.30),fL=(-.13,-.02,.03),fR=(.13,-.02,.03)))
     def up(t):
         u=two(t); h=t-.10; z=1.8-12*t if h<0 else 0; sq=1-.30*math.exp(-h*7)*math.cos(h*17) if h>=0 else 1.1; bz=.34*max(0,math.sin(min(pi,max(0,h-.06)*7.2))) if h>0 else z; mt.scale=(1+.06*(1-sq),1,max(.45,1-1.5*max(0,1-sq))); y=.27*mt.scale.z
-        k.pose(at=(-HX+.62,-.02,y+.20+(z if h<0 else bz)),tip=(0,-pi/2+.05),turn=0,squash=1,head=(-.05,-.10,.75),eyes=(.1,0) if u<1.0 else (.25,.05),brow=(.7,-.35),lid=blink(u,.75) if u>.5 else 0,mouth='O' if u<.55 else ('worry' if u<.95 else 'grin'),drop=1,hL='open',hR='open',aL=((-.36,-.16,.42),(-.5,-.4,-.3),(-.5,-.5,.6),1.2),aR=((.30,-.30,.40+(.14*ss(u,.85,1.1))),(.5,-.2,-.5),(.1,-.35,1),1.57+.3*math.sin(u*14)*(u>1)),fL=(-.14,-.10,.02),fR=(.13,-.02,.06),toeL=.5,toeR=.4)
+        q=rag.limbs(max(0,t)); wk=ss(u,1.0,1.25); q['aR']=tuple(tuple(x+(y-x)*wk for x,y in zip(m_,n_)) if hasattr(m_,'__len__') else m_+(n_-m_)*wk for m_,n_ in zip(q['aR'],((.30,-.30,.54),(.5,-.2,-.5),(.1,-.35,1),1.57+.3*math.sin(u*14)*(u>1)))); fl=lambda a,w_: math.exp(-max(0,h)*a)*math.sin(max(0,h)*w_)
+        st=ss(h,.40,.95)      # then the legs come to rest, stretched out
+        for n_,v_ in dict(fL=(-.14,-.10,.02),fR=(.13,-.02,.06),toeL=.5,toeR=.4).items(): q[n_]=tuple(x+(y_-x)*st for x,y_ in zip(q[n_],v_)) if hasattr(v_,'__len__') else q[n_]+(v_-q[n_])*st
+        k.pose(at=(-HX+.62,-.02,y+.20+(z if h<0 else bz)),tip=(0,-pi/2+.05+.16*fl(3.5,11)),turn=.10*fl(3,8),squash=1,lean=(0,.18*fl(4,13),0),head=(-.05+.30*fl(4,15),-.10-.30*fl(3.5,12),.75-.45*fl(3,9)),eyes=(.35*fl(2.5,16),.35*fl(2.5,16+3)) if u<1.0 else (.25,.05),brow=(.7,-.35),lid=max(1-abs(h-.03)/.08 if abs(h-.03)<.08 else 0,blink(u,.80)),mouth='O' if u<.6 else ('worry' if u<1.0 else 'grin'),drop=1,hL='open',hR='open',**q)
         for i,o in enumerate(sh.o): r=sh.r[i]; q=max(0,t-.1); o.location=(-HX+(r[0]-.5)*1.8+.15*math.sin(q*3+i),-.2+(r[1]-.5)*1.0,2.5+r[2]*1.0-q*(1.0+r[3]*.6)); o.rotation_euler=(.5*math.sin(q*4+i),.6*math.sin(q*3+i*2),r[7]*6+q)
         j=.035*math.exp(-h*9)*math.sin(h*70) if h>0 else 0; look(c,(-.62,-3.15+.12*t,1.05+j),(-.72,0,.52+j),lens=44,focus=(-HX+.0,-.2,.5),fstop=2.2)
     return up
