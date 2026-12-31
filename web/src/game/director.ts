@@ -112,7 +112,7 @@ function narrate(event: NarratorEvent, delay = 0, keep = false): NarratorLine | 
 export function begin() {
   sound.setMute(state.mute);
   window.setTimeout(() => sound.warm(), 400);
-  floor.state().then((s) => { setReal({ state: s }); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
+  floor.state().then((s) => { setReal({ state: s }); lend(); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
   if (state.returning) { used.add('predict-mon-1'); startDay(narrateReturn); }
   else narrate('safety');
 }
@@ -220,12 +220,19 @@ export function nextDay() {
 }
 
 /* ---------- the real floor ---------- */
+/** The office lends the opposite of the champion, so the two never answer alike. */
+const lent = () => (state.real.state?.champion?.char === 'morrow' ? 'kip' as const : 'morrow' as const);
+/** Somebody fast can skip before the champion is known. Swap the borrowed intern while nobody has met it. */
+function lend() {
+  if (!borrowed() || !state.mine || !['night', 'wait'].includes(state.step) || state.mine.char === lent()) return;
+  const mine = { ...state.mine, char: lent() }; set({ mine, review: review(state.boss, mine.char) });
+}
 export function skipToReal() {
   if (state.mine && ['night', 'wait', 'ask'].includes(state.step)) return;
   stop(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
   // Nobody was raised yet, so the office lends one. A half-finished week keeps its own survivor.
   const last = state.drops.at(-1);
-  const mine = last ? promote(last.survivor, last.reason) : { char: state.real.state?.champion?.char === 'morrow' ? 'kip' as const : 'morrow' as const, gen: 2, settled: ['long' as const], fresh: null };
+  const mine = last ? promote(last.survivor, last.reason) : { char: lent(), gen: 2, settled: ['long' as const], fresh: null };
   const boss = state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
   set({ mine, boss, review: review(boss, mine.char), who: null });
   narrate('skipToReal');

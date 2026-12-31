@@ -35,7 +35,7 @@ The joke is the infrastructure.
 | The boss | A third Sprite that holds service grants for `intern` Sprites and no Fly token |
 | How interns think | The OpenRouter connector, allowed by label. No API key on any Sprite |
 
-Three Sprites is the free plan's limit, so the order matters: the loser has to be gone before the survivor can be copied. A fork chain can be 8 levels deep, so near the end the survivor moves to a clean Sprite.
+Three Sprites is the free plan's limit, so the order matters: the loser has to be gone before the survivor can be copied. If `boss` is killed halfway through, it picks up at the same step and still ends with two interns.
 
 ## What's real and what isn't
 
@@ -47,18 +47,19 @@ Three Sprites is the free plan's limit, so the order matters: the loser has to b
 
 ## Measured
 
-From inside the `boss` Sprite, 31 December 2026 ([raw log](docs/noc/a-dowod.json)):
+Real drops on 31 December 2026, timed from inside the `boss` Sprite ([raw log](docs/noc/a-dowod.json)):
 
 | Step | Time |
 |---|---|
-| Destroy, until `404` | about 1.2 s |
-| Checkpoint the survivor | 0.3 s |
-| Fork | 1.2 s |
-| First answer from the copy | 1.4 s |
+| Destroy the loser, until Fly says `404` | 1.2 to 2.8 s |
+| Copy the survivor, until the copy answers | 2.3 to 3.7 s |
+| Lever to a full floor again | 4.0 to 6.9 s |
 
 ## Limits
 
-One drop at a time, a two-minute rest between drops, 48 drops a day with 12 kept for judges, one real drop per person per day. Set `AI_ENABLED=false` and the practice floor, the badge and the replays keep working.
+One drop at a time, a two-minute rest between drops, 48 drops a day with 12 kept for judges, one real drop per person per day. A fork chain can be 8 levels deep. After that the floor waits until I start a fresh one with `node ops/fresh.mjs`, which takes about 50 seconds.
+
+Set `AI_ENABLED=false` and the practice floor, the badge and the replays keep working.
 
 ## Run it
 
@@ -80,6 +81,7 @@ npm test
 | `intern/` | The agent that runs on an intern's Sprite |
 | `boss/` | The site, the real floor's state machine, the morning desk |
 | `web/` | The game |
+| `ops/` | Scripts that deploy to Sprites, run real drops and crash them on purpose |
 | `art/` | Blender scripts that draw the building |
 
 Built during Fly.io Hack-mas. MIT licence.

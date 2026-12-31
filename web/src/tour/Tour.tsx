@@ -8,12 +8,15 @@ const base = import.meta.env.BASE_URL;
 
 const pct = (r: { x: number; y: number; w: number; h: number }, y: number, h: number) => ({ left: `${(r.x / B.w) * 100}%`, top: `${((r.y - y) / h) * 100}%`, width: `${(r.w / B.w) * 100}%` });
 
+/** Fly's own words for a Sprite, in ours. */
+const status = (s: string) => (/^(warm|cold|stopped|suspended|warm_stopped)$/.test(s) ? 'asleep' : /^(running|started)$/.test(s) ? 'awake' : s);
+
 /** The same floor as in the game. Point at somebody and they look up. */
 function DeepSlice({ n, y, h, names }: { n: number; y: number; h: number; names: string[] }) {
   const f = DEEP.floors[n], file = (x: string) => `${base}art/deep/${x}`;
   return <>
     <img loading="lazy" alt="" src={file(f.file)} style={{ top: 0 }} />
-    {n === 5 && (['mattress-L', 'mattress-R'] as const).map((k) => <img key={k} loading="lazy" alt="" src={file(DEEP.basement[k].file)} style={pct(DEEP.basement[k], y, h)} />)}
+    {n === 5 && (['mattress-L', 'mattress-R', 'box'] as const).map((k) => <img key={k} loading="lazy" alt="" src={file(DEEP.basement[k].file)} style={pct(DEEP.basement[k], y, h)} />)}
     {n === 5 && DEEP.basement.labels.map((l, i) => <span key={i} className="box-label" style={{ ...pct(l, y, h), height: `${(l.h / h) * 100}%` }}>{names[i] ?? SHELF[i]}</span>)}
     {DEEP.people.filter((p) => p.floor === f.id).map((p) => <span key={p.id} className="worker" style={pct(p, y, h)}><img loading="lazy" alt="" src={file(p.file)} /><img loading="lazy" alt="" className="look" src={file(p.look)} /></span>)}
   </>;
@@ -36,7 +39,12 @@ export function Tour() {
   const [b, setB] = useState<Building | null>(null);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); void floor.building().then(setB); } }, { rootMargin: '300px' });
+    // Asked again on every visit down here: a drop upstairs changes these numbers.
+    let last = 0;
+    const io = new IntersectionObserver((e) => {
+      if (!e.some((x) => x.isIntersecting) || Date.now() - last < 4000) return;
+      last = Date.now(); void floor.building().then((x) => x && setB(x));
+    });
     io.observe(ref.current!); return () => io.disconnect();
   }, []);
   const max = Math.max(1, ...Object.values(b?.accounting.byReason ?? {}));
@@ -55,7 +63,7 @@ export function Tour() {
       </Floor>
       <Floor n={3} id="servers">
         <h3><i>2</i>Server room</h3>
-        {b ? <ul className="servers">{b.servers.map((s) => <li key={s.name}><b>{s.name}</b><span>{s.role}</span><em>{s.status}</em></li>)}</ul> : <p>Three Sprites: one boss, two interns. Do not pet the servers.</p>}
+        {b ? <ul className="servers">{b.servers.map((s) => <li key={s.name}><b>{s.name}</b><span>{s.role}</span><em>{status(s.status)}</em></li>)}</ul> : <p>Three Sprites: one boss, two interns. Do not pet the servers.</p>}
       </Floor>
       <Floor n={4} id="kitchen" side="left">
         <h3><i>1</i>Kitchen</h3>

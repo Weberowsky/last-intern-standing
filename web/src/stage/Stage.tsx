@@ -224,7 +224,7 @@ function ChampionBoard({ st, on, hide }: { st: State; on: boolean; hide: boolean
     <div className="champ" style={{ opacity: hide ? 0 : on ? 1 : 0.35 }}>
       <svg viewBox="0 0 250 120" width="250" height="120" aria-hidden="true"><path d="M60 0 V120 M190 0 V120" stroke="#1b2a38" strokeWidth="5" /></svg>
       <div><span className="portrait"><Svg art={artOf(c.char)} /></span>
-        <p>Waiting on the real floor<b>{c.name}</b>{c.dropsSurvived === null ? 'Undefeated so far' : c.dropsSurvived === 1 ? '1 drop survived' : `${c.dropsSurvived} drops survived`}</p></div>
+        <p>Waiting on the real floor<b>{c.name}</b>{c.dropsSurvived === null ? 'Undefeated so far' : c.dropsSurvived === 0 ? 'First day as champion' : c.dropsSurvived === 1 ? '1 drop survived' : `${c.dropsSurvived} drops survived`}</p></div>
     </div>
   );
 }
