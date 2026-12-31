@@ -1,59 +1,74 @@
 # Rano
 
-Gra działa od krzesła do plakietki, w nowym stylu z głębią na wszystkich piętrach. Prawdziwe piętro działa na razie na udawanych komputerach, bo stażyści nie mają jeszcze modelu. Do tego potrzebuję Ciebie.
+**Gra działa od krzesła do plakietki, a prawdziwy zrzut naprawdę kasuje komputer na Fly.** O 1:04 przeszedłem prawdziwe piętro w przeglądarce: zniknął Sprite `intern-2943be73`, po 1,5 s przyszło `404`, a na jego miejsce powstał klon. Do pełnego działania brakuje prawdziwego AI, a do tego potrzebuję Ciebie.
 
-## Zobacz grę (2 minuty)
+## Zobacz grę
 
-W folderze projektu:
+Serwer powinien jeszcze działać: http://localhost:8797. Jeśli nie, w folderze projektu uruchom:
 
 ```
 npx vite build web
 $env:MODE="fake"; node boss/src/server.ts
 ```
 
-Potem otwórz http://localhost:8797.
+To wersja z udawanymi komputerami, więc możesz zrzucać bez końca.
 
-Na telefonie w tej samej sieci: zostaw ten serwer włączony, w drugim oknie uruchom `npx vite web --host --port 5180` i otwórz na telefonie adres, który się wypisze przy „Network”. Windows może zapytać o zgodę na dostęp do sieci. Tego połączenia nie sprawdzałem.
+Na telefonie w tej samej sieci: zostaw ten serwer włączony, w drugim oknie uruchom `npx vite web --host --port 5180` i otwórz na telefonie adres, który wypisze się przy „Network”. Windows może zapytać o zgodę na dostęp do sieci. Połączenia z telefonu nie sprawdzałem.
 
-Zrzuty bez uruchamiania: `docs/noc/b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwe-pietro.jpg`, a same piętra w `d-pietra.png`.
+Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut.jpg` (prawdziwe Sprite'y, jeszcze przed poprawkami niżej), a piętra w `d-pietra.png`.
 
-## Co musisz zrobić Ty
+## Co musisz zrobić, w tej kolejności
 
-1. **Podpiąć OpenRouter** do Fly (limit 15 $). Bez tego nie ma prawdziwych odpowiedzi ani testu modeli.
-2. **Podpiąć Deepgram.** Potem jednym poleceniem nagram 4 głosy narratora do wyboru, a po Twoim wyborze wszystkie 197 kwestii (około 8 200 znaków).
-3. **Przeczytać teksty:** otwórz `content/review.html` dwuklikiem. Najważniejsze są 204 odpowiedzi.
-4. **Zagrać raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie, w rozmiarach telefonu.
-5. **Zgodzić się na publikację:** strona na Fly, repo na GitHubie, kopia na GitHub Pages.
+1. **Podłącz OpenRouter (limit 15 $).** Kroki i link są w `docs/noc/a.md`, punkt 1. Potem ja uruchomię `node ops/up.mjs --ai` i porównam modele.
+2. **Podłącz Deepgram**, `docs/noc/a.md`, punkt 2. Nagram 4 głosy narratora do wyboru, a potem wszystkie 197 kwestii.
+3. **Wklej 3–5 prawdziwych wiadomości dla mistrza** i włącz budzik na 8:00: `node ops/morning.mjs on`. Adres panelu pokaże `node ops/links.mjs`. Bez prawdziwego poranka nie możemy napisać, że mistrz pracuje dla Ciebie.
+4. **Przeczytaj teksty:** otwórz dwuklikiem `content/review.html`. Najważniejsze są 204 odpowiedzi.
+5. **Zagraj raz na prawdziwym telefonie.** Sprawdzałem tylko w Chrome na laptopie.
+6. **Zgódź się na publikację:** strona na Fly, repo na GitHubie, kopia na GitHub Pages.
 
-## Co działa
+## Decyzja dla Ciebie: limit klonów
+
+Fly pozwala na 8 poziomów klonów. Gdy wygrywa pretendent, dochodzi jeden poziom, a po ośmiu prawdziwe piętro staje, aż ktoś uruchomi `node ops/fresh.mjs` (50 s).
+
+- **Zostawić tak:** bezpiecznie, ale trzeba pilnować. Jeśli piętro stanie, gdy śpisz, jury zobaczy powtórkę zamiast zrzutu na żywo.
+- **Pozwolić, żeby `boss` robił to sam:** nikt nie musi pilnować, ale `boss` dostaje prawo do tworzenia Sprite'ów i technicznie mógłby skasować też siebie.
+
+Polecam drugą opcję, bo jury ocenia przez kilka dni. Sam jej nie włączyłem, bo to większe uprawnienia, a automat zablokował jej test.
+
+## Stan
 
 | Część | Stan |
 |---|---|
-| Trening pon.–śr., krzesło, intro, plakietka, Rehire | gotowe |
-| Nowa grafika, ludzie patrzą na spadającego, podpisane pudła | gotowe |
-| Reszta strony: księgowość, serwerownia, kuchnia, piwnica | gotowe |
-| Teksty: 204 odpowiedzi, 92 kwestie narratora | gotowe, czekają na Twoje czytanie |
-| Prawdziwe piętro w przeglądarce | działa na udawanych komputerach |
-| Prawdziwe Sprite'y | tor A jeszcze testuje, wynik dopiszę niżej |
-| Głosy | skrypt gotowy, czeka na Deepgram. Do tego czasu mówi głos przeglądarki |
-| Kopia na GitHub Pages | buduje się i działa. Brakuje nagrania prawdziwego zrzutu |
-| README | szkic, brakuje linków |
-| Film, post, formularz | niezrobione |
+| Trening, intro, plakietka, Rehire, reszta strony | gotowe |
+| Nowa grafika na wszystkich piętrach | gotowe |
+| Prawdziwe kasowanie i klonowanie | działa, 5 zrzutów z rzędu i 1 przez przeglądarkę |
+| Zabicie `boss` w trakcie zrzutu | wraca z dwoma stażystami |
+| Odpowiedzi AI | czekają na OpenRouter, na razie są gotowe teksty |
+| Głosy | czekają na Deepgram, na razie mówi głos przeglądarki |
+| Poranna praca mistrza | działa po ręcznym uruchomieniu, budzik jest wstrzymany |
+| Kopia na GitHub Pages | buduje się i działa, brakuje nagrania prawdziwego zrzutu z AI |
+| README | szkic bez linków. Zdania o OpenRouterze i o pracy co rano będą prawdą dopiero po punktach 1 i 3 |
+| Formularz, post, plan filmu | szkice w `docs/zgloszenie.md` |
+| Film | niezrobiony, najpierw potrzebne głosy |
 
-Sprawdzone: cała gra na 4 rozmiarach ekranu, cały tydzień samą klawiaturą i z ograniczonym ruchem. Przy procesorze zwolnionym czterokrotnie typowa klatka trwa 16,7 ms, a najdłuższa około 100 ms, w chwili kliknięcia.
+**Czasy na Fly:** kasowanie do `404` 1,2–2,8 s, klon 2,3–3,7 s, całość 4–7 s.
+**Koszt nocy:** około 3 centy.
+**Testy:** 57 z 57. Całą grę obejrzałem na 4 rozmiarach ekranu, a tydzień treningu przeszedłem też samą klawiaturą.
+
+## Poprawione po prawdziwym zrzucie
+
+Strona pod grą pokazywała liczby sprzed zrzutu, a lista serwerów surowe słowa z Fly. Mistrz bez zrzutów miał „0 drops survived”, a szybki gracz mógł trafić na dwie Morrow. Te poprawki sprawdziłem już tylko na udawanych komputerach.
 
 ## Moje decyzje, które możesz cofnąć
 
-- Kto od razu przeskoczy na prawdziwe piętro, dostaje stażystę z biura. Na jego plakietce jest ten, kto naprawdę ocalał.
+- Kto od razu przeskoczy na prawdziwe piętro, dostaje stażystę z biura, a na plakietce ma tego, kto naprawdę ocalał.
 - Wracający gracz nie słyszy znowu „You will drop Kip”.
 - Na kubku Morrow jest „SO?”, bo „WELL?” się nie mieściło.
 - W licencji jesteś jako Filip Weber, a commity mają adres noreply.
 
-## Co się działo na Fly
+## Co jeszcze warto wiedzieć
 
-- W nocy przez pomyłkę powstał dodatkowy Sprite `g0xucxcf7`. Skasowałem go za Twoją zgodą. Poza nim kasujemy tylko `intern-*`.
-- Pełny zrzut na prawdziwych Sprite'ach trwał około 4 s: skasowanie z potwierdzonym 404 to 1,2 s, kopia 1,2 s. Pomiary są w `docs/noc/a-dowod.json`.
-
-## Działa w tle na laptopie
-
-Uruchomiłem program, który nie pozwala laptopowi zasnąć (sam kończy po 11 godzinach), oraz serwery gry na portach 5173 i 8797. Port 8787 należy do Twojego innego programu i go nie ruszam. Na początku nocy mój test wysłał tam przez pomyłkę kilka zapytań, więc mógł na chwilę zablokować logowanie PIN-em.
+- Na Fly stoją `boss` i dwóch stażystów, strona jest prywatna. Dodatkowy Sprite `g0xucxcf7` powstał przez pomyłkę i skasowałem go za Twoją zgodą.
+- W tle działa program, który nie pozwala laptopowi zasnąć (sam kończy po 11 godzinach), i serwer gry na porcie 8797.
+- Do grafiki doinstalował się `uv`, program do środowisk Pythona. Twój Python 3.14 jest nietknięty.
+- Na początku nocy mój test wysłał przez pomyłkę kilka zapytań do Twojego programu na porcie 8787, więc mógł na chwilę zablokować logowanie PIN-em.
