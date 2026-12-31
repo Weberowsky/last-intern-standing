@@ -1,5 +1,5 @@
-import type { Char, NarratorLine, Reply } from '@lis/core';
-import { replyFile, voiceFile } from '../../../content/src/voice-files.ts';
+import type { Char, NarratorLine, Email, Reply } from '@lis/core';
+import { mailFile, replyFile, voiceFile } from '../../../content/src/voice-files.ts';
 
 // Effects are synthesised, so there is nothing to download. Spoken lines are files, listed with their
 // lengths in audio/manifest.json. Without any files the browser's own voice reads the captions.
@@ -101,8 +101,10 @@ export const sound = {
   },
   /** An intern reads the reply out. Without a recording it stays a bubble: the browser's voice would be slower than reading. */
   reply(r: Reply | null) { const f = r && replyFile(r); return f && known?.[f] ? this.play(f, r.text, 1, 1) : 0; },
-  /** Fetches replies early, so that they start with the bubble and not after it. */
-  prepare(rs: (Reply | null)[]) { if (!mute) for (const r of rs) if (r && known?.[replyFile(r)]) void fetch(`${base}audio/${replyFile(r)}`).catch(() => {}); },
+  /** The sender reads the message out. Like a reply, it stays silent without a recording. */
+  mail(e: Email) { const f = mailFile(e.id); return known?.[f] ? this.play(f, e.text, 1, 1) : 0; },
+  /** Fetches the message and the replies early, so that they start with the bubble and not after it. */
+  prepare(rs: (Reply | null)[], e?: Email) { if (!mute) for (const f of [...(e ? [mailFile(e.id)] : []), ...rs.map((r) => r && replyFile(r))]) if (f && known?.[f]) void fetch(`${base}audio/${f}`).catch(() => {}); },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
   voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, { kip: 1.12, morrow: 0.86, dot: 0.94 }[c], { kip: 1.45, morrow: 1.0, dot: 1.2 }[c]); },
 };

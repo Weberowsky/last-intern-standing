@@ -38,7 +38,7 @@ The joke is the infrastructure.
 | The champion's memory | One file on its Sprite's disk. `/diary` shows it, read again after every drop |
 | The boss | A third Sprite that holds service grants for `intern` Sprites and no Fly token |
 | How interns think | The OpenRouter connector, allowed by label, with Claude Sonnet 5.6. No API key on any Sprite |
-| The narrator's voice | The Deepgram connector on `boss`. All 637 lines, including every reply on the practice floors, were recorded once with Flux voices and saved as files, so playing costs nothing |
+| The narrator's voice | The Deepgram connector on `boss`. All 648 lines, including every prepared message and every reply on the practice floors, were recorded once with Flux voices and saved as files, so playing costs nothing |
 
 Three Sprites is the free plan's limit, so the order matters: the loser has to be gone before the survivor can be copied. If `boss` is killed halfway through, it picks up at the same step and still ends with two interns.
 

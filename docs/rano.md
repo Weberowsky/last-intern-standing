@@ -59,7 +59,7 @@ Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer
 | Prawdziwe kasowanie i klonowanie | działa, 5 zrzutów z rzędu i 1 przez przeglądarkę |
 | Zabicie `boss` w trakcie zrzutu | wraca z dwoma stażystami |
 | Odpowiedzi AI | działają na prawdziwym piętrze i przy własnym powodzie („Say it your way”) |
-| Głosy | nagrane, 637 kwestii, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
+| Głosy | nagrane, 648 kwestii, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
 | Poranna praca mistrza | działa po ręcznym uruchomieniu, budzik jest wstrzymany |
 | Kopia na GitHub Pages | buduje się i działa, z nagraniem prawdziwego zrzutu z AI |
 | README | szkic bez linków. Zdanie o pracy co rano będzie prawdą dopiero po punkcie 3 |

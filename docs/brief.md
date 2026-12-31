@@ -72,6 +72,8 @@ Trzy rundy, razem około 50 sekund. Działa w całości w przeglądarce na przyg
 
 W poniedziałek walczą Kip i Morrow. Od wtorku ocalały walczy z własną kopią. Poprawka jest przesadzona tylko w pierwszej rundzie kopii. Jeśli kopia przeżyje, poprawka się uspokaja i zostaje na stałe.
 
+**Wiadomości czytają nadawcy** (decyzja z 31 grudnia). Każda gotowa wiadomość ma własny głos (szef, ciocia, znajomy, właścicielka mieszkania…). Kolejność: narrator, wiadomość, stażyści. Dotknięcie pokoju przeskakuje dalej. Wiadomości wpisanej przez gracza nie czytamy.
+
 **Własny powód: „Say it your way”** (decyzja z 31 grudnia). W poniedziałek i wtorek pod gotowymi powodami jest przycisk, po którym gracz wpisuje powód sam (do 80 znaków). Model pisze ostatnie słowa, powitanie kopii i jej odpowiedzi na kolejne dni. Tekst gracza idzie tylko do modelu, nigdzie go nie zapisujemy i nie trafia do mistrza. Limit: 6 na osobę i 200 na dzień. Gdy AI nie odpowie, wchodzi najbliższy gotowy powód. Takie kopie nie mają głosu. W środę przycisku nie ma, bo nikogo już nie klonujemy.
 
 **Po środowym zrzucie nikogo nie klonujemy** (decyzja z 31 grudnia). Winda od razu jedzie na prawdziwe piętro, a jedzie nią **ocalały ze środy**. Środowy powód dostaje jako spokojną, stałą zasadę, bez przesady. Jeśli ocalał ten nowszy, jego przesadzona poprawka też się uspokaja. Ten sam stażysta jest potem na plakietce i w przycisku Rehire.

@@ -225,7 +225,7 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
   obeyed = undefined; prediction = undefined;
   rightAt = 0;
   set({ step: 'mail', both: false, who: null, reason: null, poked: null, replies: { L: replyOf(state.pair.L, e.id), R: replyOf(state.pair.R, e.id) } });
-  sound.prepare([state.replies.L, state.replies.R].filter((r) => !r?.own));
+  sound.prepare([state.replies.L, state.replies.R].filter((r) => !r?.own), e);
   say();
   // Each of them reads its own reply. A tap on the room, or a lever, is always faster than they are.
   const right = () => {
@@ -246,7 +246,12 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
     if (spoken > soon + 600) later(soon, () => { set({ both: true }); sound.pop(); rightAt = performance.now(); });
     beat2(Math.max(soon, spoken + 250), right);
   };
-  beat2(pace(firstBeat ?? 2600), () => whenQuiet(left), left);
+  // First the narrator, then the message in the voice of whoever sent it, then the interns.
+  const read = () => {
+    const spoken = sound.mail(e); if (!spoken) return left();
+    set({ say: '' }); beat2(spoken + 350, left);
+  };
+  beat2(pace(firstBeat ?? 2600), () => whenQuiet(read), left);
 }
 
 /** The next thing in line, which an impatient player can have at once. */
@@ -560,7 +565,7 @@ export async function ask(message: string, preset?: Email) {
   stop(); sound.hush();
   setReal({ message: preset?.text ?? message, from: preset?.from ?? 'Your message', silent: null, draft: '' });
   set({ step: 'think', say: '' });
-  const odd = preset ? null : oddOf(message);
+  const odd = preset ? null : oddOf(message), spoken = preset ? sound.mail(preset) + 300 : 0;
   if (odd) narrate('oddMessage', 500, true, { message: odd });
   const q = preset ? { preset: preset.id } : { message };
   const answer = async () => {
@@ -570,7 +575,7 @@ export async function ask(message: string, preset?: Email) {
     const t = await floor.enter(state.mine!); if (!t) return null;
     setReal({ ticket: t.ticket }); return floor.ask(t.ticket, q);
   };
-  const [a] = await Promise.all([answer(), wait(odd ? 2800 : 1500)]);
+  const [a] = await Promise.all([answer(), wait(Math.max(odd ? 2800 : 1500, spoken))]);
   if (!a) return nobodyWrote();
   muted = 0;
   setReal({ answers: { L: a.left, R: a.right }, silent: a.silent ?? null, trouble: null });
