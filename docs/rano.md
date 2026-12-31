@@ -28,7 +28,7 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 
 ## Zrobione 31 grudnia: film
 
-- **Nowa wersja:** miniatura 3D, 101 sekund, poprawiona po dwóch rundach z agentami w roli widzów, `film/out/ad/ad.mp4`. Plan ujęć jest w `docs/zgloszenie.md`. Stara, rysunkowa: `film/out/film.mp4`.
+- **Nowa wersja:** miniatura 3D, 106 sekund, poprawiona po dwóch rundach z agentami w roli widzów, `film/out/ad/ad.mp4`. Plan ujęć jest w `docs/zgloszenie.md`. Stara, rysunkowa: `film/out/film.mp4`.
 - Meble, tekstury i próbki orkiestry w nowej wersji są z bibliotek CC0 (Poly Haven, VSCO 2 CE). Spis w `film/ad/README.md`.
 - Do filmu poszedł prawdziwy zrzut nr 6: zniknął `intern-b0067076` (Kip II), mistrzem jest Morrow III.
 - **Do sprawdzenia przez Ciebie:** dźwięk. Ja go nie słyszę, sprawdziłem tylko głośność i transkrypcję.

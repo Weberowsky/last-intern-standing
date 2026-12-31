@@ -1,6 +1,6 @@
 # The ad
 
-About 101 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
+About 106 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
 
 | File | What it does |
 |---|---|
