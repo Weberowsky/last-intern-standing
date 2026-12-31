@@ -1,0 +1,43 @@
+# The whole ad as one list. Every program reads its times from here.
+import sys, os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from ears import V, W, A, env, load, SR
+FPS=24
+# shot: seconds, and who speaks: (when, file, from, to, who, caption)
+S=[
+ ('intro',6.2,[(1.0,V+'kip-2.wav',0,.80,'N','This is Kip.'),(1.92,V+'kip-2.wav',.86,None,'N','Kip is an AI agent.'),(3.3,V+'hi-2.wav',0,None,'K',"Hi! I'm so happy to be here!")]),
+ ('lever',1.9,[(.35,V+'lever-3.wav',0,None,'N','This is a lever.')]),
+ ('glance',2.8,[(1.2,V+'forme-3.wav',0,None,'K','Oh! Is that for me?')]),
+ ('pull',1.0,[]),
+ ('open',1.9,[(.52,V+'thanks-1.wav',0,None,'K','Thank you!')]),
+ ('fall',4.2,[(.08,W+'sorry-2.wav',0,None,'K','Sorry! Excuse me! Sorry! Coming through!')]),
+ ('land',1.6,[]),
+ ('title',4.2,[(2.05,V+'title-1.wav',0,None,'N','')]),
+ ('mail',4.5,[(.25,V+'email-1.wav',0,None,'N','You get an awkward email.'),(1.95,A+'mail/mon1.mp3',0,None,'B','')]),
+ ('kip',4.15,[(.12,A+'replies/kip-mon1-calm.mp3',0,None,'K',"Absolutely! So sorry I didn't offer first. I can also do Sunday. Sorry!")]),
+ ('morrow',2.6,[(.65,A+'replies/morrow-mon1-calm.mp3',0,None,'M','No. Best, M.')]),
+ ('phone',5.9,[(.45,V+'reply-3.wav',2.36,None,'N','You drop the worse one.'),(2.75,V+'game-1.wav',0,'gap','N',"It's a game."),(4.75,V+'game-1.wav','gap',None,'N','Until Thursday.')]),
+ ('thursday',3.6,[(.75,V+'real-1.wav',0,1.55,'N',"On Thursday, they're real."),(2.25,V+'real-1.wav',1.62,3.22,'N','Two AI agents.')]),
+ ('machine',2.5,[(.35,V+'real-1.wav',3.32,None,'N','Each on its own computer.')]),
+ ('drop',6.2,[(.25,V+'drop-2.wav',0,None,'N','Drop one, and its computer is deleted.')]),
+ ('gone',4.5,[(2.05,V+'checked-1.wav',0,None,'N','We checked.'),(3.55,V+'twice-1.wav',0,None,'N','Twice.')]),
+ ('job',5.2,[(.35,V+'job-1.wav',0,None,'N','The last one standing gets the job.'),(3.75,V+'no-2.wav',0,None,'M','No.')]),
+ ('boss',4.3,[(.45,V+'boss-1.wav',0,.60,'N','So.'),(1.25,V+'boss-1.wav',.70,None,'N','What kind of boss are you?')]),
+ ('plunge',1.5,[]),
+ ('end',7.0,[(.9,W+'visit-2.wav',0,None,'K','Boss! You came to visit!')]),
+]
+D={n:d for n,d,_ in S}; N={n:round(d*FPS) for n,d,_ in S}; T={}; _t=0
+for n,_,_ in S: T[n]=_t; _t+=N[n]/FPS
+END=_t
+def cutpoint(f):   # the quietest moment in the middle of a line
+    import numpy as np; e=env(f,50); a,b=int(len(e)*.25),int(len(e)*.70); k=np.convolve(e,np.ones(5)/5,'same'); return (a+int(k[a:b].argmin()))/50
+def bounds(f,a,b): return (cutpoint(f) if a=='gap' else a),(cutpoint(f) if b=='gap' else (b if b is not None else len(load(f))/SR))
+def loud(shot,who,t):   # how loudly WHO speaks t seconds into the shot, 0..1
+    v=0
+    for at,f,a,b,w,_ in dict((n,s) for n,_,s in S)[shot]:
+        if w==who:
+            a,b=bounds(f,a,b); u=t-at+a
+            if a<=u<b: e=env(f,24); v=max(v,e[min(len(e)-1,int(u*24))]/(e.max()+1e-9))
+    return v
+if __name__=='__main__':
+    for n in T: print(f'{T[n]:6.2f} {N[n]:4d} {n}')
+    print(round(END,2),'s',sum(N.values()),'frames')

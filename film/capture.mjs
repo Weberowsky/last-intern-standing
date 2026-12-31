@@ -1,11 +1,12 @@
 // Films the real page frame by frame. The page's clock only moves when the camera asks for the next frame, so nothing stutters.
-//   node film/capture.mjs practice|clone|real      -> film/frames/ui-NAME/NNNN.jpg (3840x2160) + log.json
+//   node film/capture.mjs practice|clone|real|phone      -> film/frames/ui-NAME/NNNN.jpg (3840x2160) + log.json
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 const name = process.argv[2], base = process.argv.slice(3).find((x) => x.startsWith('http')) ?? 'http://localhost:8797/', FPS = 60, dir = `film/frames/ui-${name}`, dry = process.argv.includes('dry');
+const [W, H] = name === 'phone' ? [390, 844] : [1280, 720];
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 const real = name === 'real' ? JSON.parse(readFileSync('film/out/real.json', 'utf8')) : null;
-const b = await chromium.launch({ channel: 'chrome', headless: true }), p = await (await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: dry ? 1 : 3 })).newPage();
+const b = await chromium.launch({ channel: 'chrome', headless: true }), p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dry ? 1 : 3 })).newPage();
 p.on('pageerror', (e) => console.log('ERROR', e.message));
 await p.addInitScript(() => {
   let now = 0, id = 1; const q = new Map(), raf = new Map(), t0 = Date.now(), RAF = requestAnimationFrame.bind(window), MC = MessageChannel;
@@ -41,7 +42,7 @@ const mark = async (what, sel) => { const r = sel ? await p.locator(sel).first()
 async function roll(n, until) {
   for (let i = 0; i < n; i++) {
     const [, s] = await p.evaluate((d) => window.__tick(d), 1000 / FPS); if (s !== last) { log.push({ f, step: s }); console.log(f, 'step', s); last = s; }
-    if (!dry) { const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, optimizeForSpeed: true, captureBeyondViewport: false, clip: { x: 0, y: 0, width: 1280, height: 720, scale: Number(process.env.K ?? 3) } }); writeFileSync(`${dir}/${String(f).padStart(4, '0')}.jpg`, Buffer.from(data, 'base64')); }
+    if (!dry) { const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, optimizeForSpeed: true, captureBeyondViewport: false, clip: { x: 0, y: 0, width: W, height: H, scale: Number(process.env.K ?? 3) } }); writeFileSync(`${dir}/${String(f).padStart(4, '0')}.jpg`, Buffer.from(data, 'base64')); }
     f++; if (until && s === until) return;
   }
 }
@@ -51,11 +52,11 @@ const lis = (f, a) => p.evaluate(f, a);
 if (name !== 'real') {
   // A Monday, straight from the first email.
   await quiet(5); await lis(() => { const d = window.lis; d.debugJump({ step: 'wide' }); d.skipIntro(); }); await quiet(3);
-  if (name === 'practice') {
+  if (name === 'practice' || name === 'phone') {
     await lis(() => window.lis.debugJump({ say: '', step: 'mail' })); await quiet(80); await roll(60);
     await lis(() => window.lis.debugJump({ step: 'left' })); await roll(100); await lis(() => window.lis.debugJump({ step: 'right', both: true })); await roll(60); await lis(() => window.lis.debugJump({ step: 'pick' })); await roll(70); await mark('kip', '.two button:nth-of-type(1)');
-    await tap('.two button >> nth=1'); await lis(() => window.lis.debugJump({ say: "And the boss dropped Kip. No. That's Morrow. The boss is holding the wrong lever." })); await roll(75);
-    const i = await p.locator('.list button').evaluateAll((l) => l.findIndex((x) => /cold/i.test(x.textContent))); await tap(`.list button >> nth=${Math.max(i, 0)}`); await roll(150);
+    await tap('.two button >> nth=1'); await lis(() => window.lis.debugJump({ say: name === 'phone' ? '' : "And the boss dropped Kip. No. That's Morrow. The boss is holding the wrong lever." })); await roll(name === 'phone' ? 40 : 75);
+    const i = await p.locator('.list button').evaluateAll((l) => l.findIndex((x) => /cold/i.test(x.textContent))); await tap(`.list button >> nth=${Math.max(i, 0)}`); await roll(name === 'phone' ? 290 : 150);
   } else {
     await lis(() => { const d = window.lis, s = d.state, keep = s.pair.L; d.debugJump({ say: '', step: 'clone', who: 'R', reason: 'cold', gen: 2, greeting: "Hi! I'm Kip II! I love you. Warm enough?", pair: { L: keep, R: { char: 'kip', gen: 2, settled: ['cold'], fresh: 'cold' } }, drops: [{ day: 0, dropped: s.pair.R, survivor: keep, reason: 'cold' }] }); }); await roll(190);
   }

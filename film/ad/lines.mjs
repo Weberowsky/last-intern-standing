@@ -1,0 +1,27 @@
+// The words of the ad. Same cast as content/voice.ts, three takes of each.
+//   node film/ad/lines.mjs     -> film/out/ad/voice (Deepgram connector, inside boss)
+import { join } from 'node:path';
+import { root } from '../../ops/lib.mjs';
+import { record } from '../../ops/tts.mjs';
+
+const N = { model: 'flux-rufus-en' }, KIP = { model: 'flux-jordan-en', expressivity: 1 }, MORROW = { model: 'flux-sienna-en', expressivity: -1 };
+export const LINES = {
+  kip: [N, 'This is Kip. Kip is an AI agent.'],
+  lever: [N, 'This is a lever.'],
+  title: [N, 'Last Intern Standing.'],
+  email: [N, 'You get an awkward email.'],
+  reply: [N, 'Two AI interns reply. You drop the worse one.'],
+  game: [N, "It's a game. Until Thursday."],
+  real: [N, "On Thursday, they're real. Two AI agents. Each on its own computer."],
+  drop: [N, 'Drop one, and its computer is deleted.'],
+  checked: [N, 'We checked.'],
+  twice: [N, 'Twice.'],
+  job: [N, 'The last one standing gets the job.'],
+  boss: [N, 'So. What kind of boss are you?'],
+  hi: [KIP, "Hi! I'm so happy to be here!"],
+  forme: [KIP, 'Oh! Is that for me?'],
+  thanks: [KIP, 'Thank you!'],
+  no: [MORROW, 'No.'],
+};
+const jobs = Object.entries(LINES).flatMap(([k, [v, text]]) => [1, 2, 3].map((n) => ({ file: `${k}-${n}.wav`, ...v, text })));
+record(jobs, join(root, 'film', 'out', 'ad', 'voice'), 'film2');
