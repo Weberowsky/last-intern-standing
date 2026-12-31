@@ -1,6 +1,7 @@
 # Colour, glow, grain, captions, titles, sound: film/frames/ad -> film/out/ad/ad.mp4
 #   python film/ad/edit.py [still T...] [draft] [from A to B]
 import sys, os, glob, subprocess, math, numpy as np, cv2
+import collections
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
 import plan; from plan import T, N, S, FPS
@@ -101,6 +102,10 @@ if __name__=='__main__':
         sys.exit()
     n=sum(N.values()); lo,hi=(round(float(a[a.index('from')+1])*FPS),round(float(a[a.index('to')+1])*FPS)) if 'from' in a else (0,n); out=O+('draft.mp4' if DR else 'ad.mp4')
     ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(lo/FPS),'-i',O+'mix.wav','-map','0:v','-map','1:a','-t',str((hi-lo)/FPS),'-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-c:a','aac','-b:a','256k','-movflags','+faststart',out],stdin=subprocess.PIPE)
-    with ProcessPoolExecutor(10) as ex:
-        for b in ex.map(job,range(lo,hi),chunksize=4): ff.stdin.write(b)
+    with ProcessPoolExecutor(8) as ex:      # at most 20 finished frames wait for the encoder, 6 MB each
+        q=collections.deque()
+        for i in range(lo,hi):
+            q.append(ex.submit(job,i))
+            if len(q)>=20: ff.stdin.write(q.popleft().result())
+        while q: ff.stdin.write(q.popleft().result())
     ff.stdin.close(); ff.wait(); print(out,(hi-lo)/FPS,'s')
