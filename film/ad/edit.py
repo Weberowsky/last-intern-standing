@@ -26,7 +26,7 @@ def over(im,l,k=1.):
 # ---------- the real game, filmed from the page (film/capture.mjs): one genuine drop, only the waiting is cut ----------
 UI=R+'/film/frames/ui-real/'
 PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.4,509),(10.4,511)]      # seconds into the shot -> frame on disk
-VIEW=[(0,640,487,540),(1.10,492,272,965),(5.0,648,141,500),(8.8,662,560,560)]                       # from when: middle and width of the picture, in page points
+VIEW=[(0,640,528,560),(1.10,492,272,965),(5.0,648,141,500),(8.8,662,560,560)]                       # from when: middle and width of the picture, in page points
 sm=lambda k: k*k*k*(k*(6*k-15)+10)
 def view(t,V_,d=.45):
     at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
@@ -86,8 +86,11 @@ def frame(i):
         if k>0:
             if 'dark' not in _l: gy=np.clip(1-(np.arange(H)-300)/330,0,1)[:,None]; _l['dark']=(gy*gy*(3-2*gy)*np.exp(-((np.arange(W)-W/2)/760.)**4)[None])[...,None].astype(np.float32)
             x=x*(1-.62*_l['dark']*ss(u,2.2,3.2))
-            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,350,'mm'),('Play it in your browser. Built on Fly.io Sprites. Voices by Deepgram.',32,(255,247,232,250),W/2,424,'mm')],.75)
+            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,350,'mm'),('Play it in your browser. Built on Fly.io Sprites. Voices by Deepgram.',36,(255,247,232,250),W/2,424,'mm')],.75)
             x=x*(1-.30*k*(1-np.clip((np.mgrid[0:H,0:1][0]/H-.30)/.35,0,1))[...,None].astype(np.float32)); x=over(x,_l['e'],k); x=over(x,_l['u'],ss(u,2.8,3.2))
+        if u>4.35:      # the game's own answer for somebody who has just been dropped
+            if 'badge' not in _l: b=cv2.imread(R+'/web/public/share/former-morrow.png').astype(np.float32)[28:602,28:1172]/255; h,w=b.shape[:2]; m=np.zeros((h*2,w*2),np.float32); r=58; cv2.rectangle(m,(r,0),(w*2-r,h*2),1,-1); cv2.rectangle(m,(0,r),(w*2,h*2-r),1,-1); [cv2.circle(m,(X,Y),r,1,-1,cv2.LINE_AA) for X in(r,w*2-r) for Y in(r,h*2-r)]; m=cv2.resize(m,(w,h),interpolation=cv2.INTER_AREA); _l['badge']=(b*m[...,None],m)
+            b,m=_l['badge']; k=min(1,(u-4.35)/.22); z=(.70+.55*(1-k)**2); an=math.radians(-3-5*(1-k)); h,w=m.shape; ca,sa=z*math.cos(an),z*math.sin(an); M_=np.float32([[ca,-sa,W/2-10-ca*w/2+sa*h/2],[sa,ca,838-sa*w/2-ca*h/2]]); B_=cv2.warpAffine(b,M_,(W,H),flags=cv2.INTER_AREA); A2=cv2.warpAffine(m,M_,(W,H),flags=cv2.INTER_AREA)[...,None]*min(1,k*3); sh=cv2.GaussianBlur(np.roll(A2,(16,8),(0,1))[...,0],(0,0),16)[...,None]*.55; x=x*(1-sh)*(1-A2)+B_*min(1,k*3)
         x*=1-ss(u,D_['end']-.4,D_['end']-.02)
     if n=='phone' and .1<u:
         if 'g' not in _l: _l['g']=layer([('The real game',36,(255,247,232,235),64,1024,'lm')])
@@ -100,8 +103,14 @@ def frame(i):
         x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
         lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)),th>0)
     c=cap(t)
+    if n=='machine' and u>.75:
+        if 'fly2' not in _l: _l['fly2']=pill('A real Fly.io Sprite',40,176)
+        x=over(x,_l['fly2'],ss(u,.75,1.0))
     if c:
-        if n=='phone':      # the game has its own words at the bottom of the phone
+        if n=='machine':    # the name plate is at the bottom of this one
+            if 'p'+c not in _l: _l['p'+c]=pill(c,46,84)
+            x=over(x,_l['p'+c])
+        elif n=='phone':      # the game has its own words at the bottom of the phone
             if 'p'+c not in _l: _l['p'+c]=pill(c,50,76 if u<1.6 else 1000)
             x=over(x,_l['p'+c])
         else:
