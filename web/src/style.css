@@ -145,6 +145,10 @@ form { display: grid; gap: 10px } textarea, .own input { width: 100%; padding: 1
 .badge .big, .plain { color: var(--ink) } .badge .big { min-height: 54px; box-shadow: 0 4px 0 #000 }
 .plain { min-height: 44px; padding: 0 12px; background: #fff; border: var(--line); border-radius: 9px; font-size: .92em; font-weight: 700; } .row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px }
 .badge .link { justify-self: center }
+.rules { position: absolute; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: 50%; width: max-content; max-width: min(340px, calc(100% - 24px)); transform: translateX(-50%); padding: 9px 13px 11px; background: var(--yellow); color: var(--ink); border: var(--line); border-radius: 12px; font-size: 15px; animation: rules-in .3s .5s ease-out backwards; pointer-events: none }
+.rules p { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px } .rules span { padding: 2px 9px; background: #fff; border: 2px solid var(--ink); border-radius: 99px; font-size: .87em; font-weight: 700 }
+.rules s { text-decoration: none; background: linear-gradient(#d8431a, #d8431a) 0 55% / 100% 3px no-repeat; animation: rules-cross .35s 1.3s ease-out backwards } .rules .new span { animation: rules-pop .3s 1.7s cubic-bezier(.3, 1.6, .5, 1) backwards }
+@keyframes rules-in { from { opacity: 0; transform: translate(-50%, -16px) } } @keyframes rules-cross { from { background-size: 0 3px } } @keyframes rules-pop { from { opacity: 0; transform: scale(.6) } }
 .sound { display: grid; gap: 8px; padding: 10px 12px 12px; background: var(--yellow); color: var(--ink); border: var(--line); border-radius: 12px } .sound h3 { margin: 0; font-size: .95em }
 .sound ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px } .sound li { padding: 3px 9px; background: #fff; border: 2px solid var(--ink); border-radius: 99px; font-size: .84em; font-weight: 700 }
 .desk .badge { grid-template-columns: auto minmax(300px, 420px); align-items: center; justify-content: center; gap: 56px; padding: 90px 40px 40px } .desk .badge canvas { height: min(78svh, 900px) }

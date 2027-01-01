@@ -40,6 +40,7 @@ export const LINES = {
   really: [N, 'Really deleted.'],
   momA: [MORROW, 'Endorsing you for parenting is difficult, as I was the project.'],
   momB: [KIP, "Hi Mom! Absolutely! So sorry I haven't endorsed you sooner! Parenting, done!"],
+  loop: [N, 'Drop one. Say why. Copy the other. Every round, it learns how you want to sound.'],
   again: [N, 'Too many sorrys. Again.'],
   both: [N, 'Practice is over. Both are back. This time, one stays gone.'],
   sorrys: [N, 'Too many sorrys.'],

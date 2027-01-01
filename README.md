@@ -6,7 +6,7 @@ A personal agent that drafts replies to the messages you avoid. You train it by 
 
 ![The office](web/public/share/home.png)
 
-**Play it:** https://boss-bfj3g.sprites.app · **Video, 2:06:** [docs/film.mp4](docs/film.mp4)
+**Play it:** https://boss-bfj3g.sprites.app · **Video, 2:11:** [docs/film.mp4](docs/film.mp4)
 
 Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing gets the 8:00 shift and drafts replies to the messages left on my desk.
 
@@ -23,7 +23,7 @@ There is also an ending for people who refuse to choose, and a third intern, Dot
 
 ## What you take home
 
-Choosing the worse of two replies and saying why is also how you tell an assistant what you want. So the game keeps score of your complaints and turns them around:
+Choosing the worse of two replies and saying why is also how you tell an assistant what you want. So after every drop the game crosses out your complaint and writes the rule next to it. Drop one, say why, copy the other: every round, it learns how you want to sound. At the end you keep:
 
 - **The reply you kept**, without the intern's signature, in a new Gmail message or on your clipboard. No account is connected. Only the text travels, and you press send.
 - **How you want to sound**, for example "No apologies. One warm sentence." One button copies it as instructions for ChatGPT, Claude or any other assistant. Three or four choices are a starting point, not a portrait. It also tells the assistant not to make up facts.

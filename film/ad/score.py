@@ -101,7 +101,7 @@ for i,n in enumerate(('D5','F#5','A5','D6')): note('harp',n,t+2.0+.07*i,.7,g=.4)
 # he is back, and not alone
 sneak(T['back']+.05,T['morrow']-.05,tune=1,v=.46,ins='cl')
 t=T['morrow']; sneak(t+.1,t+2.6,v=.42,ch=False); note('bsn','D2',t+2.7,.6,dur=.25,g=.6); [note('bsn',n,t+4.25+i*.2,.6,dur=.14,g=.6) for i,n in enumerate(('A1','D2'))]
-sneak(T['phone']+.05,T['phone']+3.4,tune=1,v=.50,ins='cl',oct_=0); stab(T['phone']+3.52,('D2','A2'),.6,.45); t=T['clone']; sneak(t+.05,t+5.4,v=.42,ch=False); sneak(t+5.5,t+9.1,tune=1,v=.50,ins='cl',oct_=0)
+sneak(T['phone']+.05,T['phone']+3.4,tune=1,v=.50,ins='cl',oct_=0); stab(T['phone']+3.52,('D2','A2'),.6,.45); t=T['clone']; sneak(t+.05,t+5.4,v=.42,ch=False); sneak(t+5.5,t+9.1,tune=1,v=.50,ins='cl',oct_=0); sneak(T['loop']+.05,T['loop']+6.3,tune=1,v=.46,ins='cl')
 # Thursday: low, slow, real
 t=T['thursday']; hit('gongHit_mf',t-.33,.45,dur=5); chord(('D2','A2'),t+.2,D['thursday']+D['machine']-.6,.4,.55,1.2,.4); chord(('D2','A2'),T['drop'],SM.PULL-.4,.4,.5,.5,.3)
 
@@ -165,7 +165,7 @@ for a,b in((.02,.28),(.32,.72),(.76,1.15)):
 t=T['back']; hum(t+.02,1.0,.05,90); whoosh(t+.05,.9,.20,200,1800,True); fx(t+.98,thud(300,120,.05,.5),.45); beep(t+1.0,1568,.30,.08)
 for a in(T['land']+.75,T['clone']+2.15): click(a,.35); beep(a+.03,1318,.06,.08); beep(a+.10,1760,.10,.08)      # a complaint becomes a rule
 t=T['phone']; click(t+1.48,.45); click(t+3.46,.45); doors(t+3.54,.40); whoosh(t+3.54,2.3,.18); fx(t+6.05,thud(180,70,.05,.5),.35); doors(t+6.26,.5); whoosh(t+6.34,.6,.3); whoosh(t+6.95,.8,.25,300,3500,True)
-t=T['clone']; hum(t+.85,1.1,.05,90); whoosh(t+.95,.95,.22,200,1800,True); fx(t+1.95,thud(300,120,.05,.5),.45); beep(t+1.98,1568,.35,.10); beep(t+1.98,2349,.30,.05); [fx(t+x,thud(240,110,.03,.4),.25) for x in(7.20,7.5)]; clank(t+11.22,.55); fx(t+11.22,thud(90,36,.3,.3),.6)
+t=T['clone']; hum(t+.85,1.1,.05,90); whoosh(t+.95,.95,.22,200,1800,True); fx(t+1.95,thud(300,120,.05,.5),.45); beep(t+1.98,1568,.35,.10); beep(t+1.98,2349,.30,.05); [fx(t+x,thud(240,110,.03,.4),.25) for x in(7.20,7.5)]; k=T['loop']; [(click(k+x,.35),beep(k+x,f,.06,.07)) for x,f in((.25,784),(1.05,988),(1.85,1174))]; [(whoosh(k+x-.1,.4,.12,400,4000),click(k+x+.35,.35),beep(k+x+.38,1318,.06,.08),beep(k+x+.46,1760,.10,.08)) for x in(2.95,4.05)]; beep(k+5.4,1174,.06,.06); clank(k+6.42,.55); fx(k+6.42,thud(90,36,.3,.3),.6)
 t=T['thursday']; click(t+.22,.7); hum(t+.22,D['thursday']+D['machine']-.2,.05,60); hum(T['drop'],SM.TAUT+.8,.05,60); click(t+.62,.7); hum(t+.9,D['thursday']+D['machine']-.9,.035,150); hum(T['drop'],SM.TAUT+.8,.035,150); whoosh(T['machine']+.05,1.5,.12,300,2500)
 for a in np.arange(.9,D['thursday']+D['machine'],.31): beep(t+a+rs.rand()*.1,rs.choice([1568,1976,2093]),.025,.018)
 t=T['play']; whoosh(t-.05,.3,.2,400,5000); [click(t+x,.12) for x in np.arange(.04,1.02,.055)]; click(t+1.10,.3); whoosh(t+1.0,.4,.14,400,4000); beep(t+1.80,880,.06,.09); beep(t+1.88,1174,.09,.09); beep(t+4.40,784,.06,.09); beep(t+4.48,1046,.09,.09); whoosh(t+4.3,.3,.12,400,4000); whoosh(t+4.75,.35,.10,400,4000); whoosh(t+12.85,.35,.12,400,4000); click(t+14.05,.55); click(t+15.35,.5)

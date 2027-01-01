@@ -1,6 +1,6 @@
 # The ad
 
-About 126 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
+About 131 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
 
 | File | What it does |
 |---|---|
@@ -11,7 +11,7 @@ About 126 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated 
 | `shots.py` | What happens in each of the 22 miniature shots. |
 | `pictures.py` | Posters, screens and labels. |
 | `score.py` | Music and effects, composed in code, played on recorded orchestra samples. |
-| `edit.py` | The three full-screen scenes of the real game, the card that fills up with rules, the drawn email, colour, glow, grain, captions, titles, final file. |
+| `edit.py` | The three full-screen scenes of the real game, the card that fills up with rules, the learning loop, the drawn email, colour, glow, grain, captions, titles, final file. |
 | `taps.py` | The fingertip on the phone. |
 | `assets.py` | Fetches the borrowed models, surfaces and samples (about 1 GB). |
 | `lines.mjs` | Records the spoken lines (Deepgram connector). |

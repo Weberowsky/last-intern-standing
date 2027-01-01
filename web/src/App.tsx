@@ -5,6 +5,7 @@ import { layout } from './stage/geometry.ts';
 import { mailOf, REAL, Stage } from './stage/Stage.tsx';
 import { Panel } from './panel/Panel.tsx';
 import { Badge } from './badge/Badge.tsx';
+import { Rules } from './game/Rules.tsx';
 import { drawBadge } from './badge/draw.ts';
 import { Tour } from './tour/Tour.tsx';
 
@@ -80,7 +81,7 @@ export function App() {
             {!night && s !== 'ride' && (L.desk || !mail || s === 'clone') && <button onClick={() => d.skipToReal()}>{L.desk ? 'Skip to the real floor' : 'Real floor'}</button>}
           </nav>
         </header>
-        {night && s !== 'badge' && (L.desk || ((!mail || aside) && !d.kept())) && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
+        {night && s !== 'badge' && (L.desk || ((!mail || aside) && !d.kept() && !['rland', 'reveal'].includes(s))) && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
         {!night && !start && !deep && s !== 'wide' && L.desk && <div className="tag">Practice floor</div>}
 
         {!L.desk && <div ref={mailBox} className={`mail ${read ? 'read' : ''}`} style={{ top: L.mailTop, opacity: mail && s !== 'clone' && !aside ? 1 : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 || read ? 'small' : ''}>{mail?.text}</b></div>}
@@ -91,6 +92,7 @@ export function App() {
         {(s === 'wide' || s === 'testland') && <button className="skip" onClick={d.skipIntro}>Skip intro</button>}
 
         {s !== 'badge' && <div ref={panel} className="panel" data-hidden={moving} inert={moving} style={{ left: L.panelX, width: L.panelW }}><Panel st={st} /></div>}
+        <Rules st={st} />
         <div className="caption" style={{ opacity: moving && st.say ? 1 : 0 }}>{st.say}</div>
         {s === 'badge' && st.mine && <Badge st={st} />}
         <div className="rotate">Turn your phone upright. The interns fall downwards.</div>
