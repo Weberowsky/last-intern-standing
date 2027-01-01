@@ -1,11 +1,11 @@
 // Films the real page frame by frame. The page's clock only moves when the camera asks for the next frame, so nothing stutters.
-//   node film/capture.mjs practice|clone|real|phone      -> film/frames/ui-NAME/NNNN.jpg (3840x2160) + log.json
+//   node film/capture.mjs practice|clone|real|phone|keep      -> film/frames/ui-NAME/NNNN.jpg (3840x2160) + log.json
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 const name = process.argv[2], base = process.argv.slice(3).find((x) => x.startsWith('http')) ?? 'http://localhost:8797/', FPS = 60, dir = `film/frames/ui-${name}`, dry = process.argv.includes('dry');
 const [W, H] = name === 'phone' ? [390, 844] : [1280, 720];
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-const real = name === 'real' ? JSON.parse(readFileSync('film/out/real.json', 'utf8')) : null;
+const real = ['real', 'keep'].includes(name) ? JSON.parse(readFileSync('film/out/real.json', 'utf8')) : null;
 const b = await chromium.launch({ channel: 'chrome', headless: true }), p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dry ? 1 : 3 })).newPage();
 p.on('pageerror', (e) => console.log('ERROR', e.message));
 await p.addInitScript(() => {
@@ -39,17 +39,17 @@ if (real) {
 await p.goto(`${base}${real ? '?judge=film' : ''}`); await p.waitForTimeout(400);
 let f = 0; const log = [], cdp = await p.context().newCDPSession(p);
 const mark = async (what, sel) => { const r = sel ? await p.locator(sel).first().boundingBox() : null; log.push({ f, what, box: r && [r.x, r.y, r.width, r.height] }); console.log(f, what); };
-async function roll(n, until) {
+let roll = async (n, until) => {
   for (let i = 0; i < n; i++) {
     const [, s] = await p.evaluate((d) => window.__tick(d), 1000 / FPS); if (s !== last) { log.push({ f, step: s }); console.log(f, 'step', s); last = s; }
     if (!dry) { const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, optimizeForSpeed: true, captureBeyondViewport: false, clip: { x: 0, y: 0, width: W, height: H, scale: Number(process.env.K ?? 3) } }); writeFileSync(`${dir}/${String(f).padStart(4, '0')}.jpg`, Buffer.from(data, 'base64')); }
     f++; if (until && s === until) return;
   }
-}
+};
 const quiet = async (n) => { for (let i = 0; i < n; i++) { const [, s] = await p.evaluate((d) => window.__tick(d), 1000 / FPS); last = s; } };   // time passes, nothing is filmed
 const tap = async (sel) => { const h = p.locator(sel).first(); await mark(`tap ${sel}`, sel); await h.evaluate((e) => e.click()); };
 const lis = (f, a) => p.evaluate(f, a);
-if (name !== 'real') {
+if (!real) {
   // A Monday, straight from the first email.
   await quiet(5); await lis(() => { const d = window.lis; d.debugJump({ step: 'wide' }); d.skipIntro(); }); await quiet(3);
   if (name === 'practice' || name === 'phone') {
@@ -61,6 +61,8 @@ if (name !== 'real') {
     await lis(() => { const d = window.lis, s = d.state, keep = s.pair.L; d.debugJump({ say: '', step: 'clone', who: 'R', reason: 'cold', gen: 2, greeting: "Hi! I'm Kip II! I love you. Warm enough?", pair: { L: keep, R: { char: 'kip', gen: 2, settled: ['cold'], fresh: 'cold' } }, drops: [{ day: 0, dropped: s.pair.R, survivor: keep, reason: 'cold' }] }); }); await roll(190);
   }
 } else {
+  // keep: the same drop, filmed only from the moment after it. Monday and Tuesday are two practice answers.
+  const shown = roll; if (name === 'keep') roll = async (n, until) => { for (let i = 0; i < n; i++) { await quiet(1); if (until && last === until) return; } };
   await quiet(10); await p.getByRole('button', { name: /real floor/i }).first().evaluate((e) => e.click()); await quiet(30); await p.waitForTimeout(300); await quiet(60);
   await lis((mine) => window.lis.debugJump({ mine, say: '' }), real.mine); await roll(40);
   await tap('.panel .big'); await p.waitForTimeout(400); await roll(30, 'ask'); await quiet(20); await lis(() => window.lis.debugJump({ say: '' })); await roll(20);
@@ -68,6 +70,11 @@ if (name !== 'real') {
   for (let i = 1; i <= real.message.length; i++) { await ta.fill(real.message.slice(0, i)); if (i % 2 === 0 || i === real.message.length) await roll(real.message[i - 1] === ' ' ? 2 : 1); }
   await roll(16); await tap('.panel .big'); await p.waitForTimeout(500); await roll(400, 'rpick'); await roll(100); await lis(() => window.lis.debugJump({ say: "I don't know what happens next. That isn't a joke. The page is empty." })); await roll(110);
   await roll(1); await mark('L', '.two button:nth-of-type(1)'); await tap(`.two button >> nth=${real.lane === 'L' ? 0 : 1}`); await roll(40);
-  await tap('.list button >> nth=0'); await p.waitForTimeout(400); await roll(900, 'proof'); await roll(240);
+  await tap('.list button >> nth=0'); await p.waitForTimeout(400); await roll(900, 'proof'); await roll(name === 'keep' ? 20 : 240);
+  if (name === 'keep') {
+    await lis(() => { const d = window.lis, i = { char: 'kip', gen: 2, settled: [], fresh: null }; window.open = () => null; d.debugJump({ say: '', drops: [{ day: 0, dropped: i, survivor: i, reason: 'cold' }, { day: 1, dropped: i, survivor: i, reason: 'long' }] }); });
+    roll = shown; await roll(130); await tap('.gmail'); await roll(50);
+    await lis(() => window.lis.toBadge()); await lis(() => window.lis.debugJump({ say: '' })); await roll(70); await mark('style', '.sound button'); await roll(140);
+  }
 }
 writeFileSync(`${dir}/log.json`, JSON.stringify(log)); await b.close(); console.log(f, 'frames');

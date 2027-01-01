@@ -113,6 +113,8 @@ p=T['drop']+SM.PULL; hit('susCymb1-cresc-Short_v1',p-1.05,.5)
 t=T['play']; sneak(t+.02,t+9.4,tune=1,v=.42,low=True,ch=True,walk=False)
 # silence after the machine is gone; then the two checks
 note('cb','A1',T['gone']+1.8,.7,g=1.1); note('cb','D2',T['gone']+3.30,.7,g=1.1)
+# what you take home: the tune again, lightly
+t=T['keep']; sneak(t+.05,t+D['keep']-.15,tune=1,v=.42,ch=True); note('gl','A6',t+5.15,.5,g=.3); note('gl','D7',t+5.27,.5,g=.3)
 # the winner: a very small fanfare
 t=T['job']; fan=[('D4',0),('D4',.17),('D4',.34),('F#4',.52),('A4',.86),('F#4',1.10),('A4',1.27),('D5',1.45)]
 for n,a in fan: note('tr',n,t+.95+a,.6,dur=.13 if n!='D5' else .7,g=.5); note('tb',m(n)-12,t+.95+a,.5,dur=.13 if n!='D5' else .7,g=.38)
@@ -168,6 +170,7 @@ t=T['play']; whoosh(t-.05,.3,.2,400,5000); [click(t+x,.12) for x in np.arange(.0
 t=T['drop']; clank(t+SM.PULL+.07); doors(t+SM.PULL+.12); whoosh(t+SM.PULL+.3,.6,.4); k=t+SM.TAUT; fx(k,thud(320,150,.05,.9),.45); n=int(.62*SR); fx(k,bp(noise(.62),250,2200)*(.4+.6*np.abs(np.sin(np.arange(n)*.012)))*np.linspace(.3,1,n)**1.2,.48); beep(k+.40,300,.16,.12); beep(k+.56,180,.12,.10)
 whoosh(k+.72,.8,.35,120,900); c=k+1.5; fx(c,thud(85,30,.35,.9),1.0); hit('Anvil_Hit1_v3_Sum',c+.02,.25,b='fx',rate=.4,dur=1.2); hit('BrakeDrum1_Hammer_v3_Sum',c+.12,.28,b='fx',rate=.5,dur=1.); hit('gongHit_p',c,.22,b='fx',dur=2.2); fx(c+.34,bp(noise(.7),500,5000)*env(int(.7*SR),.003,.13),.16); hit('Triangle6-Hit_v1_rr1_Sum',c+.75,.12,b='fx',dur=.8)
 t=T['gone']; hum(t,4.4,.018,120); beep(t+3.30,392,.12,.13); beep(t+3.42,294,.22,.13); [click(t+x,.10) for x in(.06,.13,.2,.27,.34,.41)]; beep(t+.55,1046,.08,.10); [click(t+x,.10) for x in(1.05,1.11,1.18,1.25)]; beep(t+1.75,392,.12,.13); beep(t+1.90,294,.22,.13); t=T['proof']; whoosh(t-.05,.25,.2,400,5000); beep(t+.05,392,.10,.10); beep(t+.17,294,.24,.10)
+t=T['keep']; click(t+2.35,.5); beep(t+2.42,1174,.09,.09); whoosh(t+2.8,.4,.2,400,5000); [click(t+x,.3) for x in(5.10,5.22,5.34)]
 t=T['job']; whoosh(t+1.0,.8,.22,300,2600,True); fx(t+2.62,thud(500,160,.03,1.),.55); fx(t+2.63,bp(noise(.4),1500,9000)*env(int(.4*SR),.002,.07),.30); paper(t+2.8,2,.07)
 t=T['boss']; clank(t+3.50); doors(t+3.54); whoosh(t+3.9,.8+D['plunge'],.55,120,1700,True); [whoosh(T['plunge']+x,.25,.4,300,4000) for x in(.15,.55,.85,1.12)]
 t=T['end']; fx(t,thud(100,34,.25,.5),1.); boing(t+.03,.30); paper(t+.2,2.5,.10); whoosh(t+.3,.4,.14,300,2500); whoosh(t+2.0,.4,.12,300,2500); whoosh(t+4.2,.3,.2,400,3500); fx(t+4.55,thud(220,80,.06,.6),.6)

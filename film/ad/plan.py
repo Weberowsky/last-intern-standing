@@ -23,6 +23,7 @@ S=[
  ('drop',5.7,[(.25,V+'drop-2.wav',0,None,'N','Drop one, and its computer is deleted.')]),
  ('gone',4.5,[(.15,V+'looked-2.wav',0,1.20,'N','This part is real.'),(1.50,V+'looked-2.wav',1.20,2.06,'N','We looked for it.'),(2.70,V+'looked-2.wav',2.08,None,'N',"It's gone.")]),
  ('proof',2.0,[]),
+ ('keep',7.2,[(.30,V+'keep-1.wav',0,None,'N','You keep the better reply.'),(3.10,V+'style-1.wav',0,1.75,'N','And everything you complained about'),(5.10,V+'style-1.wav',2.08,None,'N','becomes your style.')]),
  ('job',5.2,[(.35,V+'email2-1.wav',0,2.02,'N','The last one standing gets the job.'),(2.50,V+'email2-1.wav',2.10,None,'N','Answering email.'),(3.75,V+'no-2.wav',0,None,'M','No.')]),
  ('boss',4.3,[(.45,V+'boss-1.wav',0,.60,'N','So.'),(1.25,V+'boss-1.wav',.70,None,'N','What kind of boss are you?')]),
  ('plunge',1.5,[]),

@@ -125,8 +125,8 @@
   {"id":"badge-kip","event":"badge","when":{"mondayDropped":"kip"},"text":"You dropped Kip on Monday, just as I wrote it. I think about that day a lot.","audio":"badge-kip.mp3","priority":3},
   {"id":"badge-morrow","event":"badge","when":{"mondayDropped":"morrow"},"text":"I've forgiven you for Morrow. It took a whole chapter. You're not allowed to read it.","audio":"badge-morrow.mp3","priority":3},
   {"id":"share","event":"share","text":"And the boss told everyone. Good. I was running out of bosses.","audio":"share.mp3","priority":1},
-  {"id":"rehire","event":"rehire","text":"In the end, the boss wanted one back. They always do. It's my favourite part.","audio":"rehire.mp3","priority":1},
-  {"id":"end","event":"end","text":"The end. You may go. You won't, though, will you. There's a button that says Play again.","audio":"end.mp3","priority":1},
+  {"id":"rehire","event":"rehire","text":"So the boss took the rules home. I wrote most of them. I'm not expecting a card.","audio":"rehire.mp3","priority":1},
+  {"id":"end","event":"end","text":"It took a trapdoor, but the boss finally knew how they wanted to sound. I knew on Tuesday.","audio":"end.mp3","priority":1},
 
   {"id":"mind-1","event":"mindChanged","when":{"times":1},"text":"The boss pulled the lever. The boss put it back. Do you know what that does to a sentence?","audio":"mind-1.mp3","priority":2},
   {"id":"mind-2","event":"mindChanged","when":{"times":2},"text":"Up again. Down again. I've started writing your part in chalk.","audio":"mind-2.mp3","priority":2},

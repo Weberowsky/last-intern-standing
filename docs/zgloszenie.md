@@ -4,7 +4,7 @@ Strona i repo są publiczne od 1 stycznia. Post i formularz wysyła Filip.
 
 ## Formularz: opis
 
-> Raise your own AI intern by dropping the ones you don't like through a trapdoor, then face the reigning champion on the real floor: two agents on their own Sprites answer your message, and the loser's Sprite is destroyed for good. Whoever is left standing gets the 8:00 shift and drafts replies to the messages left on my desk.
+> A personal agent that drafts replies to the messages you avoid. You train it by dropping the worse one through a trapdoor: two agents on their own Sprites answer your message, you say what is wrong with one, and its Sprite is destroyed for good. You leave with a reply you can open in Gmail and a description of how you want to sound. Whoever is left standing gets the 8:00 shift and drafts replies to the messages on my desk.
 
 Dopisek o partnerze, jeśli w formularzu jest na to miejsce:
 
@@ -33,17 +33,17 @@ Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 
 ## Post na X
 
-> I built an office where two AI interns answer the same awkward email.
+> Two AI interns answer the email you're avoiding.
 >
-> You drop the worse one through a trapdoor.
+> Drop the worse one through a trapdoor. On the real floor, that deletes its actual computer.
 >
-> On the real floor, that deletes its actual computer.
+> You leave with a reply you can send.
 >
 > What kind of boss are you? https://boss-bfj3g.sprites.app
 >
 > Built on @flydotio Sprites for Hack-mas
 
-## Film, 108 sekund
+## Film, 115 sekund
 
 Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
 
@@ -56,8 +56,9 @@ Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia:
 | 57–66 | Czwartek, AI jest prawdziwe: dwóch agentów w kartonach, „so you can't have a favourite”, każdy z własnym Sprite'em |
 | 66–76 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
 | 76–88 | B spada, kabel wciąga jego komputer. „This part is real. We looked for it. It's gone.” Potem prawdziwy ekran gry |
-| 88–99 | Pracę dostaje Morrow: „Answering email.” „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
-| 99–108 | Spadamy my. Na dole czekają Kip i karton B. Adres i prawdziwa plakietka z gry: „The Former Boss” |
+| 88–95 | Prawdziwa gra: zostawiona odpowiedź, klik „Open in Gmail”, karta „How you want to sound”. Przy zwykłej grze regułę dają też poniedziałek i wtorek, w filmie są ustawione |
+| 95–107 | Pracę dostaje Morrow: „Answering email.” „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
+| 107–115 | Spadamy my. Na dole czekają Kip i karton B. Adres i prawdziwa plakietka z gry: „The Former Boss” |
 
 Film sam mówi, co jest inscenizacją, a co prawdą. Poprzednia, rysunkowa wersja (80 s) leży w `film/out/film.mp4`.
 

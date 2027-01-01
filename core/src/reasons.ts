@@ -36,6 +36,32 @@ export function flawsIn(text: string): Reason[] {
 /** The full list for such a reply, without the complaints that are plainly untrue. */
 export const possible = (text: string): Reason[] => REASONS.filter((r) => !text.trim() || (r === 'sorry' ? count(text, SORRY) > 0 : r === 'long' ? wordsIn(text) >= 10 : true));
 
+/** The same six complaints, from the other side: how this boss wants their own mail to sound. */
+export const STYLE: Record<Reason, { short: string; rule: string }> = {
+  sorry: { short: 'No apologies', rule: 'Never apologise. The word "sorry" does not appear.' },
+  yes: { short: 'One clear limit', rule: 'Set one clear limit: say what I will not do, or until when I will.' },
+  long: { short: 'Two sentences at most', rule: 'Two sentences at most.' },
+  emailspeak: { short: 'Plain words', rule: 'Plain words only. No business phrases, no "circling back".' },
+  cold: { short: 'One human sentence', rule: 'Include exactly one warm, human sentence.' },
+  unexplained: { short: 'One good reason', rule: 'Give exactly one reason, a concrete one.' },
+};
+/** For any assistant. It asks for brackets because a made-up fact in a real mail is not funny. */
+export const styleText = (reasons: Reason[]) => `You draft replies to messages for me. Write in the first person, as me.
+
+How I want to sound:
+${reasons.map((r) => `- ${STYLE[r].rule}`).join('\n')}
+
+Always:
+- Pick up one concrete detail from the message.
+- Answer in the language of the message.
+- Do not make up facts or promise anything I have not told you. If something is missing, put it in [brackets].
+- Give me only the reply, ready to send.
+
+The message:
+`;
+/** A reply without the intern's own signature: it goes out under somebody else's name. */
+export const toSend = (t: string) => t.replace(/\s*\b(?:kind(?:est)? regards|warm(?:est)? regards|regards|best|warmly|cheers|yours|love)\b[,.]?\s*(?:M\.?|Morrow|Dot|Kip)(?: [IVX]+)?[.!]?\s*$/i, '').trim() || t.trim();
+
 /** The nearest of the six for a complaint in somebody's own words. Only for when nobody better can be asked. */
 export function nearest(why: string, flaws: Reason[] = []): Reason {
   const like: [Reason, RegExp][] = [

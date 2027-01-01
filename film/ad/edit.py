@@ -27,6 +27,7 @@ def over(im,l,k=1.):
 UI=R+'/film/frames/ui-real/'
 PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.0,509),(10.0,511)]      # seconds into the shot -> frame on disk
 VIEW=[(0,640,528,560),(1.10,492,272,965),(4.9,640,213,770),(8.4,662,560,560)]                       # from when: middle and width of the picture, in page points
+KEEP=[(0,563,215,700),(2.95,640,360,1240),(3.75,820,372,640)]; KGM=(528,197)      # where the camera looks after the drop; the Gmail button
 sm=lambda k: k*k*k*(k*(6*k-15)+10)
 def view(t,V_,d=.45):
     at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
@@ -56,6 +57,10 @@ def play(n,u):
             m=cv2.GaussianBlur(cv2.dilate(m,np.ones((9,9),np.uint8)).astype(np.float32),(0,0),1.6)[...,None]; bg=cv2.GaussianBlur(x,(0,0),16)*.42; x=x*(1-q)+(bg*(1-m)+x*m)*q
         if u>8.4: k=sm(min(1,(u-8.4)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-9.45)/.12),min(1,(u-8.4)/.2))
         return x
+    if n=='keep':      # what is left for you: the reply, then the rules
+        KP=R+'/film/frames/ui-keep/'; f=np.interp(u,[0,2.35,2.36,2.95],[98,130,131,170]) if u<2.95 else np.interp(u,[2.95,3.9,7.2],[181,235,385]); c=view(u,KEEP); im=cv2.imread(f'{KP}{round(f):04d}.jpg'); s=W/(c[2]*3); x=cv2.warpAffine(im,np.float32([[s,0,W/2-c[0]*3*s],[0,s,H/2-c[1]*3*s]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)/255
+        if 1.2<u<2.95: k=sm(min(1,(u-1.2)/.8)); x=pointer(x,c,KGM[0]+150*(1-k),KGM[1]+90*(1-k),max(0,1-abs(u-2.35)/.12),min(1,(u-1.2)/.2))
+        return x
     c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
 def week(x,lit,a,live):
     w,h,g=170,74,16; X0=int(W/2-(5*w+4*g)/2)
@@ -71,10 +76,10 @@ VG=None
 def frame(i):
     global VG
     t=i/FPS; n=[k for k in T if T[k]<=t+1e-6][-1]; j=min(N[n]-1,round((t-T[n])*FPS)); p=f'{FR}{n}/{j:04d}.jpg'
-    if n in('play','proof'):
+    if n in('play','proof','keep'):
         u=t-T[n]; x=play(n,u); key='real '+n
-        if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game, 31 December 2026.',32,48)
-        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1)); c=cap(t)
+        if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game. The same real reply.' if n=='keep' else 'The real game, 31 December 2026.',32,48)
+        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1-ss(u,2.6,2.85) if n=='keep' else 1)); c=cap(t)
         if c:
             if 'p'+c not in _l: _l['p'+c]=pill(c,46,1000)
             x=over(x,_l['p'+c])
@@ -99,7 +104,7 @@ def frame(i):
         if k>0:
             if 'dark' not in _l: gy=np.clip(1-(np.arange(H)-300)/330,0,1)[:,None]; _l['dark']=(gy*gy*(3-2*gy)*np.exp(-((np.arange(W)-W/2)/760.)**4)[None])[...,None].astype(np.float32)
             x=x*(1-.62*_l['dark']*ss(u,2.2,3.2))
-            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,350,'mm'),('Play it in your browser. Built on Fly.io Sprites. Voices by Deepgram.',36,(255,247,232,250),W/2,424,'mm')],.75)
+            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,350,'mm'),('Leave with a reply you can send. Built on Fly.io Sprites. Voices by Deepgram.',36,(255,247,232,250),W/2,424,'mm')],.75)
             x=x*(1-.30*k*(1-np.clip((np.mgrid[0:H,0:1][0]/H-.30)/.35,0,1))[...,None].astype(np.float32)); x=over(x,_l['e'],k); x=over(x,_l['u'],ss(u,2.8,3.2))
         if u>4.35:      # the game's own answer for somebody who has just been dropped
             if 'badge' not in _l: b=cv2.imread(R+'/web/public/share/former-morrow.png').astype(np.float32)[28:602,28:1172]/255; h,w=b.shape[:2]; m=np.zeros((h*2,w*2),np.float32); r=58; cv2.rectangle(m,(r,0),(w*2-r,h*2),1,-1); cv2.rectangle(m,(0,r),(w*2,h*2-r),1,-1); [cv2.circle(m,(X,Y),r,1,-1,cv2.LINE_AA) for X in(r,w*2-r) for Y in(r,h*2-r)]; m=cv2.resize(m,(w,h),interpolation=cv2.INTER_AREA); _l['badge']=(b*m[...,None],m)
@@ -139,6 +144,16 @@ if __name__=='__main__':
     if 'still' in a:
         for t in [float(q) for q in a[a.index('still')+1:] if q.replace('.','').isdigit()]: cv2.imwrite(f'{O}cut-{t:05.1f}.jpg',frame(round(t*FPS)))
         sys.exit()
+    if 'range' in a:      # only some frames, to be joined with what has not changed
+        f0,f1=int(a[a.index('range')+1]),int(a[a.index('range')+2])
+        ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17',f'{O}range-{f0}.mp4'],stdin=subprocess.PIPE)
+        with ProcessPoolExecutor(6) as ex:
+            q=collections.deque()
+            for i in range(f0,f1):
+                q.append(ex.submit(job,i))
+                if len(q)>=14: ff.stdin.write(q.popleft().result())
+            while q: ff.stdin.write(q.popleft().result())
+        ff.stdin.close(); assert ff.wait()==0; print('range',f0,f1); sys.exit()
     n=sum(N.values()); P=12; out=O+('draft.mp4' if DR else 'ad.mp4'); part=lambda k: O+f"part-{'d' if DR else 'a'}{k}.mp4"
     todo=[int(a[a.index('part')+1])] if 'part' in a else [] if 'join' in a else range(P)      # in parts, so that a stop costs one part and not the film
     for k in todo:

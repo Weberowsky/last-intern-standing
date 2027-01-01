@@ -28,7 +28,7 @@ const game = async (name, keepDot) => {
     await p.waitForSelector('[data-step=proof]', { timeout: 30_000 }); await p.waitForTimeout(1200); await shot('proof');
   }
   await p.evaluate(() => window.lis.toBadge()); await p.waitForTimeout(1500); await shot('badge');
-  console.log(name, 'done:', (await p.locator('body').innerText()).match(/(Dot|Kip|Morrow)[ IVX]* reviews? you|See [^\n]+|Rehire [^\n]+/g)?.join(' | '));
+  console.log(name, 'done:', (await p.locator('body').innerText()).match(/(Dot|Kip|Morrow)[ IVX]* reviews? you|See [^\n]+|How you want to sound/g)?.join(' | '));
 };
 await Promise.all([['keep', true], ['drop', false]].map(([name, k]) => game(name, k).catch((e) => console.log(name, 'FAILED', e.message.split('\n')[0]))));
 await b.close();

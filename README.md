@@ -2,11 +2,11 @@
 
 **Two AI interns. One trapdoor.**
 
-I needed an assistant and couldn't choose, so I built a trapdoor.
+A personal agent that drafts replies to the messages you avoid. You train it by dropping the worse one through a trapdoor.
 
 ![The office](web/public/share/home.png)
 
-**Play it:** https://boss-bfj3g.sprites.app · **Video, 108 seconds:** [docs/film.mp4](docs/film.mp4)
+**Play it:** https://boss-bfj3g.sprites.app · **Video, 115 seconds:** [docs/film.mp4](docs/film.mp4)
 
 Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing gets the 8:00 shift and drafts replies to the messages left on my desk.
 
@@ -14,12 +14,19 @@ Two AI interns answer the same awkward message. You drop the worse one through a
 
 1. Pull the lever. The chair goes first.
 2. Play Monday and Tuesday: on Tuesday you meet the copy that took your note too literally. Then press **Go to the real computers** (through the public link: **Skip to the real computers**). That is where the AI and the deleting are real.
-3. Give both interns a message you have been avoiding. Copy the better reply, it is yours to send.
-4. Drop the other one. The page shows the name of the deleted Sprite and the `404` that follows.
+3. Give both interns a message you have been avoiding.
+4. Drop the worse reply. The page shows the name of the deleted Sprite and the `404` that follows. The better reply stays: **Open in Gmail** puts it in a new mail.
 5. Scroll down. The rest of the page is the rest of the building: live numbers, the server room, and the shelf of former interns.
 6. If your intern won, the badge links to its own page. It stays champion until somebody else drops it, and the page says who did and why.
 
 There is also an ending for people who refuse to choose, and a third intern, Dot, who only turns up from your second game on. She has been dropped before.
+
+## What you take home
+
+Choosing the worse of two replies and saying why is also how you tell an assistant what you want. So the game keeps score of your complaints and turns them around:
+
+- **The reply you kept**, without the intern's signature, in a new Gmail message or on your clipboard. No account is connected. Only the text travels, and you press send.
+- **How you want to sound**, for example "No apologies. Two sentences at most. One good reason." One button copies it as instructions for ChatGPT, Claude or any other assistant. Three or four choices are a starting point, not a portrait. It also tells the assistant not to make up facts.
 
 ## The champion has a job
 

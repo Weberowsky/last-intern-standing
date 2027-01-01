@@ -1,4 +1,4 @@
-import type { Lane } from '@lis/core';
+import { toSend, type Lane } from '@lis/core';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as d from './game/director.ts';
 import { layout } from './stage/geometry.ts';
@@ -34,7 +34,7 @@ export function App() {
   // On a phone the message shrinks once it has been read, and steps aside when a reason is due.
   const mailBox = useRef<HTMLDivElement>(null), [mailEnd, setMailEnd] = useState(0);
   const read = ['left', 'right', 'pick', 'rleft', 'rpick'].includes(st.step), aside = ['why', 'rwhy'].includes(st.step);
-  useLayoutEffect(() => { const el = mailBox.current; setMailEnd(!el || aside ? 48 : el.offsetTop + el.offsetHeight); });
+  useLayoutEffect(() => { const el = mailBox.current; setMailEnd(!el || aside ? 48 : !mail ? 50 : el.offsetTop + el.offsetHeight); });
 
   // The rest of the building is for before and after. In the middle of a game a thumb must not scroll the room away.
   const free = ['test', 'wait', 'badge'].includes(st.step);
@@ -66,7 +66,7 @@ export function App() {
   const deep = ['testfall', 'testland', 'fall', 'land', 'rfall', 'rland', 'reveal', 'bossfall', 'bossland'].includes(s);
   const night = REAL.includes(s) || s === 'badge';
 
-  async function copy(l: Lane) { try { await navigator.clipboard.writeText(st.real.answers[l]); setCopied(l); setTimeout(() => setCopied(null), 1600); } catch { /* not allowed */ } }
+  async function copy(l: Lane) { try { await navigator.clipboard.writeText(toSend(st.real.answers[l])); setCopied(l); setTimeout(() => setCopied(null), 1600); } catch { /* not allowed */ } }
 
   return (
     <>
@@ -80,7 +80,7 @@ export function App() {
             {!night && s !== 'ride' && (L.desk || !mail || s === 'clone') && <button onClick={() => d.skipToReal()}>{L.desk ? 'Skip to the real floor' : 'Real floor'}</button>}
           </nav>
         </header>
-        {night && s !== 'badge' && (L.desk || !mail || aside) && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
+        {night && s !== 'badge' && (L.desk || ((!mail || aside) && !d.kept())) && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
         {!night && !start && !deep && s !== 'wide' && L.desk && <div className="tag">Practice floor</div>}
 
         {!L.desk && <div ref={mailBox} className={`mail ${read ? 'read' : ''}`} style={{ top: L.mailTop, opacity: mail && s !== 'clone' && !aside ? 1 : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 || read ? 'small' : ''}>{mail?.text}</b></div>}

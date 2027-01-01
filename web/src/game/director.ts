@@ -699,6 +699,13 @@ async function landedReal() {
 /* ---------- Friday ---------- */
 /** They came straight here and got an intern from the office. */
 export const borrowed = () => state.drops.length === 0;
+/** Everything this boss has complained about, once each. */
+export const style = (): Reason[] => [...new Set([...state.drops.map((x) => x.reason), ...(state.reason ? [state.reason] : [])])];
+/** The reply that was not dropped, once the other one is gone. It is theirs to send. */
+export const kept = (): Lane | null => {
+  const { who, step, replay, real } = state, l = who === 'L' ? 'R' : 'L';
+  return step === 'proof' && who && !replay && real.progress?.gone && real.silent !== l && real.answers[l].trim() ? l : null;
+};
 export const canBadge = () => state.drops.length === 3 || (state.real.progress !== null && state.reason !== null);
 export function toBadge() {
   if (!canBadge() || !state.mine) return;

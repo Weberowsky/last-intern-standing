@@ -76,16 +76,3 @@ export async function drawBadge(canvas: HTMLCanvasElement, b: BadgeData, shape: 
   c.font = `400 27px ${FONT}`; c.fillText(b.fell ? `${name}, dropped by its own boss` : `${name}, last intern standing`, 452, 284 + g.l.length * g.lh + 12);
   box(c, 452, 486, 672, 68, 12, YELLOW, 6); c.fillStyle = INK; c.font = `700 30px ${FONT}`; c.textAlign = 'center'; c.fillText('Two AI interns. One trapdoor. Your turn.', 788, 531);
 }
-
-export function rehireText(i: Intern): string {
-  const who = {
-    kip: 'You are cheerful, eager and warm. You like people and you want to help.',
-    morrow: 'You are tired, dry and economical. You are never rude, but you waste nothing.',
-    dot: 'You are an unshakeable office veteran. You are always polite, and you treat every request as a process.',
-  }[i.char];
-  const rules: Record<string, string> = {
-    sorry: 'Never apologise.', yes: 'Set one clear limit when someone asks for something.', long: 'Two sentences at most.',
-    emailspeak: 'Use plain words. No business phrases.', cold: 'Include one human sentence.', unexplained: 'Give exactly one reason.',
-  };
-  return `You are ${internName(i)}, an intern who drafts replies to messages I do not want to answer.\n${who}\n\nRules:\n${i.settled.map((r) => `- ${rules[r]}`).join('\n')}\n- Pick up one concrete detail from the message.\n- Answer in the language of the message. Give me only the reply, ready to send.\n\nThe message:\n`;
-}

@@ -1,7 +1,9 @@
 import { FIRST_TIME } from '../../../content/src/index.ts';
-import { CHARS, charOf, internName, REASON, type Lane } from '@lis/core';
+import { CHARS, charOf, internName, REASON, toSend, type Lane } from '@lis/core';
 import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { calm, hurry, FALL, poke, type State, type Step } from '../game/director.ts';
+import { GmailLogo } from '../panel/GmailLogo.tsx';
+import { openGmail } from '../panel/send.ts';
+import { calm, hurry, FALL, kept, poke, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
 import { artOf, markOf, Person, Svg } from './Figure.tsx';
 import { Basement, Floors, hole, People, Shadow, Town, Trapdoor } from './Building.tsx';
@@ -196,7 +198,7 @@ export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout
           })}
 
           {/* before the speech: a long reply hangs over the days, never under them */}
-          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) || (!L.desk && mailEnd > 50 && L.roomY + 175 * L.k < mailEnd + 2) ? 0 : 1 }}>
+          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) || (!L.desk && L.roomY + 175 * L.k < mailEnd + 2) ? 0 : 1 }}>
             {DAYNAMES.map((d, i) => <div key={d} data-on={i === st.day} data-done={i < st.day}>{d}</div>)}
           </div>
 
@@ -212,6 +214,12 @@ export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout
               {s === 'think' ? '. . .' : st.real.silent === l ? <i>(says nothing, looks at the ceiling)</i> : tight(st.real.answers[l])}
             </Bubble>
           ))}
+          {real && (() => { const l = kept(); return l && (
+            <Bubble lane={l} y={headY - 8} max={room} wide show action={<div className="acts">
+              <button className="gmail" onClick={() => openGmail(toSend(st.real.answers[l]))}><GmailLogo />Open in Gmail</button>
+              <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button>
+            </div>}>{tight(toSend(st.real.answers[l]))}</Bubble>
+          ); })()}
           <Bubble lane={who ?? 'L'} y={deepHead - 10} wide show={is(s, 'land', 'rland') && !!st.lastWords}>{st.lastWords}</Bubble>
           <Bubble lane="L" y={lastDrop ? deepHead - 10 : deepHead + 60} wide show={s === 'bossland'}>{FIRST_TIME[lastDrop?.dropped.char ?? 'chair']}</Bubble>
           <Bubble lane={who ?? 'L'} y={headY - 10} wide tone="yellow" show={after} key={'g' + st.gen}><span className="late">{st.greeting}</span></Bubble>

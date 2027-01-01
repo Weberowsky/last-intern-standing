@@ -8,7 +8,8 @@ const Lever = () => <span className="lever" aria-hidden="true" dangerouslySetInn
 const Big = ({ onClick, children, icon, disabled, aim }: { onClick: () => void; children: ReactNode; icon?: boolean; disabled?: boolean; aim?: Lane }) =>
   <button className="big" onClick={onClick} disabled={disabled} {...(aim && { onPointerEnter: () => d.aim(aim), onPointerLeave: () => d.aim(null), onFocus: () => d.aim(aim), onBlur: () => d.aim(null) })}>{icon && <Lever />}{children}</button>;
 
-const presets = emails.filter((e) => e.when === 'real');
+/** A few to borrow. Their own message is better, so there are not many. */
+const presets = emails.filter((e) => ['real1', 'real2', 'real5'].includes(e.id));
 const SHORT: Record<string, string> = { real1: 'An ex: “hey”', real2: 'A neighbor: your loud socks', real3: 'Your boss: about your vacation', real4: 'A friend: their blinking app', real5: 'A friend: moving a piano' };
 
 function Head({ title, say, children }: { title: string; say?: string; children?: ReactNode }) {
@@ -236,11 +237,11 @@ function Ask({ st }: { st: d.State }) {
   return (
     <Head title={st.real.trouble === 'mute' ? 'Nobody wrote anything. Try again?' : 'What message are you avoiding?'} say={note || st.say}>
       <form onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <textarea ref={box} value={text} maxLength={300} rows={2} aria-label="The message you do not want to answer" placeholder="Paste it here. Both interns will answer it, and you can keep the better reply."
+        <textarea ref={box} value={text} maxLength={300} rows={2} aria-label="The message you do not want to answer" placeholder="Use a real one. Both interns answer it, and you can send the better reply."
           onChange={(e) => { setText(e.target.value); if (e.target.value.length < 300) setNote(''); }}
           onPaste={(e) => paste(text.length + e.clipboardData.getData('text').length)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
         {text.trim() ? <Big onClick={send}>Make them answer</Big> : (
-          <div className="presets"><span>We keep nothing you write. Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{SHORT[p.id] ?? p.text}</button>)}</div>
+          <div className="presets">{!!navigator.clipboard?.readText && <button type="button" className="paste" onClick={() => navigator.clipboard.readText().then((t) => { paste(t.length); setText(t.slice(0, 300)); if (!t.trim()) setNote('Your clipboard is empty. So is Morrow\'s, on purpose.'); }).catch(() => box.current?.focus())}>Paste it from your mail</button>}<span>We keep nothing you write. Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{SHORT[p.id] ?? p.text}</button>)}</div>
         )}
       </form>
     </Head>
@@ -256,7 +257,7 @@ function Proof({ st }: { st: d.State }) {
   );
   const gone = drop.goneStatus === 404;
   return (
-    <Head title={gone ? 'Gone.' : 'Deleting the computer.'} say={st.say || (p || !st.replay ? '' : st.replay.kind === 'Live' ? 'You saw it happen. So did everyone else in line.' : `${st.replay.kind} of a real drop.`)}>
+    <Head title={gone ? 'Gone.' : 'Deleting the computer.'} say={st.say || (p || !st.replay ? (d.kept() ? 'The reply you kept is yours to send.' : '') : st.replay.kind === 'Live' ? 'You saw it happen. So did everyone else in line.' : `${st.replay.kind} of a real drop.`)}>
       <dl className="proof">
         <dt>Computer</dt><dd>{drop.sprite}</dd>
         <dt>Destroy it</dt><dd>{drop.destroyStatus === 200 ? 'done (200)' : drop.destroyStatus ?? '…'}</dd>

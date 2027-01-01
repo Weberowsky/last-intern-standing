@@ -63,7 +63,7 @@ export function Tour({ drop }: { drop: string }) {
       </Floor>
       <Floor n={2} id="how" side="left">
         <h3><i>3</i>This could have been an email</h3>
-        <p>You read one awkward message and two replies. You drop the worse intern and say why. The survivor is copied, and the copy takes your note far too literally. After three practice days your intern meets the champion on the real floor, where each of them is an agent on its own Fly.io Sprite. The loser’s Sprite is destroyed, and the winner gets copied.</p>
+        <p>You read one awkward message and two replies. You drop the worse intern and say why. The survivor is copied, and the copy takes your note far too literally. After three practice days your intern meets the champion on the real floor, where each of them is an agent on its own Fly.io Sprite. The loser’s Sprite is destroyed, and the winner gets copied. You leave with the reply you kept and a description of how you want to sound.</p>
       </Floor>
       <Floor n={3} id="servers">
         <h3><i>2</i>Server room</h3>
