@@ -39,6 +39,32 @@ function burst(freq: number, q: number, dur: number, peak: number, at = 0) {
 const on = () => ctx && !mute;
 const LEVEL = 0.17;   // loudness of the recorded interns, RMS of the parts that are not silence
 
+/**
+ * An iPhone with its side switch on silent mutes everything a page synthesises, but not what it plays like a film.
+ * Newer ones can be told which of the two this is. Older ones believe it once a real (here: silent) player is running.
+ */
+const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let quiet: HTMLAudioElement | null = null;
+const session = () => { try { const a = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (IPHONE && a && a.type !== 'playback') a.type = 'playback'; } catch { /* an older one */ } };
+function likeAFilm() {
+  if (!IPHONE || mute) return;
+  session();
+  if (!quiet) {
+    const n = 4000, w = new DataView(new ArrayBuffer(44 + n)), put = (at: number, t: string) => [...t].forEach((c, i) => w.setUint8(at + i, c.charCodeAt(0)));
+    put(0, 'RIFF'); w.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true);
+    w.setUint32(24, 8000, true); w.setUint32(28, 8000, true); w.setUint16(32, 1, true); w.setUint16(34, 8, true); put(36, 'data'); w.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) w.setUint8(44 + i, 128);
+    quiet = new Audio(URL.createObjectURL(new Blob([w.buffer], { type: 'audio/wav' }))); quiet.loop = true; quiet.setAttribute('playsinline', '');
+    document.addEventListener('visibilitychange', () => { if (document.hidden) quiet?.pause(); });
+  }
+  if (quiet.paused) void quiet.play().catch(() => {});
+}
+/** Waking the device takes a moment, and after a phone call it needs waking again. Nobody waits longer than this. */
+const awake = async () => {
+  if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 900))]);
+  return ctx!.state === 'running';
+};
+
 /** Rough length of a spoken line, for when nothing can report it. */
 const estimate = (t: string) => 500 + t.split(/\s+/).length * 330;
 
@@ -52,12 +78,14 @@ function say(text: string, rate: number, pitch: number) {
 
 export const sound = {
   /** Opening the audio device can take 100 ms or more, so do it while nobody is pulling anything. */
-  warm() { if (!ctx) try { ctx = new AudioContext(); noise(); } catch { /* silent office */ } },
+  warm() { if (!ctx) try { session(); ctx = new AudioContext(); noise(); } catch { /* silent office */ } },
   unlock() {
     this.warm(); if (!ctx) return;
-    if (ctx.state === 'suspended') void ctx.resume();
+    likeAFilm();
+    // Not only 'suspended': an iPhone says 'interrupted' after a call or a visit to another app.
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   },
-  setMute(m: boolean) { mute = m; if (m) this.hush(); },
+  setMute(m: boolean) { mute = m; if (m) { this.hush(); quiet?.pause(); } else if (ctx) this.unlock(); },
   lever() { if (!on()) return; burst(900, 3, 0.05, 0.5); tone('square', 170, 70, 0.09, 0.16, 0.05); burst(300, 2, 0.12, 0.7, 0.09); },
   trapdoor() { if (!on()) return; burst(240, 1.2, 0.18, 1.1); tone('triangle', 140, 46, 0.22, 0.6); burst(700, 4, 0.07, 0.4, 0.2); burst(620, 4, 0.06, 0.25, 0.34); },
   fall(ms: number) {
@@ -85,10 +113,11 @@ export const sound = {
     const ms = known?.[file];
     if (ms) {
       // Through the same context as the effects: phones refuse an <audio> element that no finger started.
-      if (ctx!.state === 'running') {
+      {
         const me: NonNullable<typeof current> = { gain: ctx!.createGain() }; me.gain.connect(ctx!.destination); current = me; until = performance.now() + ms;
-        void fetch(`${base}audio/${file}`).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => {
-          if (current !== me) return;
+        const ready = awake();
+        void fetch(`${base}audio/${file}`).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then(async (b) => {
+          if (!(await ready) || current !== me) return;
           me.node = ctx!.createBufferSource(); me.node.buffer = b; me.node.connect(me.gain); me.node.onended = () => { if (current === me) current = null; };
           const at = Math.max(ctx!.currentTime, faded); me.node.start(at); until = performance.now() + (at - ctx!.currentTime) * 1000 + ms;
         }).catch(() => { if (current === me) until = 0; /* captions carry it */ });
@@ -111,7 +140,7 @@ export const sound = {
   recorded(c: Char, text: string) { return !!known?.[voiceFile(c, text)]; },
   /** Words that did not exist a few seconds ago. Resolves with their length once they have started, 0 if they stay a caption. */
   async live(data: ArrayBuffer): Promise<number> {
-    if (!on() || ctx!.state !== 'running') return 0;
+    if (!on() || !(await awake())) return 0;
     try {
       const b = await ctx!.decodeAudioData(data); if (mute) return 0;
       this.hush();
@@ -126,3 +155,6 @@ export const sound = {
   },
   voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, { kip: 1.12, morrow: 0.86, dot: 0.94 }[c], { kip: 1.45, morrow: 1.0, dot: 1.2 }[c]); },
 };
+
+// Every tap is a chance to wake the sound up. Phones allow it only from a finger, and only some of its events count.
+for (const e of ['click', 'touchend', 'keydown'] as const) addEventListener(e, () => { if (ctx && !mute && (ctx.state !== 'running' || (IPHONE && quiet?.paused !== false))) sound.unlock(); }, { capture: true, passive: true });
