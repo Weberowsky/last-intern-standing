@@ -3,7 +3,7 @@ import type { Char } from '../../core/src/index.ts';
 const GATEWAY = 'http://sprite.internal/v1/gateway';
 /** The same voices as in content/voice.ts, where the recorded lines come from. */
 const VOICE: Record<Char, { model: string; expressivity?: number }> = {
-  kip: { model: 'flux-jordan-en', expressivity: 1 }, morrow: { model: 'flux-sienna-en', expressivity: -1 }, dot: { model: 'flux-florence-en' },
+  kip: { model: 'flux-jordan-en', expressivity: 1 }, morrow: { model: 'flux-sienna-en', expressivity: -1 }, dot: { model: 'flux-denise-en' },
 };
 export type Speak = (char: Char, text: string) => Promise<Uint8Array<ArrayBuffer>>;
 

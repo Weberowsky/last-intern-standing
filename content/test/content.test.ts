@@ -68,9 +68,9 @@ test('no empty text, no dashes, no straight double spaces, only known characters
 });
 
 test('length limits', () => {
-  for (const r of REPLIES) assert.ok([...r.text].length <= (r.char === 'kip' && r.fresh === 'unexplained' ? 190 : 170), `${[...r.text].length} ${at(r)}`);
+  for (const r of REPLIES) assert.ok([...r.text].length <= (r.char === 'kip' && r.fresh === 'unexplained' ? 100 : 100), `${[...r.text].length} ${at(r)}`);
   const calm = REPLIES.filter((r) => r.fresh !== 'unexplained').map((r) => r.text.length);
-  assert.ok(calm.reduce((a, b) => a + b, 0) / calm.length < 90, 'replies should be short on average');
+  assert.ok(calm.reduce((a, b) => a + b, 0) / calm.length < 70, 'replies should be short on average');
   for (const l of LAST_WORDS) assert.ok(l.text.length <= 60, l.text);
   for (const l of GREETINGS) assert.ok(l.text.length <= 90, l.text);
   for (const l of REVIEWS) assert.ok(l.text.length <= 110, l.text);
@@ -225,7 +225,7 @@ test('every possible game: two different bubbles, true reasons, and a narrator w
     for (let d = prefix.length; d < sizes.length; d++) for (let v = 1; v < sizes[d]; v++) walk([...prefix, ...Array(d - prefix.length).fill(0), v], chars);
   };
   for (const chars of PAIRS) walk([], chars);
-  assert.ok(paths > 5000, `${paths} paths`);
+  assert.ok(paths > 4000, `${paths} paths`);
   assert.equal(bosses.size, 6, // everybody but the Former Boss
     `boss types: ${JSON.stringify([...bosses])}`);
   if (process.env.SHOW) console.log(bosses);

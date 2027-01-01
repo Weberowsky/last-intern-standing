@@ -66,7 +66,7 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 - **Tajne zakończenie.** Zapadnia otwiera się pod szefem, gdy przez 42 s nie wybierze albo trzy dni z rzędu zrobi na przekór narratorowi. Nagrodą jest siódma plakietka, The Former Boss.
 - **Pamiętnik mistrza** pod `/diary` i na piętrze serwerowni. To plik z dysku Sprite'a, odczytany po każdym zrzucie. Są w nim tylko nasze zdania, nigdy wiadomości graczy.
 - **Drobiazgi:** stażyści patrzą na dźwignię i na tego, kto mówi, a sąsiad odsuwa się od zapadni.
-- **Głosy** są nagrane przez Deepgram Flux: narrator Rufus (wybór Filipa), Kip Jordan, Morrow Sienna, Dot Florence. Te trzy wybrałem ja, z pomiarów, bez słuchania. Zmiana głosu: `CAST` w `content/voice.ts`, potem `node ops/voice.mjs`.
+- **Głosy** są nagrane przez Deepgram Flux: narrator Rufus (wybór Filipa), Kip Jordan, Morrow Sienna, Dot Denise (od 1 stycznia, po uwadze Filipa; na próbkach numer 2). Te trzy wybrałem ja, z pomiarów, bez słuchania. Zmiana głosu: `CAST` w `content/voice.ts`, potem `node ops/voice.mjs`.
 
 Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer 3. Tajne zakończenie tylko na udawanych komputerach, bo dzieje się na piętrze treningowym.
 

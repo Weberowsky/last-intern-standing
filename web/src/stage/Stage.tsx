@@ -112,7 +112,7 @@ export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout
     : `transform ${s === 'wide' ? '1.5s cubic-bezier(.55,0,.1,1)' : '1.35s cubic-bezier(.6,0,.15,1)'}`;
   const darkCity = light === 'all' ? (real ? 0.62 : 0) : real ? 0.86 : deepNow ? 0.55 : 0.78;
   const headY = G.feet - 200 * G.scale, deepHead = headY + G.fall;
-  const room = (L.roomY + (headY - 12) * L.k - mailEnd - 6) / L.k, tight = (t: string) => (L.desk ? t : t.replace(/\n{2,}/g, '\n'));
+  const room = (L.roomY + (headY - 12) * L.k - mailEnd - 6) / L.k, tight = (t: string) => (L.desk ? t : t.replace(/\n{2,}/g, '\n').replace(/(regards|Best|Warmly),\n/, '$1, '));
   const showReplies = is(s, 'left', 'right', 'pick', 'why');
   const shake = is(s, 'testland', 'land', 'rland', 'bossland') && !calm();
   const lastDrop = st.drops.at(-1);

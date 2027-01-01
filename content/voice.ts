@@ -8,7 +8,7 @@ import { mailFile, replyFile, voiceFile } from './src/voice-files.ts';
 /** Deepgram Flux. Filip chose Rufus on 31 December, after turning down the Aura voices. */
 const CAST = {
   narrator: { model: 'flux-rufus-en' },
-  kip: { model: 'flux-jordan-en', expressivity: 1 }, morrow: { model: 'flux-sienna-en', expressivity: -1 }, dot: { model: 'flux-florence-en' },
+  kip: { model: 'flux-jordan-en', expressivity: 1 }, morrow: { model: 'flux-sienna-en', expressivity: -1 }, dot: { model: 'flux-denise-en' },
 };
 
 /** Whoever sent the message reads it. The friend with the logo is the friend with the blinking app. */

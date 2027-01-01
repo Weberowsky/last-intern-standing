@@ -33,8 +33,8 @@ export function ownPrompt(q: OwnRequest): { system: string; user: string } {
     `Return only a JSON object with these keys, in this order:
 "lastWords": what ${internName(q.dropped)} says from the mattress in the basement after hearing the complaint. One dry sentence, at most 60 characters. Unhurt, no begging, no fear.
 "greeting": how ${name} introduces itself. It says its name and shows, with one concrete object or act, how it has overdone this exact complaint. At most 85 characters.
-"next": the reply ${name} writes to the message in <next>, in the first person, as the boss: the boss received that message, and this goes back to whoever sent it. Ready to send. It still answers the message, and it overdoes the same correction. At most 150 characters.${q.later ? `
-"later": the reply ${name} writes to the message in <later> after it has calmed down: the correction is now just a sensible habit. At most 130 characters.` : ''}
+"next": the reply ${name} writes to the message in <next>, in the first person, as the boss: the boss received that message, and this goes back to whoever sent it. Ready to send. It still answers the message, and it overdoes the same correction. At most 95 characters, one joke.${q.later ? `
+"later": the reply ${name} writes to the message in <later> after it has calmed down: the correction is now just a sensible habit. At most 90 characters.` : ''}
 "nearest": the closest of ${REASONS.map((r) => `"${r}"`).join(', ')}.
 English only. No quotes around the texts, no dashes, no emoji.`,
   ].join('\n\n');
