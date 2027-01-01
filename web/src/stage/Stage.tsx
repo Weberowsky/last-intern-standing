@@ -196,7 +196,7 @@ export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout
           })}
 
           {/* before the speech: a long reply hangs over the days, never under them */}
-          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) ? 0 : 1 }}>
+          <div className="days" style={{ opacity: intro || (!L.desk && is(s, 'why', 'rwhy', 'ask', 'night')) || (!L.desk && mailEnd > 50 && L.roomY + 175 * L.k < mailEnd + 2) ? 0 : 1 }}>
             {DAYNAMES.map((d, i) => <div key={d} data-on={i === st.day} data-done={i < st.day}>{d}</div>)}
           </div>
 

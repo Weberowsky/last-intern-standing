@@ -80,7 +80,7 @@ export function App() {
             {!night && s !== 'ride' && (L.desk || !mail || s === 'clone') && <button onClick={() => d.skipToReal()}>{L.desk ? 'Skip to the real floor' : 'Real floor'}</button>}
           </nav>
         </header>
-        {night && s !== 'badge' && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
+        {night && s !== 'badge' && (L.desk || !mail || aside) && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
         {!night && !start && !deep && s !== 'wide' && L.desk && <div className="tag">Practice floor</div>}
 
         {!L.desk && <div ref={mailBox} className={`mail ${read ? 'read' : ''}`} style={{ top: L.mailTop, opacity: mail && s !== 'clone' && !aside ? 1 : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 || read ? 'small' : ''}>{mail?.text}</b></div>}
