@@ -66,12 +66,15 @@ export function replyPrompt(p: Persona, odd: OddMessage | null = null): string {
   ].join('\n\n');
 }
 
-export function lastWordsPrompt(p: Persona, reason: Reason): string {
+/** Without this, two interns dropped for the same reason say the same thing, and both end up on one shelf. */
+const ABOUT = ['the coffee', 'the stapler', 'your calendar', 'the office plant', 'the lift', 'the last biscuit', 'the printer', 'Friday', 'the mattress', 'their own chair', 'the team photo', 'an unsent draft', 'the lights', 'their badge', 'a meeting that is still going on', 'the window', 'the weather down there', 'their desk drawer'];
+export function lastWordsPrompt(p: Persona, reason: Reason, about = ABOUT[Math.floor(Math.random() * ABOUT.length)]): string {
   return [
     `You are ${internName(p)}, an office intern standing on a trapdoor that has just opened. You land on a mattress and are perfectly fine.`,
     CHARACTER[p.char],
     `The reason given was "${REASON[reason].label}". Say your last words: one sentence, at most 60 characters, dry, in character, proving the complaint right without mentioning it. No begging, no fear.`,
     'Examples of the level: "Sorry about the noise." / "Yes! Happy to fall!" / "Finally." / "Best, M."',
+    `This time it is about ${about}.`,
     'Output only the sentence, no quotes.',
   ].join('\n\n');
 }
