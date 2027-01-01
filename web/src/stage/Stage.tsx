@@ -118,7 +118,7 @@ export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout
   const showReplies = is(s, 'left', 'right', 'pick', 'why');
   const shake = is(s, 'testland', 'land', 'rland', 'bossland') && !calm();
   const lastDrop = st.drops.at(-1);
-  const revealed = is(s, 'reveal', 'proof');
+  const revealed = is(s, 'reveal', 'proof'), typing = (l: Lane) => s === 'think' || (s === 'rleft' && l === 'R');
   const drop = st.real.progress?.drop;
 
   return (
@@ -204,14 +204,14 @@ export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout
 
           {/* speech */}
           {!real && LANES.map((l) => (
-            <Bubble key={l} lane={l} y={headY - 12} max={room} show={showReplies && (l === 'L' || s !== 'left' || st.both)} dim={(s === 'right' && l === 'L') || (s === 'left' && l === 'R') || (s === 'why' && who !== l)}>
+            <Bubble key={l} lane={l} y={headY - 12} max={room} show={showReplies && (l === 'L' || s !== 'left' || st.both)} dim={s === 'why' && who !== l}>
               {tight(st.replies[l]?.text ?? '')}
             </Bubble>
           ))}
           {real && LANES.map((l) => (
-            <Bubble key={'r' + l} lane={l} y={headY - 8} max={room} show={s === 'think' || (is(s, 'rleft', 'rpick', 'rwhy') && (l === 'L' || s !== 'rleft'))} dim={s === 'rwhy' && who !== l}
-              action={is(s, 'rpick', 'rwhy') && st.real.silent !== l ? <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button> : undefined}>
-              {s === 'think' ? '. . .' : st.real.silent === l ? <i>(says nothing, looks at the ceiling)</i> : tight(st.real.answers[l])}
+            <Bubble key={'r' + l} lane={l} y={headY - 8} max={room} show={is(s, 'think', 'rleft', 'rpick', 'rwhy')} dim={s === 'rwhy' && who !== l}
+              action={is(s, 'rleft', 'rpick', 'rwhy') && !typing(l) && st.real.silent !== l ? <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button> : undefined}>
+              {typing(l) ? '. . .' : st.real.silent === l ? <i>(says nothing, looks at the ceiling)</i> : tight(st.real.answers[l])}
             </Bubble>
           ))}
           {real && (() => { const l = kept(); return l && (

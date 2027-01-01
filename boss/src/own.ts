@@ -64,5 +64,5 @@ export async function ownWords(q: OwnRequest, chat: Chat): Promise<OwnWords | nu
 /** MODE=fake has no AI. This only shows where the words would go. */
 export const pretend = (q: OwnRequest): OwnWords => {
   const name = internName(q.copy), odd = oddOf(q.why) !== null;
-  return { nearest: odd ? 'unexplained' : 'cold', lastWords: 'I will think about that down here.', greeting: `I'm ${name}. I read your note four times. I've framed it.`, next: 'Before I answer, I read the note again. The answer is still being framed.', ...(q.later ? { later: 'No. The note was very clear about this.' } : {}) };
+  return { nearest: odd ? 'unexplained' : 'cold', lastWords: 'I will think about that down here.', greeting: `I'm ${name}. I read your note four times. I've framed it.`, next: 'No. I read your note first, and it is still no.', ...(q.later ? { later: 'No. The note was very clear about this.' } : {}) };
 };

@@ -11,7 +11,7 @@ let current: { gain: GainNode; node?: AudioBufferSourceNode } | null = null;
 let known: Record<string, number> | null = null;
 const base = import.meta.env.BASE_URL;
 
-fetch(`${base}audio/manifest.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((l: Record<string, number>) => { known = l; }).catch(() => { known = {}; });
+const listed = fetch(`${base}audio/manifest.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((l: Record<string, number>) => { known = l; }).catch(() => { known = {}; });
 
 let hiss: AudioBuffer | null = null;
 /** One second of noise, made once and looped, so pulling a lever never costs a frame. */
@@ -68,6 +68,16 @@ const awake = async () => {
 /** A line that was recorded again has another length, and so another address: no phone plays yesterday's words to today's text. */
 const urlOf = (f: string) => `${base}audio/${f}?v=${known?.[f] ?? 0}`;
 
+/** Recordings fetched ahead of their moment, so that a voice starts together with its words, also on a slow phone. */
+const bytes = new Map<string, Promise<ArrayBuffer>>();
+function load(f: string) {
+  let b = bytes.get(f);
+  if (!b) { b = fetch(urlOf(f)).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }); bytes.set(f, b); b.catch(() => bytes.delete(f)); }
+  return b;
+}
+/** Later than this a line would talk about something that is over. Its caption is enough then. */
+const TOO_LATE = 1200;
+
 /** Rough length of a spoken line, for when nothing can report it. */
 const estimate = (t: string) => 500 + t.split(/\s+/).length * 330;
 
@@ -118,9 +128,10 @@ export const sound = {
       // Through the same context as the effects: phones refuse an <audio> element that no finger started.
       {
         const me: NonNullable<typeof current> = { gain: ctx!.createGain() }; me.gain.connect(ctx!.destination); current = me; until = performance.now() + ms;
-        const ready = awake();
-        void fetch(urlOf(file)).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then(async (b) => {
+        const ready = awake(), asked = performance.now();
+        void load(file).then((b) => ctx!.decodeAudioData(b.slice(0))).then(async (b) => {
           if (!(await ready) || current !== me) return;
+          if (performance.now() - asked > TOO_LATE) { current = null; until = 0; return; }
           me.node = ctx!.createBufferSource(); me.node.buffer = b; me.node.connect(me.gain); me.node.onended = () => { if (current === me) current = null; };
           const at = Math.max(ctx!.currentTime, faded); me.node.start(at); until = performance.now() + (at - ctx!.currentTime) * 1000 + ms;
         }).catch(() => { if (current === me) until = 0; /* captions carry it */ });
@@ -137,7 +148,11 @@ export const sound = {
   /** The sender reads the message out. Like a reply, it stays silent without a recording. */
   mail(e: Email) { const f = mailFile(e.id); return known?.[f] ? this.play(f, e.text, 1, 1) : 0; },
   /** Fetches the message and the replies early, so that they start with the bubble and not after it. */
-  prepare(rs: (Reply | null)[], e?: Email) { if (!mute) for (const f of [...(e ? [mailFile(e.id)] : []), ...rs.map((r) => r && replyFile(r))]) if (f && known?.[f]) void fetch(urlOf(f)).catch(() => {}); },
+  prepare(rs: (Reply | null)[], e?: Email) { if (!mute) for (const f of [...(e ? [mailFile(e.id)] : []), ...rs.map((r) => r && replyFile(r))]) if (f && known?.[f]) void load(f).catch(() => {}); },
+  /** The same for one line of an intern. */
+  prepareVoice(c: Char, text: string) { const f = voiceFile(c, text); if (!mute && known?.[f]) void load(f).catch(() => {}); },
+  /** And for the narrator, one after another, so that the pictures come first. */
+  async prepareNarrator(ls: readonly NarratorLine[]) { await listed; for (const l of ls) { const f = `narrator/${l.audio}`; if (!mute && known?.[f]) await load(f).catch(() => {}); } },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
   /** Is there a recording of these words? */
   recorded(c: Char, text: string) { return !!known?.[voiceFile(c, text)]; },

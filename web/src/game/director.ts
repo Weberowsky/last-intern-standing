@@ -1,4 +1,4 @@
-import { FIRST_TIME } from '../../../content/src/index.ts';
+import { FIRST_TIME, GREETINGS, NARRATOR } from '../../../content/src/index.ts';
 import {
   WORTH_WAITING, DAYS, flawsIn, nearest, charOf, NAME, bossType, copyOf, hire, internName, roman, oddOf, offeredReasons, promote, settle,
   type BossType, type Career, type Char, type Day, type Drop, type DropProgress, type Email, type FloorState, type Intern, type Lane, type OwnWords,
@@ -141,12 +141,16 @@ function context(): NarratorWhen {
 /** Only the player may interrupt somebody who is talking. The game itself waits for the end of the sentence. */
 const whenQuiet = (f: () => void) => { const left = sound.left(); if (left) later(left + 180, () => whenQuiet(f)); else f(); };
 
+/** Remarks about what is on the screen right now. If they had to wait and the screen has changed, nobody needs them. */
+const MOMENT: NarratorEvent[] = ['predict', 'waiting9', 'waiting20', 'away', 'awayReal', 'poked', 'mindChanged', 'quickPick', 'leverPulled', 'floorChoose', 'oneSilent', 'sameReply'];
+
 /** Says one line for this moment, at most once a game. `heard` runs when he starts saying it. */
 function narrate(event: NarratorEvent, delay = 0, keep = false, more: NarratorWhen = {}, heard?: (l: NarratorLine) => void): NarratorLine | null {
   const line = pickNarratorLine(event, { ...context(), ...more }, used);
   if (!line) { if (!keep) set({ say: '' }); return null; }
   used.add(line.id);
-  const go = () => whenQuiet(() => { set({ say: line.text }); heard?.(line); sound.narrator(line); });
+  const then = state.step;
+  const go = () => whenQuiet(() => { if (state.step !== then && MOMENT.includes(event)) return; set({ say: line.text }); heard?.(line); sound.narrator(line); });
   if (delay) later(delay, go); else go();
   return line;
 }
@@ -186,10 +190,17 @@ function watch() {
   addEventListener('offline', () => net(true)); addEventListener('online', () => net(false));
 }
 
+/** His lines in the order in which they can come up. The first ones are fetched while the player still looks at the chair. */
+const ORDER: NarratorEvent[] = ['chairFall', 'intro', 'dayStart', 'predict', 'leverPulled', 'quickPick', 'introSkipped', 'returning', 'reasonGiven', 'ownWords', 'fall', 'land', 'copyArrives', 'mindChanged', 'skipToReal', 'skipWeek', 'promoted', 'floorEnter', 'floorAsk', 'floorChoose'];
+function prepareVoices() {
+  const rank = (e: NarratorEvent) => (ORDER.indexOf(e) + 1 || ORDER.length + 1), days = ['mon', 'tue', 'wed'], day = (l: NarratorLine) => Math.max(0, days.indexOf(String(l.when?.day)));
+  void sound.prepareNarrator([...NARRATOR].sort((a, b) => (rank(a.event) > 2 && rank(b.event) > 2 ? day(a) - day(b) : 0) || rank(a.event) - rank(b.event)));
+}
+
 /* ---------- the chair, the title, three practice days ---------- */
 export function begin() {
   sound.setMute(state.mute); watch();
-  window.setTimeout(() => sound.warm(), 400);
+  window.setTimeout(() => { sound.warm(); prepareVoices(); }, 400);
   floor.state().then((s) => { setReal({ state: s }); lend(); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
   // Everybody starts at the chair, also the second time: it is the best ten seconds here, and phones stay silent until the first tap.
   if (state.returning) { used.add('predict-mon-1'); void remember(); narrate('safety'); }
@@ -208,7 +219,7 @@ async function remember() {
 const firstDay = () => (state.returning ? narrateReturn : undefined);
 export function dropChair() {
   if (state.step !== 'test') return;
-  sound.unlock(); sound.lever(); sound.fall(FALL.chair);
+  sound.hush(); sound.unlock(); sound.lever(); sound.fall(FALL.chair);
   set({ step: 'testfall' }); narrate('chairFall');
   later(calm() ? 50 : FALL.chair + FALL.delay, () => {
     set({ step: 'testland' }); sound.thump();
@@ -229,6 +240,8 @@ function replyOf(i: Intern, email: string): Reply {
   return { char: i.char, email, settled: i.settled, fresh: null, text, flaws: flaws.length ? flaws : ['unexplained'], own: true };
 }
 const speak = (r: Reply | null) => (r?.own ? 0 : sound.reply(r));
+/** Words without a recording stay as long as it takes to read them. */
+const reading = (r: Reply | null) => (r?.own ? 700 + r.text.length * 45 : 0);
 
 function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: number) {
   stop(); store.set('lis-seen', '1');
@@ -244,11 +257,11 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
     if (!state.both) { sound.pop(); rightAt = performance.now(); }
     set({ step: 'right', both: true });
     const spoken = speak(state.replies.R);
-    beat2(Math.max(pace(1500), spoken + 250), () => {
+    beat2(Math.max(pace(1500), spoken + 250, reading(state.replies.R)), () => {
       set({ step: 'pick' });
       // He keeps quiet while you read, then tells you what you are about to do.
       const words = `${state.replies.L?.text} ${state.replies.R?.text}`.split(/\s+/).length;
-      later(spoken ? 900 : Math.min(4200, 700 + words * 90), () => narrate('predict', 0, true, {}, (l) => { prediction = l.predicts; }));
+      later(spoken ? 350 : Math.min(4200, 700 + words * 90), () => narrate('predict', 0, true, {}, (l) => { prediction = l.predicts; }));
       waitForThem();
     });
   };
@@ -257,7 +270,7 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
     const spoken = speak(state.replies.L), soon = pace(1900);
     // Everybody knows the rules after Monday, so both replies are there at once and the levers are lit.
     if (state.day > 0) { set({ both: true }); rightAt = performance.now(); } else if (spoken > soon + 600) later(soon, () => { set({ both: true }); sound.pop(); rightAt = performance.now(); });
-    beat2(Math.max(soon, spoken + 250), right);
+    beat2(Math.max(soon, spoken + 250, reading(state.replies.L)), right);
   };
   // First the narrator, then the message in the voice of whoever sent it, then the interns.
   const read = () => {
@@ -269,7 +282,7 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
 
 /** The next thing in line, which an impatient player can have at once. */
 let next: (() => void) | null = null, rightAt = 0;
-function beat2(ms: number, f: () => void, now = f) { next = now; later(ms, f); }
+function beat2(ms: number, f: () => void, now = f) { next = now; later(ms, () => whenQuiet(f)); }
 export function hurry() {
   if (!['mail', 'left', 'right'].includes(state.step) || !next) return;
   const f = next; next = null; stop(); sound.unlock(); sound.hush(); f();
@@ -344,10 +357,14 @@ export function giveReason(reason: Reason) {
   const lane = state.who, dropped = state.pair[lane], survivor = state.pair[lane === 'L' ? 'R' : 'L'];
   const drops = [...state.drops, { day: today(), dropped, survivor, reason }];
   set({ step: 'fall', reason, drops, lastWords: lastWords(dropped.char, reason) });
-  sound.trapdoor(); sound.fall(FALL.intern);
+  sound.prepareVoice(dropped.char, state.lastWords); sound.trapdoor(); sound.fall(FALL.intern);
   if (!narrate('reasonGiven', 0, true)) narrate('fall');
   later(calm() ? 50 : FALL.intern + FALL.delay, () => {
     set({ step: 'land' }); sound.thump();
+    if (state.day < 2) {
+      const copy = copyOf(survivor, reason, state.gen + 1);
+      for (const g of GREETINGS) if (g.char === copy.char && g.reason === reason) sound.prepareVoice(copy.char, g.text.replaceAll('{name}', internName(copy)));
+    }
     whenQuiet(() => {
       set({ say: '' });
       const spoken = sound.voice(dropped.char, state.lastWords);
