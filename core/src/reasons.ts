@@ -42,7 +42,7 @@ export const STYLE: Record<Reason, { short: string; rule: string }> = {
   yes: { short: 'One clear limit', rule: 'Set one clear limit: say what I will not do, or until when I will.' },
   long: { short: 'Two sentences at most', rule: 'Two sentences at most.' },
   emailspeak: { short: 'Plain words', rule: 'Plain words only. No business phrases, no "circling back".' },
-  cold: { short: 'One human sentence', rule: 'Include exactly one warm, human sentence.' },
+  cold: { short: 'One warm sentence', rule: 'Include exactly one warm, human sentence.' },
   unexplained: { short: 'One good reason', rule: 'Give exactly one reason, a concrete one.' },
 };
 /** For any assistant. It asks for brackets because a made-up fact in a real mail is not funny. */

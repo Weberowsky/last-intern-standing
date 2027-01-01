@@ -25,9 +25,9 @@ def over(im,l,k=1.):
     c,a=l; return im*(1-a*k)+c*k
 # ---------- the real game, filmed from the page (film/capture.mjs): one genuine drop, only the waiting is cut ----------
 UI=R+'/film/frames/ui-real/'
-PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.0,509),(10.0,511)]      # seconds into the shot -> frame on disk
-VIEW=[(0,640,528,560),(1.10,492,272,965),(4.9,640,213,770),(8.4,662,560,560)]                       # from when: middle and width of the picture, in page points
-KEEP=[(0,563,215,700),(4.7,640,360,1240),(5.75,820,372,640)]; KGM=(528,197)      # where the camera looks after the drop; the Gmail button
+PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(13.6,509),(14.6,511)]      # seconds into the shot -> frame on disk
+VIEW=[(0,640,528,560),(1.10,492,272,965),(4.9,640,213,770),(13.0,662,560,560)]                       # from when: middle and width of the picture, in page points
+KEEP=[(0,640,578,560),(1.1,563,215,700)]; KGM=(528,197)      # where the camera looks after the drop; the Gmail button
 sm=lambda k: k*k*k*(k*(6*k-15)+10)
 def view(t,V_,d=.45):
     at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
@@ -45,7 +45,7 @@ def pointer(x,c,px,py,press=0,a=1.):
 def play(n,u):
     if n=='play':
         f=np.interp(u,[a for a,_ in PLAY],[b for _,b in PLAY]); c=view(u,VIEW); x=ui(round(f),c).astype(np.float32)/255
-        q=ss(u,4.7,5.2)*(1-ss(u,8.35,8.6))
+        q=ss(u,4.7,5.2)*(1-ss(u,12.95,13.2))
         if q>0:      # while they are read, only the two replies and the two boxes stay sharp
             hs=cv2.cvtColor(x,cv2.COLOR_BGR2HSV); m=np.zeros((H,W),np.uint8); g=(x.min(2)>.90).astype(np.uint8); tan=((hs[...,0]>14)&(hs[...,0]<42)&(hs[...,1]>.38)&(hs[...,2]>.60)).astype(np.uint8)
             for c_ in cv2.findContours(cv2.morphologyEx(cv2.morphologyEx(g,cv2.MORPH_CLOSE,np.ones((25,25),np.uint8)),cv2.MORPH_OPEN,np.ones((61,61),np.uint8)),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]:
@@ -55,22 +55,28 @@ def play(n,u):
             for c_ in cv2.findContours(cv2.morphologyEx(tan,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]:
                 if cv2.contourArea(c_)>9000 and W*.16<cv2.boundingRect(c_)[0]<W*.8: cv2.drawContours(m,[cv2.convexHull(c_)],-1,1,-1)
             m=cv2.GaussianBlur(cv2.dilate(m,np.ones((9,9),np.uint8)).astype(np.float32),(0,0),1.6)[...,None]; bg=cv2.GaussianBlur(x,(0,0),16)*.42; x=x*(1-q)+(bg*(1-m)+x*m)*q
-        if u>8.4: k=sm(min(1,(u-8.4)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-9.45)/.12),min(1,(u-8.4)/.2))
+        if u>13.0: k=sm(min(1,(u-13.0)/.75)); g=sm(min(1,max(0,(u-14.3)/.7))); x=pointer(x,c,900+(745-900)*k-60*g,690+(672-690)*k-130*g,max(0,1-abs(u-14.05)/.12,1-abs(u-15.35)/.12),min(1,(u-13.0)/.2))
         return x
     if n=='keep':      # what is left for you: the reply, then the rules
-        KP=R+'/film/frames/ui-keep/'; f=np.interp(u,[0,2.35,2.36,2.95],[98,130,131,170]) if u<4.7 else np.interp(u,[4.7,5.8,9.1],[181,235,385]); c=view(u,KEEP); im=cv2.imread(f'{KP}{round(f):04d}.jpg'); s=W/(c[2]*3); x=cv2.warpAffine(im,np.float32([[s,0,W/2-c[0]*3*s],[0,s,H/2-c[1]*3*s]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)/255
-        if u>2.62 and u<4.7: return mail_(cv2.GaussianBlur(x,(0,0),9*min(1,(u-2.62)/.15)+.01),u-2.62)
-        if 1.2<u<2.95: k=sm(min(1,(u-1.2)/.8)); x=pointer(x,c,KGM[0]+150*(1-k),KGM[1]+90*(1-k),max(0,1-abs(u-2.35)/.12),min(1,(u-1.2)/.2))
+        KP=R+'/film/frames/ui-keep/'; f=np.interp(u,[0,3.35,3.36,3.95],[98,130,131,170]); c=view(u,KEEP)
+        if u>5.55:      # only the card: the complaints, crossed out for good
+            im=cv2.imread(R+'/film/frames/ui-style/0030.jpg'); z=560*(1-.012*(u-5.55)); s=W/(z*3); cx,cy=892.6,415; x=cv2.warpAffine(im,np.float32([[s,0,W/2-cx*3*s],[0,s,H/2-cy*3*s]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)/255
+            yy=np.abs((np.arange(H)-H/2)/(H/2))[:,None,None]; top=H/2+(352.5-4-cy)*3*s; bot=H/2+(482.5+4-cy)*3*s; r=np.arange(H)[:,None,None]; q_=np.arange(W)[None,:,None]; lf=W/2+(682.6-4-cx)*3*s; rt=W/2+(1102.6+4-cx)*3*s; x=x*(1-.90*((r<top)|(r>bot)|(q_<lf)|(q_>rt)))      # the rest of the page steps back
+            if u>7.3: k=sm(min(1,(u-7.3)/.8)); x=pointer(x,(cx,cy,z),930+110*(1-k),452+60*(1-k),max(0,1-abs(u-8.9)/.12),min(1,(u-7.3)/.2))
+            return x*ss(u,5.55,5.75)+mail_(np.zeros_like(x),u-3.62)*(1-ss(u,5.55,5.75)) if u<5.75 else x
+        im=cv2.imread(f'{KP}{round(f):04d}.jpg'); s=W/(c[2]*3); x=cv2.warpAffine(im,np.float32([[s,0,W/2-c[0]*3*s],[0,s,H/2-c[1]*3*s]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)/255
+        if u>3.62: return mail_(cv2.GaussianBlur(x,(0,0),9*min(1,(u-3.62)/.15)+.01),u-3.62)
+        if 2.2<u<3.95: k=sm(min(1,(u-2.2)/.8)); x=pointer(x,c,KGM[0]+150*(1-k),KGM[1]+90*(1-k),max(0,1-abs(u-3.35)/.12),min(1,(u-2.2)/.2))
         return x
     c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
-ROWS=(('“Too cold”','One human sentence'),('“Too long”','Two sentences at most'),('“Too many sorrys”','No apologies'))      # said in the real game on 31 December, and what it turned into
+ROWS=(('Too many sorrys','No apologies'),('Too cold','One warm sentence'))      # said in the real game on 31 December, and what it turned into
 def rules(x,rows,a):   # the card that fills up with every complaint: rows = how far each row has arrived, 0..1
-    w,h0,rh,k=452,74,96,2; n=sum(r>0 for r in rows); X,Y=W-22-w,40
+    w,h0,rh,k=424,74,96,2; n=sum(r>0 for r in rows); X,Y=W-24-w,36
     if a<=0: return x
     hh=h0+sum(rh*min(1,r*1.6) for r in rows)+14; h=int(round(hh)); im=Image.new('RGBA',(w*k,h*k),(0,0,0,0)); d=ImageDraw.Draw(im); d.rounded_rectangle((3,3,w*k-4,h*k-4),30,fill=(255,200,46,255),outline=(27,42,56,255),width=8); d.text((24*k,42*k),'How you want to sound',font=ImageFont.truetype(F,33*k),fill=(27,42,56,255),anchor='lm'); y=h0
     for (said,rule),r in zip(ROWS,rows):
         if r>.35:
-            q=min(1,(r-.35)/.65); z=1+.16*(1-q)**2; f=ImageFont.truetype(F,int(31*k*z)); tw=f.getlength(rule); cy=(y+60)*k; x0=24*k; d.text((26*k,(y+17)*k),'You said '+said,font=ImageFont.truetype(F,23*k),fill=(27,42,56,255),anchor='lm'); d.rounded_rectangle((x0,cy-25*k*z,min(w*k-16,x0+tw+34*k),cy+25*k*z),25*k*z,fill=(255,255,255,255),outline=(27,42,56,255),width=6); d.text((x0+17*k,cy),rule,font=f,fill=(27,42,56,255),anchor='lm')
+            q=min(1,(r-.35)/.65); z=1+.16*(1-q)**2; f=ImageFont.truetype(F,int(31*k*z)); tw=f.getlength(rule); cy=(y+60)*k; x0=24*k; g=ImageFont.truetype(F,26*k); d.text((26*k,(y+15)*k),said,font=g,fill=(27,42,56,255),anchor='lm'); cut=min(1,max(0,(r-.5)/.35)); d.line((22*k,(y+17)*k,(22+(g.getlength(said)/k+8)*cut)*k,(y+17)*k),fill=(226,72,28,255),width=8) if cut>0 else None; d.rounded_rectangle((x0,cy-25*k*z,min(w*k-16,x0+tw+34*k),cy+25*k*z),25*k*z,fill=(255,255,255,255),outline=(27,42,56,255),width=6); d.text((x0+17*k,cy),rule,font=f,fill=(27,42,56,255),anchor='lm')
         y+=rh*min(1,r*1.6)
     b=np.asarray(im.resize((w,h),Image.LANCZOS),np.float32)/255; al=b[...,3:]*a; sh=np.zeros((H,W),np.float32); sh[Y+8:Y+8+h,X+2:X+2+w]=al[...,0]; sh=cv2.GaussianBlur(sh,(0,0),14)[...,None]*.45; x=x*(1-sh); r_=x[Y:Y+h,X:X+w]; r_[:]=r_*(1-al)+b[...,2::-1]*b[...,3:]*a; return x
 REPLY=("Endorsing you for parenting is difficult,","as I was the project.","I hope you're well, Mum.")
@@ -98,13 +104,14 @@ VG=None
 def frame(i):
     global VG
     t=i/FPS; n=[k for k in T if T[k]<=t+1e-6][-1]; j=min(N[n]-1,round((t-T[n])*FPS)); p=f'{FR}{n}/{j:04d}.jpg'
-    if n in('play','proof','keep'):
+    if n=='land': p=f'{FR}land/{min(j,37):04d}.jpg'      # he lies there a little longer
+    if n in('play','keep'):
         u=t-T[n]; x=play(n,u); key='real '+n
-        if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game. The same real reply.' if n=='keep' else 'The real game, 31 December 2026.',32,48)
-        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1-ss(u,2.5,2.62) if n=='keep' else 1)); c=cap(t)
-        if n=='keep' and 2.62<u<4.7:
+        if key not in _l: _l[key]=pill('The real game. Only the waiting is cut.' if n=='play' else 'The real game. Her real reply, 31 December 2026.' if n=='keep' else 'The real game, 31 December 2026.',32,48)
+        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1-ss(u,3.5,3.62) if n=='keep' else 1)); c=cap(t)
+        if n=='keep' and 3.62<u<5.7:
             if 'gm' not in _l: _l['gm']=pill('A drawing. The button opens this reply in your own Gmail.',32,48)
-            x=over(x,_l['gm'],ss(u,2.62,2.8)*(1-ss(u,4.45,4.65)))
+            x=over(x,_l['gm'],ss(u,3.62,3.8)*(1-ss(u,5.4,5.6)))
         if c:
             if 'p'+c not in _l: _l['p'+c]=pill(c,46,1000)
             x=over(x,_l['p'+c])
@@ -125,7 +132,7 @@ def frame(i):
         if k>0:
             if 'dark' not in _l: gy=np.clip(1-(np.arange(H)-300)/330,0,1)[:,None]; _l['dark']=(gy*gy*(3-2*gy)*np.exp(-((np.arange(W)-W/2)/760.)**4)[None])[...,None].astype(np.float32)
             x=x*(1-.62*_l['dark']*ss(u,2.2,3.2))
-            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('What kind of boss are you?',54,(255,196,84,255),W/2,254,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,350,'mm'),('Leave with a reply you can send. Built on Fly.io Sprites. Voices by Deepgram.',36,(255,247,232,250),W/2,424,'mm')],.75)
+            if 'e' not in _l: _l['e']=layer([('LAST INTERN STANDING',118,(255,247,232,255),W/2,150,'mm'),('Leave with a reply you can send.',60,(255,196,84,255),W/2,258,'mm')],.75); _l['u']=layer([('boss-bfj3g.sprites.app',74,(255,247,232,255),W/2,356,'mm'),('Built on Fly.io Sprites. Voices by Deepgram.',30,(255,247,232,235),W/2,424,'mm')],.75)
             x=x*(1-.30*k*(1-np.clip((np.mgrid[0:H,0:1][0]/H-.30)/.35,0,1))[...,None].astype(np.float32)); x=over(x,_l['e'],k); x=over(x,_l['u'],ss(u,2.8,3.2))
         if u>4.35:      # the game's own answer for somebody who has just been dropped
             if 'badge' not in _l: b=cv2.imread(R+'/web/public/share/former-morrow.png').astype(np.float32)[28:602,28:1172]/255; h,w=b.shape[:2]; m=np.zeros((h*2,w*2),np.float32); r=58; cv2.rectangle(m,(r,0),(w*2-r,h*2),1,-1); cv2.rectangle(m,(0,r),(w*2,h*2-r),1,-1); [cv2.circle(m,(X,Y),r,1,-1,cv2.LINE_AA) for X in(r,w*2-r) for Y in(r,h*2-r)]; m=cv2.resize(m,(w,h),interpolation=cv2.INTER_AREA); _l['badge']=(b*m[...,None],m)
@@ -137,21 +144,14 @@ def frame(i):
     if n in('gone','drop') and not(n=='drop' and u<2.9):
         if 'd' not in _l: _l['d']=pill('Dramatised. The deleted computer, the 200 and the 404 are real: 31 December 2026.',32,48)
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
-    w=t-T['clone']-9.25      # the week, over the change from practice to the real floor
-    if 0<w and t<T['thursday']+3.45:
-        x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
-        lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)),th>0)
-        if 'scr' not in _l: _l['scr']=pill('The first three days are scripted.',40,178)
-        x=over(x,_l['scr'],ss(w,.5,.7)*(1-ss(th,-.1,.0)))
-        if th>.5:
-            if 'fri' not in _l: _l['fri']=pill("One of them won't see Friday.",52,190)
-            x=over(x,_l['fri'],ss(th,.5,.7)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)))
-    p0=t-T['phone']-3.45; w2=t-T['clone']-10.0; t1=T['thursday']+3.2      # complaints turn into rules, from the first one to the real drop
-    if 0<p0 and t<t1+.25: x=rules(x,(ss(p0,0,.45),ss(w2,0,.45),0),ss(p0,0,.15)*(1-ss(t,t1,t1+.25)))
-    if n=='drop' and u>.25: x=rules(x,(1,1,ss(u,1.0,1.45)),ss(u,.25,.5)*(1-ss(u,5.2,5.5)))
+    if n=='land' and u>.3: x=rules(x,(ss(u,.45,1.0),0),ss(u,.3,.45)*(1-ss(u,2.15,2.3)))      # a complaint, crossed out, and the rule it turns into
+    if n=='clone': x=rules(x,(1,ss(u,1.9,2.45)),ss(u,.1,.35)*(1-ss(u,11.0,11.2)))
+    if n=='thursday' and u>.6:
+        if 'live' not in _l: _l['live']=pill('Practice was scripted. From here, it is live AI.',40,84)
+        x=over(x,_l['live'],ss(u,.6,.85)*(1-ss(u,3.45,3.7)))
     c=cap(t)
     if n=='machine' and u>.75:
-        if 'fly2' not in _l: _l['fly2']=pill('A real Fly.io Sprite',40,176)
+        if 'fly2' not in _l: _l['fly2']=pill('A real computer in the cloud: a Fly.io Sprite',40,176)
         x=over(x,_l['fly2'],ss(u,.75,1.0))
     if c:
         if n=='machine':    # the name plate is at the bottom of this one

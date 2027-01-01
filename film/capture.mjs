@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 const name = process.argv[2], base = process.argv.slice(3).find((x) => x.startsWith('http')) ?? 'http://localhost:8797/', FPS = 60, dir = `film/frames/ui-${name}`, dry = process.argv.includes('dry');
 const [W, H] = name === 'phone' ? [390, 844] : [1280, 720];
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-const real = ['real', 'keep'].includes(name) ? JSON.parse(readFileSync('film/out/real.json', 'utf8')) : null;
+const real = ['real', 'keep', 'style'].includes(name) ? JSON.parse(readFileSync('film/out/real.json', 'utf8')) : null;
 const b = await chromium.launch({ channel: 'chrome', headless: true }), p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dry ? 1 : 3 })).newPage();
 p.on('pageerror', (e) => console.log('ERROR', e.message));
 await p.addInitScript(() => {
@@ -62,7 +62,7 @@ if (!real) {
   }
 } else {
   // keep: the same drop, filmed only from the moment after it. Monday and Tuesday are two practice answers.
-  const shown = roll; if (name === 'keep') roll = async (n, until) => { for (let i = 0; i < n; i++) { await quiet(1); if (until && last === until) return; } };
+  const shown = roll; if (name !== 'real') roll = async (n, until) => { for (let i = 0; i < n; i++) { await quiet(1); if (until && last === until) return; } };
   await quiet(10); await p.getByRole('button', { name: /real floor/i }).first().evaluate((e) => e.click()); await quiet(30); await p.waitForTimeout(300); await quiet(60);
   await lis((mine) => window.lis.debugJump({ mine, say: '' }), real.mine); await roll(40);
   await tap('.panel .big'); await p.waitForTimeout(400); await roll(30, 'ask'); await quiet(20); await lis(() => window.lis.debugJump({ say: '' })); await roll(20);
@@ -70,7 +70,11 @@ if (!real) {
   for (let i = 1; i <= real.message.length; i++) { await ta.fill(real.message.slice(0, i)); if (i % 2 === 0 || i === real.message.length) await roll(real.message[i - 1] === ' ' ? 2 : 1); }
   await roll(16); await tap('.panel .big'); await p.waitForTimeout(500); await roll(400, 'rpick'); await roll(100); await lis(() => window.lis.debugJump({ say: "I don't know what happens next. That isn't a joke. The page is empty." })); await roll(110);
   await roll(1); await mark('L', '.two button:nth-of-type(1)'); await tap(`.two button >> nth=${real.lane === 'L' ? 0 : 1}`); await roll(40);
-  await tap('.list button >> nth=0'); await p.waitForTimeout(400); await roll(900, 'proof'); await roll(name === 'keep' ? 20 : 240);
+  await tap('.list button >> nth=0'); await p.waitForTimeout(400); await roll(900, 'proof'); await roll(name === 'real' ? 240 : 20);
+  if (name === 'style') {      // what the two practice complaints and the real one turned into
+    await lis(() => { const d = window.lis, i = { char: 'kip', gen: 2, settled: [], fresh: null }; d.debugJump({ say: '', drops: [{ day: 0, dropped: i, survivor: i, reason: 'sorry' }, { day: 1, dropped: i, survivor: i, reason: 'cold' }] }); });
+    await lis(() => window.lis.toBadge()); await lis(() => window.lis.debugJump({ say: '' })); await quiet(90); roll = shown; await mark('card', '.sound'); await mark('style', '.sound button'); await roll(60);
+  }
   if (name === 'keep') {
     await lis(() => { const d = window.lis, i = { char: 'kip', gen: 2, settled: [], fresh: null }; window.open = () => null; d.debugJump({ say: '', drops: [{ day: 0, dropped: i, survivor: i, reason: 'cold' }, { day: 1, dropped: i, survivor: i, reason: 'long' }] }); });
     roll = shown; await roll(130); await tap('.gmail'); await roll(50);
