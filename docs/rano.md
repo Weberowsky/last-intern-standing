@@ -7,7 +7,9 @@
 - Strona: https://boss-bfj3g.sprites.app. Repo: https://github.com/Weberowsky/last-intern-standing.
 - Prawdziwy zrzut nr 9 przeszedł przez publiczny adres i link jurora: `404` po 1,6 s, z głosem.
 - Limit „raz dziennie” liczy się teraz z adresu gościa (`fly-client-ip`).
-- Na biurku mistrza leżą 4 przykładowe wiadomości, budzik dzwoni w sobotę o 8:00. Strona i README nie mówią już „co rano”.
+- Budzik mistrza dzwoni w sobotę o 8:00. Strona i README nie mówią już „co rano”.
+- **Po ostatnim review (gracz, juror, projektant gier):** plakietka nie nazywa już zrzuconego stażysty ostatnim stojącym, serwerownia odświeża się po zrzucie, gra mówi, co uwaga zrobiła z kopią, na prawdziwym piętrze jest podpowiedź, a w kuchni widać prawdziwe szkice mistrza. Juror gra dwa dni próbne (zmierzone 77 s przy szybkim graniu). Sprawdzone zrzutem nr 10 na publicznej stronie.
+- Mistrz napisał już 4 szkice do przykładowych wiadomości. Cztery nowe czekają na 8:00.
 - **Zostało Filipowi:** post i formularz, do soboty 2 stycznia, 9:00. Teksty w `docs/zgloszenie.md`.
 
 ## Zrobione w nocy na 1 stycznia: link dla jurora, tempo, głos
