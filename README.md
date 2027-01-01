@@ -9,7 +9,7 @@ I needed an assistant and couldn't choose, so I built a trapdoor.
 <!-- TODO before submitting: live link, video, GitHub Pages copy, judge link -->
 **Play it:** _link_ · **Video:** _link_ · **Backup copy, no server needed:** _link_
 
-Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing drafts my replies every morning.
+Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing gets the 8:00 shift and drafts replies to the mail on my desk.
 
 ## For judges: 90 seconds
 
@@ -48,7 +48,7 @@ Three Sprites is the free plan's limit, so the order matters: the loser has to b
 - **Practice floor (Monday to Wednesday):** all 306 replies were written in advance, so it costs nothing and never fails. One exception: press *Say it your way*, type your own reason, and a model writes the copy that took it literally. If the model does not answer, the nearest ready reason steps in.
 - **The real floor:** live. Two Sprites answer, and the one you drop is destroyed. If the floor is busy you see an earlier real drop, labelled *Replay*.
 - **The backup copy:** no server. Any real drop shown there is labelled *Recording*.
-- **The morning numbers:** mine, from my own messages.
+- **The 8:00 shift:** a real schedule on `boss`, and the champion really writes the drafts. The first messages on the desk are examples written for it, not my own mail. Nothing is ever sent.
 - **What you type:** your message is used for the two replies, your own reason for one copy. Neither is stored by the game or shown to anyone else. Both go to the model through OpenRouter.
 
 ## Measured

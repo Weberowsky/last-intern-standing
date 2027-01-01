@@ -68,8 +68,8 @@ export function Tour() {
       </Floor>
       <Floor n={4} id="kitchen" side="left">
         <h3><i>1</i>Kitchen</h3>
-        {b?.shift ? <><p>The champion has a day job. Every morning it drafts replies for Filip, who built this office.</p><p className="shift">{b.shift.line}</p></>
-          : <p>The champion has a day job. Every morning it drafts replies for Filip, who built this office. Someone also microwaves fish.</p>}
+        {b?.shift ? <><p>The champion has a day job. At 8:00 it drafts replies to the mail on Filip's desk. Filip built this office.</p><p className="shift">{b.shift.line}</p></>
+          : <p>The champion has a day job. At 8:00 it drafts replies to the mail on Filip's desk. Filip built this office. Someone also microwaves fish.</p>}
       </Floor>
       <Floor n={5} names={(b?.basement ?? []).slice(0, 8).map((x) => x.name)} id="basement">
         <h3><i>B</i>Former interns</h3>

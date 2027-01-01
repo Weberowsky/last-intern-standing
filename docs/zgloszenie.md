@@ -4,13 +4,13 @@ Nic z tego nie zostało wysłane. Uzupełnij linki, gdy strona będzie publiczna
 
 ## Formularz: opis
 
-> Raise your own AI intern by dropping the ones you don't like through a trapdoor, then face the reigning champion on the real floor: two agents on their own Sprites answer your message, and the loser's Sprite is destroyed for good. Whoever is left standing drafts my replies every morning.
+> Raise your own AI intern by dropping the ones you don't like through a trapdoor, then face the reigning champion on the real floor: two agents on their own Sprites answer your message, and the loser's Sprite is destroyed for good. Whoever is left standing gets the 8:00 shift and drafts replies to the mail on my desk.
 
 Dopisek o partnerze, jeśli w formularzu jest na to miejsce:
 
 > The narrator, the interns and everybody who writes to you speak through the Deepgram connector (Flux voices): 650 lines, recorded from inside a Sprite that never sees the key. On the real floor the last words are written and spoken live, while the intern is falling.
 
-Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek pracy.
+Budzik na 8:00 jest włączony od 1 stycznia, a pierwsze wiadomości na biurku to przykłady, nie prawdziwa poczta Filipa. README mówi to wprost.
 
 ## Formularz: pola
 

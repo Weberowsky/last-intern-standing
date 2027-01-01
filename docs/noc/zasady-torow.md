@@ -8,6 +8,6 @@ Najpierw `CLAUDE.md` i całe `docs/brief.md`. Wspólny kontrakt to `core/src/`.
 - Zależności: Node 24, TypeScript uruchamiany bezpośrednio (`node plik.ts`, importy z `.ts`, tylko składnia do wymazania: bez enum i parameter properties). Nowej paczki npm nie dodawaj bez pytania `main`, bo wszyscy mają jeden lockfile.
 - Żadnych kluczy w plikach. Bez push, bez publikowania, bez płacenia.
 - Zrzuty ekranu rób skryptem z `playwright-core` (`chromium.launch({ channel: 'chrome', headless: true })`). Nie używaj wspólnego MCP chrome-devtools.
-- Nie zabijaj cudzych procesów. Porty: A 8797 i 8798 (8787 zajmuje inny program Filipa, nie ruszać), B 5173, C 5190, D 5195.
+- Nie zabijaj cudzych procesów. Porty: A 8797 i 8798, B 5173, C 5190, D 5195.
 - Problemy i decyzje zapisuj krótko w `docs/noc/<tor>.md` (po polsku, prosto). `docs/rano.md` składa główna sesja.
 - Do Filipa nie pisz pytań. Podejmij rozsądną decyzję, zapisz ją i idź dalej.

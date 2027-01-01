@@ -179,7 +179,7 @@ function waitNote(st: d.State): string | null {
     case 'lost': return 'We do not know yet if anybody fell. The basement downstairs will.';
   }
   switch (f?.why) {
-    case 'desk': return 'Every morning it drafts replies for Filip. That is the job you are competing for.';
+    case 'desk': return 'It is drafting replies to the mail on Filip’s desk. That is the job you are competing for.';
     case 'copier': return 'The last drop took longer than usual. It finishes by itself, or somebody opens tray two.';
     case 'replacing': return 'We are copying the one who did.';
     default: return null;

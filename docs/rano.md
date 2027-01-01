@@ -104,4 +104,3 @@ Strona pod grą pokazywała liczby sprzed zrzutu, a lista serwerów surowe słow
 - Na Fly stoją `boss` i dwóch stażystów, strona jest prywatna. Dodatkowy Sprite `g0xucxcf7` powstał przez pomyłkę i skasowałem go za Twoją zgodą.
 - W tle działa program, który nie pozwala laptopowi zasnąć (sam kończy po 11 godzinach), i serwer gry na porcie 8797.
 - Do grafiki doinstalował się `uv`, program do środowisk Pythona. Twój Python 3.14 jest nietknięty.
-- Na początku nocy mój test wysłał przez pomyłkę kilka zapytań do Twojego programu na porcie 8787, więc mógł na chwilę zablokować logowanie PIN-em.
