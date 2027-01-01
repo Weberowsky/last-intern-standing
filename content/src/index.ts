@@ -51,9 +51,11 @@ export function greeting(copy: Pick<Intern, 'char' | 'gen' | 'fresh'>, reason: R
   return pick(GREETINGS.filter((l) => l.char === copy.char && l.reason === reason), rand).text.replaceAll('{name}', internName(copy));
 }
 
-/** The last intern's review of the player, for the badge. */
-export function review(boss: BossType, char: Char, rand: Rand = Math.random): string {
-  return pick(REVIEWS.filter((r) => r.boss === boss && r.char === char), rand).text;
+/** The last intern's review of the player, for the badge. With the reasons given, it never mentions what did not happen. */
+export function review(boss: BossType, char: Char, reasons?: Reason[], rand: Rand = Math.random): string {
+  const all = REVIEWS.filter((r) => r.boss === boss && r.char === char);
+  const so = reasons ? all.filter((r) => (reasons.includes('emailspeak') || !/kind regards/i.test(r.text)) && (reasons.length > 2 || !/\b(two|twice|third)\b/i.test(r.text))) : all;
+  return pick(so.length ? so : all, rand).text;
 }
 
 /** Everything the page knows at this moment. Leave out what it does not know. */

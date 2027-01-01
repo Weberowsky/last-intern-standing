@@ -1,4 +1,4 @@
-import { evidence, flawsIn, internName, REASON, reasonLabel, REASONS, roman, type Lane } from '@lis/core';
+import { evidence, flawsIn, internName, possible, REASON, reasonLabel, roman, type Lane } from '@lis/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as d from '../game/director.ts';
 import { emails } from '../game/content.ts';
@@ -9,7 +9,7 @@ const Big = ({ onClick, children, icon, disabled, aim }: { onClick: () => void; 
   <button className="big" onClick={onClick} disabled={disabled} {...(aim && { onPointerEnter: () => d.aim(aim), onPointerLeave: () => d.aim(null), onFocus: () => d.aim(aim), onBlur: () => d.aim(null) })}>{icon && <Lever />}{children}</button>;
 
 const presets = emails.filter((e) => e.when === 'real');
-const SHORT: Record<string, string> = { real1: 'hey', real2: 'We can hear your socks', real3: 'It’s about your vacation', real4: 'It reminds you to blink', real5: 'It’s mostly the piano' };
+const SHORT: Record<string, string> = { real1: 'An ex: “hey”', real2: 'A neighbor: your loud socks', real3: 'Your boss: about your vacation', real4: 'A friend: their blinking app', real5: 'A friend: moving a piano' };
 
 function Head({ title, say, children }: { title: string; say?: string; children?: ReactNode }) {
   return <><h2>{title}</h2><p className="say" aria-live="polite">{say || '\u00a0'}</p>{children}</>;
@@ -30,7 +30,7 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'test') return d.judge
     ? <Head title="Welcome, judge. Drop the chair." say={st.say}>
       <Big icon onClick={d.dropChair}>Pull the lever</Big>
-      <p className="note">One practice day, then you delete a real computer. About 90 seconds.</p>
+      <p className="note">Two practice days, then you delete a real computer. About two minutes.</p>
       <button className="link" onClick={d.skipToReal}>Straight to the real computers</button>
     </Head>
     : <Head title="Safety check. Drop the chair." say={st.say}><Big icon onClick={d.dropChair}>Pull the lever</Big></Head>;
@@ -63,10 +63,10 @@ export function Panel({ st }: { st: d.State }) {
     const lane = who!, copy = st.pair[lane], from = st.pair[lane === 'L' ? 'R' : 'L'], last = st.drops.at(-1);
     return (
       <Head title={`Meet ${internName(copy)}, a copy of ${internName(from)}.`} say={st.say}>
-        <p className="note">{last?.own || !st.reason ? 'It heard why you dropped the other one, and took it literally.' : <>You said <b>“{reasonLabel(st.reason, last?.dropped.fresh)}”</b>. The copy took it literally.</>}</p>
-        {d.judge && <Big onClick={d.skipToReal}>Skip to Thursday: the real computers</Big>}
-        {d.judge ? <button className="link" onClick={d.nextDay}>{st.day === 0 ? 'Practise on Tuesday too' : 'Practise on Wednesday too'}</button>
-          : <><Big onClick={d.nextDay}>{st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big><button className="link" onClick={d.skipToReal}>Skip to Thursday, where the AI is real</button></>}
+        <p className="note">{last?.own || !st.reason ? `${internName(copy)} heard why you dropped the other one, and took it literally.` : <>You said <b>“{reasonLabel(st.reason, last?.dropped.fresh)}”</b>. {internName(copy)} {REASON[st.reason].took}.</>}</p>
+        {/* Judges see what their note did to the copy, and then the real thing. */}
+        {d.judge && st.day > 0 ? <><Big onClick={d.skipToReal}>Go to the real computers</Big><button className="link" onClick={d.nextDay}>Practise on Wednesday too</button></>
+          : <><Big onClick={d.nextDay}>{d.judge ? 'See what your note did' : st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big><button className="link" onClick={d.skipToReal}>Skip to the real computers</button></>}
       </Head>
     );
   }
@@ -74,6 +74,7 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'night') return (
     <Head title="Those were practice interns. These two run on real computers." say={st.say}>
       {st.mine && <p className="note">One is the reigning champion. The other is <b>{internName(st.mine)}</b>, {st.drops.length ? 'yours' : 'new here'}. Drop one, and its computer is deleted for good.</p>}
+      {st.renamed && st.mine && <p className="note">The champion is also called {st.renamed}, so yours is now <b>{internName(st.mine)}</b>.</p>}
       {st.career?.standing && f?.champion.name === st.career.name && <p className="note"><b>You know the champion.</b> You left it here last time.</p>}
       <Big onClick={d.enterFloor}>Enter the real floor</Big>
       <Leave />
@@ -94,6 +95,7 @@ export function Panel({ st }: { st: d.State }) {
   if (s === 'ask') return <Ask st={st} />;
   if (['think', 'rleft', 'rpick'].includes(s)) return (
     <Head title={s === 'think' ? 'Both are typing.' : 'Which reply is worse?'} say={st.say || (s === 'think' ? 'Two real computers, one awkward message.' : (st.drops.length ? 'One of these is yours. We are not saying which.' : 'One of these is the champion. We are not saying which.'))}>
+      {s !== 'think' && st.mine && !d.borrowed() && st.mine.settled.length > 0 && <p className="note"><b>{internName(st.mine)}, yours:</b> {st.mine.settled.map((r) => REASON[r].settled).join(', ')}. A or B?</p>}
       <div className="two" style={{ opacity: s === 'rpick' ? 1 : 0.5 }}>
         {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon aim={l} disabled={s === 'think'} onClick={() => d.pullReal(l)}>Drop {l === 'L' ? 'A' : 'B'}</Big>)}
       </div>
@@ -129,8 +131,8 @@ function Reasons({ children }: { children: ReactNode }) {
 
 /** Nobody checked these replies in advance, so what plainly fits comes first and the rest is one tap away. */
 function RealReasons({ text }: { text: string }) {
-  const fits = text ? flawsIn(text).slice(0, 3) : [], [all, setAll] = useState(fits.length < 2);
-  if (all) return <div className="list grid">{REASONS.map((r) => <button key={r} onClick={() => d.giveRealReason(r)}>{REASON[r].label}</button>)}</div>;
+  const fits = text ? flawsIn(text).slice(0, 3) : [], [all, setAll] = useState(fits.length < 1);
+  if (all) return <div className="list grid">{possible(text).map((r) => <button key={r} onClick={() => d.giveRealReason(r)}>{REASON[r].label}</button>)}</div>;
   return <div className="list">
     {fits.map((r, i) => <button key={r} onClick={() => d.giveRealReason(r)}><i>{i + 1}</i><span>{REASON[r].label}<small>{evidence(r, { text })}</small></span></button>)}
     <button className="other" onClick={() => setAll(true)}>Something else</button>
@@ -238,7 +240,7 @@ function Ask({ st }: { st: d.State }) {
           onChange={(e) => { setText(e.target.value); if (e.target.value.length < 300) setNote(''); }}
           onPaste={(e) => paste(text.length + e.clipboardData.getData('text').length)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
         {text.trim() ? <Big onClick={send}>Make them answer</Big> : (
-          <div className="presets"><span>Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{SHORT[p.id] ?? p.text}</button>)}</div>
+          <div className="presets"><span>We keep nothing you write. Or borrow one:</span>{presets.map((p) => <button type="button" key={p.id} onClick={() => d.ask('', p)}>{SHORT[p.id] ?? p.text}</button>)}</div>
         )}
       </form>
     </Head>
@@ -257,10 +259,11 @@ function Proof({ st }: { st: d.State }) {
     <Head title={gone ? 'Gone.' : 'Deleting the computer.'} say={st.say || (p || !st.replay ? '' : st.replay.kind === 'Live' ? 'You saw it happen. So did everyone else in line.' : `${st.replay.kind} of a real drop.`)}>
       <dl className="proof">
         <dt>Computer</dt><dd>{drop.sprite}</dd>
-        <dt>DELETE</dt><dd>{drop.destroyStatus ?? '…'}</dd>
+        <dt>Destroy it</dt><dd>{drop.destroyStatus === 200 ? 'done (200)' : drop.destroyStatus ?? '…'}</dd>
         <dt>Is it still there?</dt><dd data-gone={gone}>{gone ? `404, gone${drop.destroyMs ? ` in ${(drop.destroyMs / 1000).toFixed(1)} s` : ''}` : 'checking…'}</dd>
+        {gone && <><dt>Copy of {drop.survivor}</dt><dd data-gone={drop.forkMs !== null}>{drop.forkMs ? `awake after ${(drop.forkMs / 1000).toFixed(1)} s` : 'being made…'}</dd></>}
       </dl>
-      {gone && p && <p className="note">The survivor is being copied, so the next visitor finds two again.</p>}
+
       {drop.mode === 'fake' && <p className="note"><b>Demo mode:</b> no real computer was deleted.</p>}
       {!p && d.inLine() ? <Big onClick={d.backToLine}>Back to the line</Big> : <Leave big />}
     </Head>

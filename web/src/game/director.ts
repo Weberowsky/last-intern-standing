@@ -52,6 +52,10 @@ export interface State {
   shelf: string[];
   /** The intern who rides to the real floor and ends up on the badge. */
   mine: Intern | null;
+  /** They dropped it themselves on the real floor, so the badge must not call it the last one standing. */
+  ownFell: boolean;
+  /** Its name was taken by the champion, so it got the next number. */
+  renamed: string | null;
   boss: BossType;
   review: string;
   real: {
@@ -90,7 +94,7 @@ function fresh(returning: boolean): State {
     pair: { L: hire(left), R: hire(right) },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, both: false, lastWords: '', thinking: false, greeting: '', say: '',
-    mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, boss: 'movingtarget', review: '', aim: null, fell: null, career: state?.career ?? null,
+    mute: store.get('lis-mute') === '1', returning, shelf: state?.shelf ?? [], mine: null, ownFell: false, renamed: null, boss: 'movingtarget', review: '', aim: null, fell: null, career: state?.career ?? null,
     real: { state: null, ticket: null, message: '', from: '', answers: { L: '', R: '' }, dropId: null, progress: null, landed: false, trouble: null, silent: null, draft: '', ready: false },
     replay: null, offline: typeof navigator !== 'undefined' && navigator.onLine === false, poked: null,
   };
@@ -400,9 +404,10 @@ export function up() {
   });
 }
 
+const given = () => state.drops.filter((x) => !x.own).map((x) => x.reason);
 function ride() {
   const mine = state.mine!, boss = state.fell ? 'former' : bossType(state.drops);
-  set({ boss, review: review(boss, mine.char), step: 'ride', say: '' });
+  set({ boss, review: review(boss, mine.char, given()), step: 'ride', say: '' });
   narrate('promoted');
   later(calm() ? 1200 : 4200, enterNight);
 }
@@ -429,7 +434,9 @@ export function skipToReal() {
   stop(); clearDeadline(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
   // Nobody was raised yet, so the office lends one. A half-finished week keeps its own survivor.
   const last = state.drops.at(-1);
-  const mine = last ? promote(last.survivor, last.reason) : { char: lent(), gen: 2, settled: ['long' as const], fresh: null };
+  // Whoever has met the copy takes the copy: that is the one they have just made.
+  const met = last && (state.step === 'clone' || state.day >= state.drops.length) ? [state.pair.L, state.pair.R].find((i) => i.gen === state.gen) : undefined;
+  const mine = met ? settle(met) : last ? promote(last.survivor, last.reason) : { char: lent(), gen: 2, settled: ['long' as const], fresh: null };
   const boss = state.fell ? 'former' : state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
   set({ mine, boss, review: review(boss, mine.char), who: null });
   narrate(state.drops.length ? 'skipWeek' : 'skipToReal');
@@ -440,7 +447,13 @@ async function enterNight(keepSay?: boolean) {
   set({ step: 'night', day: 3, who: null });
   if (keepSay !== true) narrate('floorEnter');
   const s = await floor.state();
-  setReal({ state: s });
+  setReal({ state: s }); rename();
+}
+/** Two characters with one name help nobody. The champion was here first. */
+function rename() {
+  const champion = state.real.state?.champion, mine = state.mine;
+  if (!champion || !mine || champion.name !== internName(mine)) return;
+  set({ renamed: champion.name, mine: { ...mine, gen: mine.gen + 1 } });
 }
 
 /** One request at a time: a double click on a slow line must not count as two people. */
@@ -451,7 +464,7 @@ export async function enterFloor() {
   try {
     stop(); sound.hush(); title();
     let s = await floor.state(), beaten = false;
-    setReal({ state: s, trouble: null, silent: null });
+    setReal({ state: s, trouble: null, silent: null }); rename();
     if (s?.open && state.mine) {
       const t = await floor.enter(state.mine);
       if (t) {
@@ -691,8 +704,10 @@ export function toBadge() {
     const mine: Intern = borrowed() && p?.droppedOwn && name
       ? { char: charOf(name[0]), gen: Array.from({ length: 200 }, (_, i) => i + 1).find((n) => roman(n) === name[1]) ?? 1, settled: [state.reason], fresh: null }
       : state.mine;
-    set({ boss, mine, review: review(boss, mine.char) });
+    set({ boss, mine, review: review(boss, mine.char, [...given(), state.reason]) });
   }
+  const p = state.real.progress;
+  set({ ownFell: !borrowed() && !!p?.droppedOwn });
   void remember();
   set({ step: 'badge', day: 4 }); narrate('badge', 0, false, { fell: state.fell ? true : undefined }); later(7000, () => narrate('end', 0, true)); }
 export function said(event: 'share' | 'rehire') { answer(event); }

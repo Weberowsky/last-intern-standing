@@ -10,10 +10,10 @@ while (Date.now() - at < 230_000) {
   if (key !== last) { if (last) log.push([last, Date.now() - from]); last = key; from = Date.now(); }
   if (key !== acted && Date.now() - from > (taps === 'taps' && ['mail', 'left', 'right'].includes(s.s) ? 900 : T)) {
     const act = { test: 'lis.dropChair()', pick: "lis.pull('R')", why: 'lis.giveReason(lis.reasonsNow()[0])', land: 'lis.up()', clone: 'lis.nextDay()', night: 'lis.enterFloor()', wait: 'lis.enterFloor()', ask: "lis.ask('Can you help me move on Sunday?')", rpick: "lis.pullReal('L')", rwhy: "lis.giveRealReason('long')", ...(taps === 'taps' && { mail: 'lis.hurry()', left: 'lis.hurry()', right: 'lis.hurry()' }) }[s.s];
-    if (act && !(taps === 'judge' && s.s === 'clone')) { acted = key; await p.evaluate(act); }
+    if (act && !(taps === 'judge' && s.d > 0 && s.s === 'clone')) { acted = key; await p.evaluate(act); }
   }
   if (['early', 'judge'].includes(taps) && s.b && ['left', 'right'].includes(s.s) && acted !== `${s.d} pull`) { acted = `${s.d} pull`; await p.waitForTimeout(T); await p.evaluate("lis.pull('R')"); }
-  if (taps === 'judge' && s.s === 'clone' && acted !== 'thu') { acted = 'thu'; await p.waitForTimeout(T); await p.evaluate('lis.skipToReal()'); }
+  if (taps === 'judge' && s.d > 0 && s.s === 'clone' && acted !== 'thu') { acted = 'thu'; await p.waitForTimeout(T); await p.evaluate('lis.skipToReal()'); }
   if (s.s === 'proof' && Date.now() - from > 3000) { log.push([last, Date.now() - from]); break; }
   await p.waitForTimeout(40);
 }

@@ -1,7 +1,8 @@
 import { BOSS_NAME, internName, REASON, type BossType, type Intern } from '@lis/core';
 import { artOf, drawingOf, markOf } from '../stage/Figure.tsx';
 
-export interface BadgeData { boss: BossType; intern: Intern; review: string }
+/** fell: the boss dropped this one themselves, on the real floor. */
+export interface BadgeData { boss: BossType; intern: Intern; review: string; fell?: boolean }
 const INK = '#1b2a38', PAPER = '#eef3f2', ORANGE = '#ff5a1f', YELLOW = '#ffc930', MINT = '#bfe3d3', FONT = 'B612, Verdana, sans-serif';
 
 /** Hint under the title: what this boss does. */
@@ -54,13 +55,13 @@ export async function drawBadge(canvas: HTMLCanvasElement, b: BadgeData, shape: 
     c.save(); c.beginPath(); c.roundRect(96, 382, 392, 552, 15); c.clip(); c.drawImage(fig, 292 - 300, 400, 600, 1064); c.restore();
     trapdoor(c, 92, 938, 400);
     c.textAlign = 'left'; c.fillStyle = INK;
-    c.font = `400 28px ${FONT}`; c.fillText('Last intern standing', 540, 412);
+    c.font = `400 28px ${FONT}`; c.fillText(b.fell ? 'Dropped by its own boss' : 'Last intern standing', 540, 412);
     c.font = `700 66px ${FONT}`; c.fillText(name, 540, 484);
     let y = 552;
     rules.forEach((r) => { box(c, 540, y - 34, 40, 40, 20, INK, 0); c.fillStyle = '#fff'; c.font = `700 24px ${FONT}`; c.textAlign = 'center'; c.fillText('✓', 560, y - 6); c.textAlign = 'left'; c.fillStyle = INK; const f = fit(c, r[0].toUpperCase() + r.slice(1), 400, 44, 31, true); c.fillText(f.l[0], 596, y - 4); y += 66; });
     // the review
     const f = fit(c, `“${b.review}”`, 400, 230, 34); const by = Math.max(950 - (f.l.length * f.lh + 78), y);
-    c.font = `400 26px ${FONT}`; c.fillText(`${name} reviews you:`, 540, by + 18);
+    c.font = `400 26px ${FONT}`; c.fillText(b.fell ? 'A review from the basement:' : `${name} reviews you:`, 540, by + 18);
     c.font = `700 ${f.s}px ${FONT}`; const g = fit(c, `“${b.review}”`, 400, 240, 34, true);
     g.l.forEach((l, i) => c.fillText(l, 540, by + 66 + i * g.lh));
     box(c, 92, 1030, W - 184, 210, 18, YELLOW);
@@ -72,7 +73,7 @@ export async function drawBadge(canvas: HTMLCanvasElement, b: BadgeData, shape: 
   c.fillStyle = INK; c.textAlign = 'left'; c.font = `400 28px ${FONT}`; c.fillText('What kind of boss are you?', 452, 116);
   const t = fit(c, BOSS_NAME[b.boss], 670, 100, 82, true, 1); c.fillText(t.l.join(' '), 452, 206);
   const g = fit(c, `“${b.review}”`, 660, 168, 40, true); g.l.forEach((l, i) => c.fillText(l, 452, 284 + i * g.lh));
-  c.font = `400 27px ${FONT}`; c.fillText(`${name}, last intern standing`, 452, 284 + g.l.length * g.lh + 12);
+  c.font = `400 27px ${FONT}`; c.fillText(b.fell ? `${name}, dropped by its own boss` : `${name}, last intern standing`, 452, 284 + g.l.length * g.lh + 12);
   box(c, 452, 486, 672, 68, 12, YELLOW, 6); c.fillStyle = INK; c.font = `700 30px ${FONT}`; c.textAlign = 'center'; c.fillText('Two AI interns. One trapdoor. Your turn.', 788, 531);
 }
 

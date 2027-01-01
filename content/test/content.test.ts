@@ -206,7 +206,8 @@ export function play(choose: (n: number) => number, rand: () => number, chars: [
   say(choose(2) ? 'ownDropped' : 'championBeaten', { mondayDropped });
   for (const e of ['badge', 'share', 'rehire', 'end'] as const) say(e, { mondayDropped });
   const boss = bossType(drops);
-  assert.ok(review(boss, last!.char, rand));
+  const said = review(boss, last!.char, drops.map((d) => d.reason), rand);
+    assert.ok(!/kind regards/i.test(said) || drops.some((d) => d.reason === 'emailspeak'), said);
   return { given, used, boss };
 }
 

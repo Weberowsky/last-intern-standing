@@ -102,6 +102,7 @@ nav button, .skip { min-height: 44px; padding: 0 12px; background: #fff; border:
 
 .title { position: absolute; left: 0; right: 0; top: 7%; text-align: center; pointer-events: none; }
 h1 { font-size: 46px; line-height: 1.02; letter-spacing: -1.4px; } .phone h1 span { display: block }
+.phone .title :is(h1, p) { -webkit-text-stroke: 9px #d9e9ef; paint-order: stroke fill; }
 .title p { margin-top: 10px; font-size: 18px; font-weight: 700; }
 .desk .title { top: 19.7%; } .desk h1, .desk .title p { display: flex; justify-content: space-between; }
 .desk h1 { font-size: min(6.56vw, 12vh); line-height: 1; letter-spacing: -3px; } .desk .title p { margin-top: 16px; font-size: calc(24px * var(--u)); }

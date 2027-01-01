@@ -113,6 +113,8 @@ export interface Career {
 /** The champion's diary, read from the disk of its Sprite after every drop. */
 export interface Diary { name: string; sprite: string; at: string; lines: string[] }
 
+export interface Sample { from: string; text: string; draft: string; by: string }
+
 /** GET /api/building: everything the floors below show. */
 export interface Building {
   accounting: { drops: number; byReason: Partial<Record<Reason, number>> };
@@ -120,4 +122,6 @@ export interface Building {
   basement: RealDrop[];
   diary: Diary | null;
   shift: { day: string; champion: string; drafted: number; sent: number; rewrote: number; binned: number; line: string } | null;
+  /** Messages written as examples, with the drafts the champion really wrote. Real mail never gets here. */
+  samples: Sample[];
 }

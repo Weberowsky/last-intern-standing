@@ -27,7 +27,7 @@ Przeczytane na stronie 1 stycznia, nic nie wysłałem. Termin: sobota 2 stycznia
 | Link do posta z oznaczeniem @flydotio | X, Bluesky, LinkedIn albo Reddit |
 | Coś jeszcze dla jury (nieobowiązkowe) | tekst niżej |
 
-> The demo link carries a judge code: you go to the front of the line, and the one-drop-a-day rule does not apply to you. Play Monday, then skip to Thursday, where the AI and the computers are real. About 90 seconds. Technical notes are at the bottom of the page. Video: https://github.com/Weberowsky/last-intern-standing/blob/agents/night/docs/film.mp4
+> The demo link carries a judge code: you go to the front of the line, and the one-drop-a-day rule does not apply to you. Play Monday and Tuesday, then go to the real computers, where the AI and the deleting are real. About two minutes. Technical notes are at the bottom of the page. Video: https://github.com/Weberowsky/last-intern-standing/blob/agents/night/docs/film.mp4
 
 Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 

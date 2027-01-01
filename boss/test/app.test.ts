@@ -88,6 +88,16 @@ test('the desk: wrong key looks like nothing, public sees numbers only, marked t
   assert.ok(db.mail('2026-12-31').every((m) => m.text === null));
 });
 
+test('only messages marked as examples are shown with their drafts', async () => {
+  const { post, get } = await web();
+  await post('/desk/k/api/messages', { sender: 'Aunt', text: 'SECRET aunt' });
+  await post('/desk/k/api/messages', { sender: 'Example: a landlord', text: 'The heating can wait.' });
+  await post('/desk/k/api/work', {});
+  const samples = (await get('/api/building')).body.samples as unknown as { from: string; text: string; draft: string; by: string }[];
+  assert.equal(samples.length, 1);
+  assert.equal(samples[0]!.from, 'a landlord'); assert.equal(samples[0]!.text, 'The heating can wait.'); assert.ok(samples[0]!.draft); assert.equal(samples[0]!.by, 'Morrow');
+});
+
 test('shift lines', () => {
   const l = (drafted: number, sent: number, rewrote: number, binned: number) => shiftLine('Fri', 'Filip', { by: 'Kip', drafted, sent, rewrote, binned });
   assert.equal(l(1, 0, 0, 0), 'Fri: Kip drafted 1 reply. Filip hasn\'t read it yet.');

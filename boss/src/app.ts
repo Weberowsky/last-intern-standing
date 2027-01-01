@@ -127,6 +127,7 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
       basement: db.basement(24),
       diary: db.get<Diary>('diary'),
       shift: desk.shift(),
+      samples: desk.samples(),
     };
     return c.json(out);
   });

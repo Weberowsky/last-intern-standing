@@ -35,18 +35,22 @@ function Floor({ n, id, children, side = 'right', names = [] }: { n: number; id:
   );
 }
 
-export function Tour() {
-  const [b, setB] = useState<Building | null>(null);
+/** `drop` changes while a drop upstairs is being finished. */
+export function Tour({ drop }: { drop: string }) {
+  const [b, setB] = useState<Building | null>(null), [n] = useState(() => Math.floor(Math.random() * 12));
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    // Asked again on every visit down here: a drop upstairs changes these numbers.
+    // Asked again on every visit down here: a drop upstairs changes these numbers. The margin is there because the
+    // first floor touches the bottom of the screen all the time, and touching is not visiting.
     let last = 0;
     const io = new IntersectionObserver((e) => {
-      if (!e.some((x) => x.isIntersecting) || Date.now() - last < 4000) return;
+      if (!e.some((x) => x.isIntersecting) || Date.now() - last < 1500) return;
       last = Date.now(); void floor.building().then((x) => x && setB(x));
-    });
+    }, { rootMargin: '0px 0px -12% 0px' });
     io.observe(ref.current!); return () => io.disconnect();
   }, []);
+  useEffect(() => { void floor.building().then((x) => x && setB(x)); }, [drop]);
+  const sample = b?.samples?.length ? b.samples[n % b.samples.length] : null;
   const max = Math.max(1, ...Object.values(b?.accounting.byReason ?? {}));
   return (
     <main id="tour" ref={ref} className="tour">
@@ -70,6 +74,7 @@ export function Tour() {
         <h3><i>1</i>Kitchen</h3>
         {b?.shift ? <><p>The champion has a day job. At 8:00 it drafts replies to the mail on Filip's desk. Filip built this office.</p><p className="shift">{b.shift.line}</p></>
           : <p>The champion has a day job. At 8:00 it drafts replies to the mail on Filip's desk. Filip built this office. Someone also microwaves fish.</p>}
+        {sample && <><p className="diary-head">An example message, from {sample.from}:</p><q className="diary">{sample.text}</q><p className="diary-head"><b>What {sample.by} really wrote back:</b></p><q className="diary">{sample.draft}</q></>}
       </Floor>
       <Floor n={5} names={(b?.basement ?? []).slice(0, 8).map((x) => x.name)} id="basement">
         <h3><i>B</i>Former interns</h3>
@@ -83,9 +88,10 @@ export function Tour() {
           <ul>
             <li><b>Three Sprites.</b> <code>boss</code> serves this page and holds the trapdoor. Each intern is an agent on a Sprite of its own, with a diary on its disk.</li>
             <li><b>Two connectors.</b> OpenRouter writes the replies and the last words, Deepgram says them. No key is ever on a Sprite.</li>
-            <li><b>One real drop.</b> Last words, DELETE, then asking until the answer is 404. The survivor is checkpointed and forked, so two are standing again a few seconds later.</li>
+            <li><b>One real drop.</b> Last words, destroy, then asking until the answer is 404. The survivor is checkpointed and forked, so two are standing again a few seconds later.</li>
             <li><b>Turn boss off in the middle of a drop</b> and it finishes the job when it wakes up.</li>
-            <li><b>Scripted:</b> the replies on the three practice days. The page says so too.</li>
+            <li><b>The day job.</b> An alarm on <code>boss</code> wakes the champion at 8:00 to draft replies. The messages shown in the kitchen are examples we wrote. The drafts are its own.</li>
+            <li><b>Scripted:</b> the replies on the three practice days, and the sentences in the diary. The intern adds one after each drop it survives.</li>
           </ul>
         </section>
         <a href="#top">Take the lift back up</a>

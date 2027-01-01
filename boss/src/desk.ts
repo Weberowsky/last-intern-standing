@@ -1,10 +1,12 @@
-import type { Building } from '../../core/src/index.ts';
+import type { Building, Sample } from '../../core/src/index.ts';
 import { dayOf } from './db.ts';
 import type { Db, MailRow, Mark } from './db.ts';
 import type { Floor } from './floor.ts';
 import type { Office } from './office.ts';
 
 const KEEP_MS = 48 * 3_600_000;
+/** Only a message pasted with this in front of its sender may be shown on the page. Everything else is somebody's mail. */
+const EXAMPLE = 'Example: ';
 export const isMark = (x: unknown): x is Mark => x === 'sent' || x === 'rewrote' || x === 'binned';
 
 /** The champion's job: drafts for the owner's real mail. The text lives in boss's database and nowhere else. */
@@ -31,11 +33,14 @@ export class Desk {
       let done = 0;
       for (const m of mail) {
         const draft = await this.#office.reply(sprite, m.text!).catch(() => null);
-        if (draft) { this.#db.setDraft(m.id, draft, name, dayOf(this.#now())); done++; }
+        if (draft) { this.#db.setDraft(m.id, draft, name, dayOf(this.#now())); done++; if (m.sender.startsWith(EXAMPLE)) this.#show({ from: m.sender.slice(EXAMPLE.length), text: m.text!, draft, by: name }); }
       }
       return done;
     });
   }
+
+  #show(s: Sample): void { this.#db.set('samples', [s, ...this.samples().filter((x) => x.text !== s.text)].slice(0, 4)); }
+  samples(): Sample[] { return this.#db.get<Sample[]>('samples') ?? []; }
 
   /** Numbers and one line. Never the content. */
   shift(): Building['shift'] {

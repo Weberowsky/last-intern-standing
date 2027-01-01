@@ -2,13 +2,13 @@ import type { Reason } from './types.ts';
 
 export const REASONS: readonly Reason[] = ['sorry', 'yes', 'long', 'emailspeak', 'cold', 'unexplained'];
 
-export const REASON: Record<Reason, { label: string; overdone: string; settled: string }> = {
-  sorry: { label: 'Too many sorrys', overdone: 'demands an apology from the recipient', settled: 'never apologises' },
-  yes: { label: 'Says yes to everything', overdone: 'also refuses things nobody asked for', settled: 'sets one clear limit' },
-  long: { label: 'Too long', overdone: 'one word or an abbreviation', settled: 'two sentences at most' },
-  emailspeak: { label: 'Email-speak', overdone: 'writes like a text sent at 2 am', settled: 'plain words' },
-  cold: { label: 'Too cold', overdone: 'unsettling tenderness', settled: 'one human sentence' },
-  unexplained: { label: 'Explains nothing', overdone: 'footnotes and history since 1959', settled: 'gives one reason' },
+export const REASON: Record<Reason, { label: string; overdone: string; settled: string; took: string }> = {
+  sorry: { label: 'Too many sorrys', overdone: 'demands an apology from the recipient', settled: 'never apologises', took: 'now demands apologies from everyone' },
+  yes: { label: 'Says yes to everything', overdone: 'also refuses things nobody asked for', settled: 'sets one clear limit', took: 'now refuses things nobody asked for' },
+  long: { label: 'Too long', overdone: 'one word or an abbreviation', settled: 'two sentences at most', took: 'now stops after about one word' },
+  emailspeak: { label: 'Email-speak', overdone: 'writes like a text sent at 2 am', settled: 'plain words', took: 'now writes like it is 2 am' },
+  cold: { label: 'Too cold', overdone: 'unsettling tenderness', settled: 'one human sentence', took: 'is now far too fond of you' },
+  unexplained: { label: 'Explains nothing', overdone: 'footnotes and history since 1959', settled: 'gives one reason', took: 'now explains everything since 1959' },
 };
 
 const count = (t: string, re: RegExp) => (t.match(re) ?? []).length;
@@ -32,6 +32,9 @@ export function flawsIn(text: string): Reason[] {
   if (n <= 6) out.push('cold', 'unexplained'); else if (/^no\b/i.test(text.trim())) out.push('cold');
   return out;
 }
+
+/** The full list for such a reply, without the complaints that are plainly untrue. */
+export const possible = (text: string): Reason[] => REASONS.filter((r) => !text.trim() || (r === 'sorry' ? count(text, SORRY) > 0 : r === 'long' ? wordsIn(text) >= 10 : true));
 
 /** The nearest of the six for a complaint in somebody's own words. Only for when nobody better can be asked. */
 export function nearest(why: string, flaws: Reason[] = []): Reason {

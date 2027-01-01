@@ -10,10 +10,10 @@ I needed an assistant and couldn't choose, so I built a trapdoor.
 
 Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing gets the 8:00 shift and drafts replies to the mail on my desk.
 
-## For judges: 90 seconds
+## For judges: two minutes
 
 1. Pull the lever. The chair goes first.
-2. Play Monday, then press **Skip to Thursday**. That is where the AI and the computers are real. The whole week takes about two minutes, less if you tap to skip the speeches.
+2. Play Monday and Tuesday: on Tuesday you meet the copy that took your note too literally. Then press **Go to the real computers** (through the public link: **Skip to the real computers**). That is where the AI and the deleting are real.
 3. Give both interns a message you have been avoiding. Copy the better reply, it is yours to send.
 4. Drop the other one. The page shows the name of the deleted Sprite and the `404` that follows.
 5. Scroll down. The rest of the page is the rest of the building: live numbers, the server room, and the shelf of former interns.
@@ -47,7 +47,8 @@ Three Sprites is the free plan's limit, so the order matters: the loser has to b
 - **Practice floor (Monday to Wednesday):** all 306 replies were written in advance, so it costs nothing and never fails. One exception: press *Say it your way*, type your own reason, and a model writes the copy that took it literally. If the model does not answer, the nearest ready reason steps in.
 - **The real floor:** live. Two Sprites answer, and the one you drop is destroyed. If the floor is busy you see an earlier real drop, labelled *Replay*.
 - **The offline build:** `web` can also be built without a server. Any real drop shown there is labelled *Recording*.
-- **The 8:00 shift:** a real schedule on `boss`, and the champion really writes the drafts. The first messages on the desk are examples written for it, not my own mail. Nothing is ever sent.
+- **The 8:00 shift:** a real schedule on `boss`, and the champion really writes the drafts. The kitchen on the page shows one. The first messages on the desk are examples written for it, not my own mail. Nothing is ever sent.
+- **The diary:** really a file on the champion's disk, but its sentences were written in advance. The intern adds one after each drop it survives.
 - **What you type:** your message is used for the two replies, your own reason for one copy. Neither is stored by the game or shown to anyone else. Both go to the model through OpenRouter.
 
 ## Measured

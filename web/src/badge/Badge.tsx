@@ -7,9 +7,9 @@ export function Badge({ st }: { st: d.State }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [note, setNote] = useState('');
   const [byHand, setByHand] = useState(false);
-  const mine = st.mine!, data = { boss: st.boss, intern: mine, review: st.review };
+  const mine = st.mine!, data = { boss: st.boss, intern: mine, review: st.review, fell: st.ownFell };
   const wide = matchMedia('(min-width: 900px)').matches;
-  useEffect(() => { void drawBadge(ref.current!, data, 'tall'); }, [st.boss, mine, st.review]);
+  useEffect(() => { void drawBadge(ref.current!, data, 'tall'); }, [st.boss, mine, st.review, st.ownFell]);
   const link = new URL(`${import.meta.env.BASE_URL}b/${st.boss}-${mine.char}/`, location.origin).href;
   const text = `I am ${BOSS_NAME[st.boss]}. What kind of boss are you?`;
 
@@ -31,7 +31,7 @@ export function Badge({ st }: { st: d.State }) {
   }
   return (
     <div className="badge" role="dialog" aria-label="Your badge">
-      <canvas ref={ref} aria-label={`${BOSS_NAME[st.boss]}. ${internName(mine)} says: ${st.review}`} role="img" />
+      <canvas ref={ref} aria-label={`${BOSS_NAME[st.boss]}. ${internName(mine)}, ${st.ownFell ? 'dropped by its own boss' : 'last intern standing'}, says: ${st.review}`} role="img" />
       <div className="badge-side">
         <h2>{BOSS_NAME[st.boss]}</h2>
         <p className="say" aria-live="polite">{note || st.say || '\u00a0'}</p>

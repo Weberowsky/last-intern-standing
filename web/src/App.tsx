@@ -90,7 +90,7 @@ export function App() {
         {s === 'badge' && st.mine && <Badge st={st} />}
         <div className="rotate">Turn your phone upright. The interns fall downwards.</div>
       </div>
-      <Tour />
+      <Tour drop={st.real.progress?.gone ? `${st.real.progress.id} ${st.real.progress.phase}` : ''} />
     </>
   );
 }
