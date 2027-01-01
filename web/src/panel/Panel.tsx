@@ -33,7 +33,7 @@ export function Panel({ st }: { st: d.State }) {
       <p className="note">Two practice days, then you delete a real computer. About two minutes.</p>
       <button className="link" onClick={d.skipToReal}>Straight to the real computers</button>
     </Head>
-    : <Head title="Safety check. Drop the chair." say={st.say}><Big icon onClick={d.dropChair}>Pull the lever</Big></Head>;
+    : <Head title="Safety check. Drop the chair." say={st.say}><Big icon onClick={d.dropChair}>Pull the lever</Big>{st.returning && <button className="link" onClick={d.skipIntro}>Skip the intro</button>}</Head>;
 
   if (['mail', 'left', 'right', 'pick'].includes(s)) {
     const name = (l: Lane) => internName(st.pair[l]);

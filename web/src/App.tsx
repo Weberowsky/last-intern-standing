@@ -31,6 +31,11 @@ export function App() {
   }, [moving, st.step === 'badge']);
   useEffect(() => { (window as unknown as { lis: unknown }).lis = { ...d, drawBadge, get state() { return d.getState(); } }; }, []);
 
+  // On a phone the message shrinks once it has been read, and steps aside when a reason is due.
+  const mailBox = useRef<HTMLDivElement>(null), [mailEnd, setMailEnd] = useState(0);
+  const read = ['left', 'right', 'pick', 'rleft', 'rpick'].includes(st.step), aside = ['why', 'rwhy'].includes(st.step);
+  useLayoutEffect(() => { const el = mailBox.current; setMailEnd(!el || aside ? 48 : el.offsetTop + el.offsetHeight); });
+
   // The rest of the building is for before and after. In the middle of a game a thumb must not scroll the room away.
   const free = ['test', 'wait', 'badge'].includes(st.step);
   useEffect(() => {
@@ -66,19 +71,19 @@ export function App() {
   return (
     <>
       <div id="top" ref={root} className={`game ${L.desk ? 'desk' : 'phone'} ${L.compact ? 'compact' : ''} ${dark ? 'on-dark' : ''}`} style={{ ['--u' as string]: L.desk ? Math.max(0.85, Math.min(1.45, size.h / 800)) : 1 }}>
-        <Stage st={st} L={L} onCopy={copy} copied={copied} />
+        <Stage st={st} L={L} mailEnd={mailEnd} onCopy={copy} copied={copied} />
 
         <header style={{ opacity: s === 'wide' ? 0 : 1 }}>
           <b className="logo" style={{ opacity: deep || (L.compact && mail) ? 0 : 1 }}>Last Intern Standing</b>
           <nav style={{ opacity: deep ? 0 : 1, visibility: deep || s === 'wide' ? 'hidden' : 'visible' }}>
             <button onClick={d.toggleMute}>{st.mute ? 'Sound off' : 'Sound on'}</button>
-            {!night && s !== 'ride' && <button onClick={() => d.skipToReal()}>{L.desk ? 'Skip to the real floor' : 'Real floor'}</button>}
+            {!night && s !== 'ride' && (L.desk || !mail || s === 'clone') && <button onClick={() => d.skipToReal()}>{L.desk ? 'Skip to the real floor' : 'Real floor'}</button>}
           </nav>
         </header>
         {night && s !== 'badge' && <div className="tag">{s === 'replay' || (st.replay && !st.real.dropId && ['rfall', 'rland', 'proof'].includes(s)) ? st.replay?.kind : 'The real floor'}</div>}
         {!night && !start && !deep && s !== 'wide' && L.desk && <div className="tag">Practice floor</div>}
 
-        {!L.desk && <div className="mail" style={{ top: L.mailTop, opacity: mail && s !== 'clone' ? 1 : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 ? 'small' : ''}>{mail?.text}</b></div>}
+        {!L.desk && <div ref={mailBox} className={`mail ${read ? 'read' : ''}`} style={{ top: L.mailTop, opacity: mail && s !== 'clone' && !aside ? 1 : 0 }}><small>{mail?.from}</small><b className={(mail?.text.length ?? 0) > 62 || read ? 'small' : ''}>{mail?.text}</b></div>}
 
         <div className="title" aria-hidden={s !== 'wide'} style={{ top: L.titleTop ?? undefined, opacity: s === 'wide' ? 1 : 0, transition: s === 'wide' ? 'opacity .6s .7s' : 'opacity .25s' }}>
           <h1><span>Last Intern</span> <span>Standing</span></h1><p><span>Two AI interns.</span> <span>One trapdoor.</span></p>

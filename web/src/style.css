@@ -98,6 +98,7 @@ nav button, .skip { min-height: 44px; padding: 0 12px; background: #fff; border:
 .mail { position: absolute; left: 14px; right: 14px; min-height: 82px; padding: 9px 14px 12px; background: #fff; border: var(--line); border-radius: 6px; transition: opacity .35s; }
 .mail small { font-size: 13px } .mail b { display: block; margin-top: 2px; font-size: 18.5px; line-height: 1.26 } .mail b.small { font-size: 16.5px }
 .compact .mail { right: 104px; padding: 7px 12px 9px } .compact .mail b { font-size: 16px } .compact .mail b.small { font-size: 14.5px }
+.mail.read { min-height: 0; padding: 5px 12px 7px } .mail.read small { display: none } .mail.read b.small { margin: 0; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
 .compact nav { flex-direction: column; gap: 4px } .compact nav button { width: 84px; padding: 0 4px; font-size: 12px }
 
 .title { position: absolute; left: 0; right: 0; top: 7%; text-align: center; pointer-events: none; }

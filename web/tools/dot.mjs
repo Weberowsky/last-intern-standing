@@ -8,7 +8,7 @@ const game = async (name, keepDot) => {
   const p = await (await b.newContext({ viewport: { width, height } })).newPage(); p.setDefaultTimeout(15_000);
   p.on('pageerror', (e) => console.log('ERROR', e.message));
   await p.addInitScript(() => localStorage.setItem('lis-seen', '1'));
-  await p.goto(url); const shot = (s) => p.screenshot({ path: `${out}/d-${n}-${name}-${s}.png` });
+  await p.goto(url); await p.getByText('Skip the intro').click(); const shot = (s) => p.screenshot({ path: `${out}/d-${n}-${name}-${s}.png` });
   const pair = () => p.evaluate(() => { const s = window.lis.state.pair; return [s.L.char, s.R.char]; });
   for (let day = 0; day < 3; day++) {
     await p.waitForSelector('[data-step=pick]'); await p.waitForTimeout(day ? 300 : 3800);

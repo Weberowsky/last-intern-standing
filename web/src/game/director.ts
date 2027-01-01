@@ -90,7 +90,7 @@ function cast(returning: boolean): [Char, Char] {
 function fresh(returning: boolean): State {
   const [left, right] = cast(returning);
   return {
-    step: returning ? 'mail' : 'test', day: 0,
+    step: 'test', day: 0,
     pair: { L: hire(left), R: hire(right) },
     emails: DAYS.map((d, i) => { const two = emails.filter((e) => e.when === d); return !returning && i === 0 ? two[0] : rnd(two); }),
     replies: { L: null, R: null }, gen: 1, drops: [], who: null, reason: null, both: false, lastWords: '', thinking: false, greeting: '', say: '',
@@ -191,7 +191,8 @@ export function begin() {
   sound.setMute(state.mute); watch();
   window.setTimeout(() => sound.warm(), 400);
   floor.state().then((s) => { setReal({ state: s }); lend(); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
-  if (state.returning) { used.add('predict-mon-1'); void remember().then(() => { if (state.step === 'mail' && state.day === 0) startDay(narrateReturn); }); }
+  // Everybody starts at the chair, also the second time: it is the best ten seconds here, and phones stay silent until the first tap.
+  if (state.returning) { used.add('predict-mon-1'); void remember(); narrate('safety'); }
   else narrate(floor.judge ? 'judge' : 'safety');
 }
 const narrateReturn = () => narrate('returning', 0, false, { mine: state.career ? (state.career.standing ? 'standing' : 'fell') : undefined });
@@ -203,17 +204,23 @@ async function remember() {
   if (c) set({ career: c });
 }
 
+/** A second visit is greeted on Monday, after the chair. */
+const firstDay = () => (state.returning ? narrateReturn : undefined);
 export function dropChair() {
   if (state.step !== 'test') return;
   sound.unlock(); sound.lever(); sound.fall(FALL.chair);
   set({ step: 'testfall' }); narrate('chairFall');
   later(calm() ? 50 : FALL.chair + FALL.delay, () => {
     set({ step: 'testland' }); sound.thump();
-    later(1500, () => { set({ step: 'wide' }); narrate('intro'); later(6300, () => startDay()); });
+    later(1500, () => { set({ step: 'wide' }); narrate('intro'); later(6300, () => startDay(firstDay())); });
   });
 }
 
-export function skipIntro() { stop(); sound.hush(); narrate('introSkipped'); store.set('lis-seen', '1'); startDay(() => null, 2200); }
+export function skipIntro() {
+  stop(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
+  if (state.returning) { startDay(narrateReturn); return; }
+  narrate('introSkipped'); startDay(() => null, 2200);
+}
 
 /** A copy made from the boss's own words brought its replies along. Everybody else's were written and recorded before. */
 function replyOf(i: Intern, email: string): Reply {

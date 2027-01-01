@@ -10,6 +10,7 @@ const open = async (seen, clock) => {
   await p.addInitScript((s) => { if (s) localStorage.setItem('lis-seen', '1'); }, seen);
   if (clock) await p.clock.install();
   await p.goto(url); await p.waitForTimeout(300);
+  if (seen) await p.getByText('Skip the intro').click();
   return p;
 };
 const shot = (p, s) => p.screenshot({ path: `${out}/x-${n}-${s}.png` });
@@ -56,5 +57,5 @@ async function life() {
   await p.locator('#servers').scrollIntoViewIfNeeded(); await p.waitForTimeout(900); await p.locator('#servers').screenshot({ path: `${out}/x-${n}-servers.png` });
 }
 const { NARRATOR: lines } = await import('../../content/src/index.ts');
-await Promise.all([idle, defied, life].map((f) => f().catch((e) => console.log(f.name, 'FAILED', e.message.split('\n')[0]))));
+await Promise.all([idle, defied, life].map((f) => f().catch((e) => console.log(f.name, 'FAILED', e.message.slice(0, 400)))));
 await b.close();

@@ -1,6 +1,6 @@
 import { FIRST_TIME } from '../../../content/src/index.ts';
 import { CHARS, charOf, internName, REASON, type Lane } from '@lis/core';
-import { memo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { calm, hurry, FALL, poke, type State, type Step } from '../game/director.ts';
 import { ART, B, CITY, G, type Layout, type Shot } from './geometry.ts';
 import { artOf, markOf, Person, Svg } from './Figure.tsx';
@@ -73,12 +73,17 @@ const at = (lane: Lane, dy = 0): CSSProperties => ({ left: G.lane[lane], top: G.
 const ease = 'cubic-bezier(.45,.02,.8,.86)';
 const fallT = (ms: number) => (calm() ? 'none' : `transform ${ms}ms ${ease} ${FALL.delay}ms`);
 
-function Bubble({ lane, children, y, tone = 'white', wide, dim, show, action }: { lane: Lane; children: ReactNode; y: number; tone?: 'white' | 'yellow'; wide?: boolean; dim?: boolean; show: boolean; action?: ReactNode }) {
+function Bubble({ lane, children, y, tone = 'white', wide, dim, show, action, max }: { lane: Lane; children: ReactNode; y: number; tone?: 'white' | 'yellow'; wide?: boolean; dim?: boolean; show: boolean; action?: ReactNode; max?: number }) {
   const w = wide ? 214 : lane === 'L' ? 182 : 170;
   const x = lane === 'L' ? 14 : B.w - 14 - w;
-  const len = typeof children === 'string' ? children.length : 0;
+  const len = typeof children === 'string' ? children.length : 0, size = wide ? 16.5 : len > 125 ? 13.2 : 14.5, box = useRef<HTMLDivElement>(null);
+  // `max`: the room between the intern's head and the message. Words get smaller before they get covered.
+  useLayoutEffect(() => {
+    const el = box.current!; let f = size; el.style.fontSize = `${f}px`;
+    while (max && f > 10.5 && el.offsetHeight > max) { f -= 0.4; el.style.fontSize = `${f}px`; }
+  });
   return (
-    <div className={`bubble ${tone}${dim ? ' dim' : ''}`} style={{ left: x, width: w, bottom: B.h - y, opacity: show ? 1 : 0, visibility: show ? 'visible' : 'hidden', fontSize: wide ? 16.5 : len > 125 ? 13.2 : 14.5 }}>
+    <div ref={box} className={`bubble ${tone}${dim ? ' dim' : ''}`} style={{ left: x, width: w, bottom: B.h - y, opacity: show ? 1 : 0, visibility: show ? 'visible' : 'hidden' }}>
       {children}{action}
       <svg aria-hidden="true" viewBox="0 0 26 18" width="26" height="18" style={{ left: G.lane[lane] - x - 15 }}><path d="M1 0 L9 16 L23 0" className="tail" /></svg>
     </div>
@@ -96,7 +101,7 @@ function notice(st: State, l: Lane): { look?: 'left' | 'right' | 'down'; step: n
 
 const DAYNAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 
-export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy: (lane: Lane) => void; copied: Lane | null }) {
+export function Stage({ st, L, mailEnd, onCopy, copied }: { st: State; L: Layout; mailEnd: number; onCopy: (lane: Lane) => void; copied: Lane | null }) {
   const { step: s, who } = st, shot = shotOf(s), light = lightOf(st), real = REAL.includes(s) || s === 'badge';
   const chairDown = is(s, 'testfall', 'testland'), intro = s === 'test' || chairDown || s === 'wide';
   const falling = is(s, 'fall', 'land', 'rfall', 'rland', 'reveal'), down = falling ? who : null;
@@ -107,6 +112,7 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
     : `transform ${s === 'wide' ? '1.5s cubic-bezier(.55,0,.1,1)' : '1.35s cubic-bezier(.6,0,.15,1)'}`;
   const darkCity = light === 'all' ? (real ? 0.62 : 0) : real ? 0.86 : deepNow ? 0.55 : 0.78;
   const headY = G.feet - 200 * G.scale, deepHead = headY + G.fall;
+  const room = (L.roomY + (headY - 12) * L.k - mailEnd - 6) / L.k, tight = (t: string) => (L.desk ? t : t.replace(/\n{2,}/g, '\n'));
   const showReplies = is(s, 'left', 'right', 'pick', 'why');
   const shake = is(s, 'testland', 'land', 'rland', 'bossland') && !calm();
   const lastDrop = st.drops.at(-1);
@@ -196,14 +202,14 @@ export function Stage({ st, L, onCopy, copied }: { st: State; L: Layout; onCopy:
 
           {/* speech */}
           {!real && LANES.map((l) => (
-            <Bubble key={l} lane={l} y={headY - 12} show={showReplies && (l === 'L' || s !== 'left' || st.both)} dim={(s === 'right' && l === 'L') || (s === 'left' && l === 'R') || (s === 'why' && who !== l)}>
-              {st.replies[l]?.text ?? ''}
+            <Bubble key={l} lane={l} y={headY - 12} max={room} show={showReplies && (l === 'L' || s !== 'left' || st.both)} dim={(s === 'right' && l === 'L') || (s === 'left' && l === 'R') || (s === 'why' && who !== l)}>
+              {tight(st.replies[l]?.text ?? '')}
             </Bubble>
           ))}
           {real && LANES.map((l) => (
-            <Bubble key={'r' + l} lane={l} y={headY - 8} show={s === 'think' || (is(s, 'rleft', 'rpick', 'rwhy') && (l === 'L' || s !== 'rleft'))} dim={s === 'rwhy' && who !== l}
+            <Bubble key={'r' + l} lane={l} y={headY - 8} max={room} show={s === 'think' || (is(s, 'rleft', 'rpick', 'rwhy') && (l === 'L' || s !== 'rleft'))} dim={s === 'rwhy' && who !== l}
               action={is(s, 'rpick', 'rwhy') && st.real.silent !== l ? <button className="copy" onClick={() => onCopy(l)}>{copied === l ? 'Copied' : 'Copy'}</button> : undefined}>
-              {s === 'think' ? '. . .' : st.real.silent === l ? <i>(says nothing, looks at the ceiling)</i> : st.real.answers[l]}
+              {s === 'think' ? '. . .' : st.real.silent === l ? <i>(says nothing, looks at the ceiling)</i> : tight(st.real.answers[l])}
             </Bubble>
           ))}
           <Bubble lane={who ?? 'L'} y={deepHead - 10} wide show={is(s, 'land', 'rland') && !!st.lastWords}>{st.lastWords}</Bubble>

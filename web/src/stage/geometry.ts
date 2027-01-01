@@ -12,6 +12,8 @@ export type Shot = 'room' | 'deep' | 'wide';
 export interface Layout {
   desk: boolean; k: number; bx: number;
   cam: Record<Shot, string>; city: Record<Shot, string>; cityScale: number;
+  /** Where the top of the building is in the room shot, in pixels. */
+  roomY: number;
   mailTop: number; titleTop: number | null; panelW: number; panelX: number; compact: boolean;
 }
 
@@ -32,7 +34,7 @@ export function layout({ w, h, panel }: View): Layout {
     const wk = (h * 0.9) / 2210, wideY = h * 0.885 - B.ground * wk;
     const groundAt = (y: number, kk: number) => y + B.ground * kk;
     return {
-      desk, k, bx, compact, cityScale: cs, mailTop: 0,
+      desk, k, bx, compact, cityScale: cs, roomY, mailTop: 0,
       // The title sits between the sky and the neighbours' roofs.
       titleTop: Math.max(76, Math.min(h * 0.197, groundAt(wideY, wk) - 385 * cs - Math.min(w * 0.0656, h * 0.12) - 74)), panelW: bw, panelX: bx,
       cam: { room: t(bx, roomY, k), deep: t(bx, deepY, k), wide: t((w - B.w * wk) / 2, wideY, wk) },
@@ -49,7 +51,7 @@ export function layout({ w, h, panel }: View): Layout {
   const cs = Math.max(0.5, w / 780);
   const cx = (w - CITY.w * cs) / 2;
   return {
-    desk, k, bx, compact, cityScale: cs, mailTop, titleTop: null, panelW: w, panelX: 0,
+    desk, k, bx, compact, cityScale: cs, roomY, mailTop, titleTop: null, panelW: w, panelX: 0,
     cam: { room: t(bx, roomY, k), deep: t(bx, deepY, k), wide: t((w - B.w * wk) / 2, wideY, wk) },
     city: {
       room: t(cx, Math.min(-60, h * 0.5 - 620 * cs), cs),
