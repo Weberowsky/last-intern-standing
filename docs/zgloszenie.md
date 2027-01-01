@@ -27,7 +27,7 @@ Przeczytane na stronie 1 stycznia, nic nie wysłałem. Termin: sobota 2 stycznia
 | Link do posta z oznaczeniem @flydotio | X, Bluesky, LinkedIn albo Reddit |
 | Coś jeszcze dla jury (nieobowiązkowe) | tekst niżej |
 
-> The demo link carries a judge code: you go to the front of the line and have no daily limit. Play Monday, then skip to Thursday, where the AI and the computers are real. About 90 seconds. Technical notes are at the bottom of the page. Video: [link]
+> The demo link carries a judge code: you go to the front of the line, and the one-drop-a-day rule does not apply to you. Play Monday, then skip to Thursday, where the AI and the computers are real. About 90 seconds. Technical notes are at the bottom of the page. Video: [link]
 
 Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 
