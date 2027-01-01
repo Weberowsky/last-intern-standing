@@ -89,7 +89,10 @@ def frame(i):
     if VG is None: yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j]; VG=(1-.30*np.clip((xx**2*.8+yy**2*.7)-.25,0,1.3)**1.2)[...,None].astype(np.float32)
     x=x*VG; r=np.random.RandomState(i); gr=cv2.resize(r.normal(size=(H*2//3,W*2//3)).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)[...,None]; x=x+gr*.016*(1-.5*l)
     u=t-T[n]
-    if n=='intro': x*=ss(u,.12,.24) if u<.5 else 1
+    if n=='intro':
+        x*=ss(u,.12,.24) if u<.5 else 1
+        if 'hook' not in _l: _l['hook']=pill('A real computer gets deleted in this film.',60,112)      # the question the 404 answers
+        if u<3.4: x=over(x,_l['hook'],ss(u,.18,.3)*(1-ss(u,3.05,3.3)))
     if n=='plunge' and u>1.40: x*=0
     if n=='end':
         x*=ss(u,.0,.35); k=ss(u,2.45,2.95); 
@@ -109,9 +112,12 @@ def frame(i):
         if 'd' not in _l: _l['d']=pill('Dramatised. The deleted computer, the 200 and the 404 are real: 31 December 2026.',32,48)
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
     w=t-T['clone']-9.25      # the week, over the change from practice to the real floor
-    if 0<w and t<T['thursday']+2.95:
+    if 0<w and t<T['thursday']+3.45:
         x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
-        lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+2.7,T['thursday']+2.95)),th>0)
+        lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)),th>0)
+        if th>.5:
+            if 'fri' not in _l: _l['fri']=pill("One of them won't see Friday.",52,190)
+            x=over(x,_l['fri'],ss(th,.5,.7)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)))
     c=cap(t)
     if n=='machine' and u>.75:
         if 'fly2' not in _l: _l['fly2']=pill('A real Fly.io Sprite',40,176)

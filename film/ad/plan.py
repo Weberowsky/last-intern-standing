@@ -11,7 +11,7 @@ S=[
  ('open',1.9,[(.52,V+'thanks-1.wav',0,None,'K','Thank you!')]),
  ('fall',4.2,[(.08,W+'sorry-2.wav',0,None,'K','Sorry! Excuse me! Sorry! Coming through!')]),
  ('land',1.6,[]),
- ('title',5.0,[(2.0,V+'title-1.wav',0,1.86,'N',''),(3.95,V+'youboss-2.wav',0,None,'N',"You're the boss.")]),
+ ('title',5.0,[(1.2,V+'title-1.wav',0,1.86,'N',''),(3.15,V+'fornow-2.wav',0,1.0,'N',"You're the boss."),(4.33,V+'fornow-2.wav',1.18,None,'N','For now.')]),
  ('mail',4.5,[(.40,V+'yours-2.wav',0,None,'N','And this is from yours.'),(1.95,A+'mail/mon1.mp3',0,None,'B','')]),
  ('kip',4.15,[(.12,A+'replies/kip-mon1-calm.mp3',0,None,'K',"Absolutely! So sorry I didn't offer first. I can also do Sunday. Sorry!")]),
  ('morrow',4.8,[(.15,V+'morrow-1.wav',0,1.04,'N','This is Morrow.'),(1.25,V+'morrow-1.wav',1.06,None,'N','Also an AI agent.'),(2.95,A+'replies/morrow-mon1-calm.mp3',0,None,'M','No. Best, M.')]),

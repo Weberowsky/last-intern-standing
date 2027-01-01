@@ -25,6 +25,7 @@ export const LINES = {
   forreal: [N, 'For real.'],
   email2: [N, 'The last one standing gets the job. Answering email.'],
   youboss: [N, "You're the boss."],
+  fornow: [N, "You're the boss. For now."],
   yours: [N, 'And this is from yours.'],
   learns: [N, 'The survivor is copied. The copy learns from her mistake.'],
   toocold: [N, 'Too cold.'],
