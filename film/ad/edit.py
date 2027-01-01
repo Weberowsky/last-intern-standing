@@ -173,7 +173,7 @@ if __name__=='__main__':
     if 'range' in a:      # only some frames, to be joined with what has not changed
         f0,f1=int(a[a.index('range')+1]),int(a[a.index('range')+2])
         ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17',f'{O}range-{f0}.mp4'],stdin=subprocess.PIPE)
-        with ProcessPoolExecutor(6) as ex:
+        with ProcessPoolExecutor(int(os.environ.get("P",6))) as ex:
             q=collections.deque()
             for i in range(f0,f1):
                 q.append(ex.submit(job,i))
@@ -184,7 +184,7 @@ if __name__=='__main__':
     todo=[int(a[a.index('part')+1])] if 'part' in a else [] if 'join' in a else range(P)      # in parts, so that a stop costs one part and not the film
     for k in todo:
         ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-f','mp4',part(k)+'.tmp'],stdin=subprocess.PIPE)
-        with ProcessPoolExecutor(6) as ex:      # at most 14 finished frames wait for the encoder, 6 MB each
+        with ProcessPoolExecutor(int(os.environ.get("P",6))) as ex:      # at most 14 finished frames wait for the encoder, 6 MB each
             q=collections.deque()
             for i in range(n*k//P,n*(k+1)//P):
                 q.append(ex.submit(job,i))
