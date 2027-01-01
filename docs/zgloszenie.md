@@ -1,6 +1,6 @@
 # Zgłoszenie: szkice
 
-Nic z tego nie zostało wysłane. Uzupełnij linki, gdy strona będzie publiczna.
+Strona i repo są publiczne od 1 stycznia. Post i formularz wysyła Filip.
 
 ## Formularz: opis
 
@@ -22,12 +22,12 @@ Przeczytane na stronie 1 stycznia, nic nie wysłałem. Termin: sobota 2 stycznia
 | Nazwa agenta | Last Intern Standing |
 | Co robi (1–2 zdania) | opis wyżej |
 | Jakie connectory | OpenRouter, Deepgram |
-| Publiczne repo na GitHubie | po Twojej zgodzie na publikację |
+| Publiczne repo na GitHubie | https://github.com/Weberowsky/last-intern-standing |
 | Link do dema (publiczny) | link dla jurora: `node ops/links.mjs` |
 | Link do posta z oznaczeniem @flydotio | X, Bluesky, LinkedIn albo Reddit |
 | Coś jeszcze dla jury (nieobowiązkowe) | tekst niżej |
 
-> The demo link carries a judge code: you go to the front of the line, and the one-drop-a-day rule does not apply to you. Play Monday, then skip to Thursday, where the AI and the computers are real. About 90 seconds. Technical notes are at the bottom of the page. Video: [link]
+> The demo link carries a judge code: you go to the front of the line, and the one-drop-a-day rule does not apply to you. Play Monday, then skip to Thursday, where the AI and the computers are real. About 90 seconds. Technical notes are at the bottom of the page. Video: https://github.com/Weberowsky/last-intern-standing/blob/agents/night/docs/film.mp4
 
 Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 
@@ -39,7 +39,7 @@ Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 >
 > On the real floor, that deletes its actual computer.
 >
-> What kind of boss are you? [link]
+> What kind of boss are you? https://boss-bfj3g.sprites.app
 >
 > Built on @flydotio Sprites for Hack-mas
 

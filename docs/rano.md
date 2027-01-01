@@ -2,13 +2,20 @@
 
 **Gra działa od krzesła do plakietki, a prawdziwy zrzut naprawdę kasuje komputer na Fly.** O 1:04 przeszedłem prawdziwe piętro w przeglądarce: zniknął Sprite `intern-2943be73`, po 1,5 s przyszło `404`, a na jego miejsce powstał klon. Do pełnego działania brakuje prawdziwego AI, a do tego potrzebuję Ciebie.
 
+## 1 stycznia wieczorem: wszystko jest publiczne
+
+- Strona: https://boss-bfj3g.sprites.app. Repo: https://github.com/Weberowsky/last-intern-standing.
+- Prawdziwy zrzut nr 9 przeszedł przez publiczny adres i link jurora: `404` po 1,6 s, z głosem.
+- Limit „raz dziennie” liczy się teraz z adresu gościa (`fly-client-ip`).
+- Na biurku mistrza leżą 4 przykładowe wiadomości, budzik dzwoni w sobotę o 8:00. Strona i README nie mówią już „co rano”.
+- **Zostało Filipowi:** post i formularz, do soboty 2 stycznia, 9:00. Teksty w `docs/zgloszenie.md`.
+
 ## Zrobione w nocy na 1 stycznia: link dla jurora, tempo, głos
 
 - **Link dla jurora** (`node ops/links.mjs`) prowadzi krótszą drogą: krzesło, poniedziałek, a potem „Skip to Thursday: the real computers”. Zmierzone 57 s przy szybkim graniu. Na dole strony jest ramka „For the judges”. To pierwsza wersja, do obejrzenia razem.
 - **Tempo:** widać przycisk „Tap to skip”. We wtorek i środę obie odpowiedzi są od razu. Każdy może po poniedziałku przeskoczyć do czwartku. Cały tydzień bez klikania trwał 131 s. Kto teraz wybiera od razu, kończy w 100 s, a kto pomija przemowy, w 76 s.
 - **Ostatnie słowa na prawdziwym piętrze czyta głos.** Dwa prawdziwe zrzuty: tekst po 2,3 i 2,7 s, głos po 3,8 i 5,2 s. Gra czeka na głos najwyżej 3 s od pokazania napisu, potem zostaje sam napis. Wyłącznik: `LIVE_VOICE=false`.
 - Ostatnie słowa są za każdym razem o czymś innym, wcześniej Kip powtarzał to samo zdanie.
-- Wszystko jest wgrane na Fly, strona nadal prywatna. Mistrzem jest Morrow III.
 - **Do sprawdzenia przez Ciebie:** głośność głosu na żywo przy nagranych. Wyrównuje ją kod, ale ja tego nie słyszę.
 
 ## Zobacz grę

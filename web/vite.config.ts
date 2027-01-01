@@ -6,7 +6,7 @@ import { BOSS_NAME, NAME, type BossType, type Char } from '../core/src/index.ts'
 // BASE=/last-intern-standing/ for the GitHub Pages copy, STATIC=1 turns the real floor into a recording.
 // SITE_URL is the public address, needed because link previews want absolute image URLs.
 const base = process.env.BASE ?? '/';
-const site = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+const site = (process.env.SITE_URL ?? 'https://boss-bfj3g.sprites.app').replace(/\/$/, '');
 
 const og = (title: string, text: string, image: string) => `<meta property="og:type" content="website">
 <meta property="og:title" content="${title}">
