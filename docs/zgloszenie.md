@@ -4,7 +4,7 @@ Strona i repo są publiczne od 1 stycznia. Post i formularz wysyła Filip.
 
 ## Formularz: opis
 
-> Raise your own AI intern by dropping the ones you don't like through a trapdoor, then face the reigning champion on the real floor: two agents on their own Sprites answer your message, and the loser's Sprite is destroyed for good. Whoever is left standing gets the 8:00 shift and drafts replies to the mail on my desk.
+> Raise your own AI intern by dropping the ones you don't like through a trapdoor, then face the reigning champion on the real floor: two agents on their own Sprites answer your message, and the loser's Sprite is destroyed for good. Whoever is left standing gets the 8:00 shift and drafts replies to the messages left on my desk.
 
 Dopisek o partnerze, jeśli w formularzu jest na to miejsce:
 
