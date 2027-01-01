@@ -133,7 +133,7 @@ if __name__=='__main__':
     if 'still' in a:
         for t in [float(q) for q in a[a.index('still')+1:] if q.replace('.','').isdigit()]: cv2.imwrite(f'{O}cut-{t:05.1f}.jpg',frame(round(t*FPS)))
         sys.exit()
-    n=sum(N.values()); P=6; out=O+('draft.mp4' if DR else 'ad.mp4'); part=lambda k: O+f"part-{'d' if DR else 'a'}{k}.mp4"
+    n=sum(N.values()); P=12; out=O+('draft.mp4' if DR else 'ad.mp4'); part=lambda k: O+f"part-{'d' if DR else 'a'}{k}.mp4"
     todo=[int(a[a.index('part')+1])] if 'part' in a else [] if 'join' in a else range(P)      # in parts, so that a stop costs one part and not the film
     for k in todo:
         ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-f','mp4',part(k)+'.tmp'],stdin=subprocess.PIPE)

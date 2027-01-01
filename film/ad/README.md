@@ -1,6 +1,6 @@
 # The ad
 
-About 106 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
+About 108 seconds, 1920x1080, 24 fps. A miniature office, sculpted and animated in code, lit and rendered with Blender Cycles.
 
 | File | What it does |
 |---|---|
@@ -29,3 +29,5 @@ art/blender/.venv/Scripts/python film/ad/pictures.py
 bash film/ad/queue.sh intro lever glance pull open fall land title mail kip morrow phone clone thursday machine drop gone job boss plunge end   # about 1.5 hours on a laptop RTX 5060
 cd film/ad && python score.py && python edit.py
 ```
+
+Mouths: `words.py` times every word of the characters, `lips.py` cuts the recordings into sounds (`lips.json`), and `say()` in `shots.py` picks the mouth for each sound. Run both again after changing a character's line. `edit.py part K` now takes K 0 to 11.

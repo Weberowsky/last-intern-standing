@@ -24,7 +24,7 @@ Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek
 >
 > Built on @flydotio Sprites for Hack-mas
 
-## Film, 106 sekund
+## Film, 108 sekund
 
 Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
 
@@ -33,12 +33,12 @@ Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia:
 | 0–25 | Miniaturowe biuro 3D. Kip się przedstawia, ręka w rękawiczce ciągnie dźwignię, Kip leci przez piętra. Tytuł na dachu, „You're the boss.” |
 | 25–38 | Mail od Twojego szefa, odpowiedź Kipa, przedstawienie i odpowiedź Morrow |
 | 38–46 | Telefon z prawdziwą grą: wybór, powód „Too cold”, Morrow spada do piwnicy w grze, a potem naprawdę |
-| 46–55 | Klonowanie: Kip II, kopia Kipa, w szaliku i z karteczką „TOO COLD”. Pasek dni: trzy pierwsze są z góry napisane |
-| 55–64 | Czwartek, AI jest prawdziwe: dwóch agentów w kartonach, „so you can't have a favourite”, każdy z własnym Sprite'em |
-| 64–74 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
-| 74–86 | B spada, kabel wciąga jego komputer. „This part is real. We looked for it. It's gone.” Potem prawdziwy ekran gry |
-| 86–98 | Pracę dostaje Morrow: „Answering email.” „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
-| 98–106 | Spadamy my. Na dole czekają Kip i karton B. Adres i prawdziwa plakietka z gry: „The Former Boss” |
+| 46–57 | Klonowanie: „Morrow was too cold. So the copy is extra warm.” Kip II, kopia Kipa, w szaliku i z karteczką „TOO COLD”. Pasek dni: trzy pierwsze są z góry napisane |
+| 57–66 | Czwartek, AI jest prawdziwe: dwóch agentów w kartonach, „so you can't have a favourite”, każdy z własnym Sprite'em |
+| 66–76 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
+| 76–88 | B spada, kabel wciąga jego komputer. „This part is real. We looked for it. It's gone.” Potem prawdziwy ekran gry |
+| 88–99 | Pracę dostaje Morrow: „Answering email.” „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
+| 99–108 | Spadamy my. Na dole czekają Kip i karton B. Adres i prawdziwa plakietka z gry: „The Former Boss” |
 
 Film sam mówi, co jest inscenizacją, a co prawdą. Poprzednia, rysunkowa wersja (80 s) leży w `film/out/film.mp4`.
 
