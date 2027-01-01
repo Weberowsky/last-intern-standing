@@ -45,7 +45,7 @@ Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 
 ## Film, 126 sekund
 
-Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
+Gotowy plik: `film/out/ad/ad-final.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
 
 | Czas | Obraz |
 |---|---|
@@ -54,8 +54,8 @@ Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia:
 | 26–31 | Tytuł na dachu, „You're the boss. For now.” |
 | 31–40 | „That was practice. Kip is back. Same email. Second opinion.” Morrow: „No. Best, M.” |
 | 40–60 | Telefon z prawdziwą grą: „Too cold”. Kopia Kipa jest aż za ciepła. Druga zasada: „One warm sentence”. „Every complaint becomes a rule.” |
-| 60–69 | „Practice is over. One of them won't come back.” Kartony, każdy z własnym Sprite'em |
-| 69–85 | Prawdziwa gra: wiadomość od mamy, obie odpowiedzi czytane na głos, „Drop B”, powód „Too many sorrys” |
+| 60–69 | „Practice is over. Both are back. This time, one stays gone.” Kartony, każdy z własnym Sprite'em |
+| 69–85 | Prawdziwa gra: wiadomość od mamy, obie odpowiedzi czytane na głos, „Drop B”, „Too many sorrys. Again.” |
 | 85–95 | B spada, kabel wciąga jego komputer. „Really deleted. We looked for it. It's gone.” |
 | 95–101 | „The last one standing gets the job. Answering email.” Morrow: „No.” |
 | 101–112 | „She already did.” Prawdziwa gra: zostawiona odpowiedź, „Open in Gmail”, gotowy mail (narysowany, napis to mówi), potem karta stylu: „Give them to ChatGPT or Claude. Now it knows what annoys you.” |
