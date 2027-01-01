@@ -70,8 +70,8 @@ def play(n,u):
         return x
     c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
 ROWS=(('Too many sorrys','No apologies'),('Too cold','One warm sentence'))      # said in the real game on 31 December, and what it turned into
-def rules(x,rows,a):   # the card that fills up with every complaint: rows = how far each row has arrived, 0..1
-    w,h0,rh,k=424,74,96,2; n=sum(r>0 for r in rows); X,Y=W-24-w,36
+def rules(x,rows,a,X=None):   # the card that fills up with every complaint: rows = how far each row has arrived, 0..1
+    w,h0,rh,k=424,74,96,2; n=sum(r>0 for r in rows); X,Y=W-24-w if X is None else int(X),36
     if a<=0: return x
     hh=h0+sum(rh*min(1,r*1.6) for r in rows)+14; h=int(round(hh)); im=Image.new('RGBA',(w*k,h*k),(0,0,0,0)); d=ImageDraw.Draw(im); d.rounded_rectangle((3,3,w*k-4,h*k-4),30,fill=(255,200,46,255),outline=(27,42,56,255),width=8); d.text((24*k,42*k),'How you want to sound',font=ImageFont.truetype(F,33*k),fill=(27,42,56,255),anchor='lm'); y=h0
     for (said,rule),r in zip(ROWS,rows):
@@ -145,7 +145,7 @@ def frame(i):
         if 'd' not in _l: _l['d']=pill('Dramatised. The deleted computer, the 200 and the 404 are real: 31 December 2026.',32,48)
         if n=='gone': x=over(x,_l['d'],ss(u,.5,.8))
     if n=='land' and u>.3: x=rules(x,(ss(u,.45,1.0),0),ss(u,.3,.45)*(1-ss(u,2.15,2.3)))      # a complaint, crossed out, and the rule it turns into
-    if n=='clone': x=rules(x,(1,ss(u,1.9,2.45)),ss(u,.1,.35)*(1-ss(u,11.0,11.2)))
+    if n=='clone': x=rules(x,(1,ss(u,1.9,2.45)),ss(u,.1,.35)*(1-ss(u,5.1,5.35))+ss(u,9.1,9.35)*(1-ss(u,11.0,11.2)),710 if u<7 else None)      # between the two of them; away while the copy talks
     if n=='thursday' and u>.6:
         if 'live' not in _l: _l['live']=pill('Practice was scripted. From here, it is live AI.',40,84)
         x=over(x,_l['live'],ss(u,.6,.85)*(1-ss(u,3.45,3.7)))
