@@ -11,7 +11,7 @@ let current: { gain: GainNode; node?: AudioBufferSourceNode } | null = null;
 let known: Record<string, number> | null = null;
 const base = import.meta.env.BASE_URL;
 
-fetch(`${base}audio/manifest.json`).then((r) => (r.ok ? r.json() : {})).then((l: Record<string, number>) => { known = l; }).catch(() => { known = {}; });
+fetch(`${base}audio/manifest.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((l: Record<string, number>) => { known = l; }).catch(() => { known = {}; });
 
 let hiss: AudioBuffer | null = null;
 /** One second of noise, made once and looped, so pulling a lever never costs a frame. */
@@ -61,9 +61,12 @@ function likeAFilm() {
 }
 /** Waking the device takes a moment, and after a phone call it needs waking again. Nobody waits longer than this. */
 const awake = async () => {
-  if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 900))]);
+  if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]);
   return ctx!.state === 'running';
 };
+
+/** A line that was recorded again has another length, and so another address: no phone plays yesterday's words to today's text. */
+const urlOf = (f: string) => `${base}audio/${f}?v=${known?.[f] ?? 0}`;
 
 /** Rough length of a spoken line, for when nothing can report it. */
 const estimate = (t: string) => 500 + t.split(/\s+/).length * 330;
@@ -116,7 +119,7 @@ export const sound = {
       {
         const me: NonNullable<typeof current> = { gain: ctx!.createGain() }; me.gain.connect(ctx!.destination); current = me; until = performance.now() + ms;
         const ready = awake();
-        void fetch(`${base}audio/${file}`).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then(async (b) => {
+        void fetch(urlOf(file)).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then(async (b) => {
           if (!(await ready) || current !== me) return;
           me.node = ctx!.createBufferSource(); me.node.buffer = b; me.node.connect(me.gain); me.node.onended = () => { if (current === me) current = null; };
           const at = Math.max(ctx!.currentTime, faded); me.node.start(at); until = performance.now() + (at - ctx!.currentTime) * 1000 + ms;
@@ -134,7 +137,7 @@ export const sound = {
   /** The sender reads the message out. Like a reply, it stays silent without a recording. */
   mail(e: Email) { const f = mailFile(e.id); return known?.[f] ? this.play(f, e.text, 1, 1) : 0; },
   /** Fetches the message and the replies early, so that they start with the bubble and not after it. */
-  prepare(rs: (Reply | null)[], e?: Email) { if (!mute) for (const f of [...(e ? [mailFile(e.id)] : []), ...rs.map((r) => r && replyFile(r))]) if (f && known?.[f]) void fetch(`${base}audio/${f}`).catch(() => {}); },
+  prepare(rs: (Reply | null)[], e?: Email) { if (!mute) for (const f of [...(e ? [mailFile(e.id)] : []), ...rs.map((r) => r && replyFile(r))]) if (f && known?.[f]) void fetch(urlOf(f)).catch(() => {}); },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
   /** Is there a recording of these words? */
   recorded(c: Char, text: string) { return !!known?.[voiceFile(c, text)]; },
