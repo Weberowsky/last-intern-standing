@@ -46,7 +46,7 @@ Three Sprites is the free plan's limit, so the order matters: the loser has to b
 
 - **Practice floor (Monday to Wednesday):** all 306 replies were written in advance, so it costs nothing and never fails. One exception: press *Say it your way*, type your own reason, and a model writes the copy that took it literally. If the model does not answer, the nearest ready reason steps in.
 - **The real floor:** live. Two Sprites answer, and the one you drop is destroyed. If the floor is busy you see an earlier real drop, labelled *Replay*.
-- **The backup copy:** no server. Any real drop shown there is labelled *Recording*.
+- **The offline build:** `web` can also be built without a server. Any real drop shown there is labelled *Recording*.
 - **The 8:00 shift:** a real schedule on `boss`, and the champion really writes the drafts. The first messages on the desk are examples written for it, not my own mail. Nothing is ever sent.
 - **What you type:** your message is used for the two replies, your own reason for one copy. Neither is stored by the game or shown to anyone else. Both go to the model through OpenRouter.
 
