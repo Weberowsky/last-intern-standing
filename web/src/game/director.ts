@@ -651,9 +651,9 @@ function pollDrop(id: number) {
 }
 let goneSaid = false;
 
-/** The voice is made while they fall. It has until two seconds after the words are on the screen, then the caption was enough. */
+/** The voice is made while they fall. It has until three seconds after the words are on the screen, then the caption was enough. */
 let voiced: Promise<ArrayBuffer | null> = Promise.resolve(null), spokenFor = 0;
-const LATE = 2000;
+const LATE = 3000;
 async function lastWordsAloud(d: RealDrop, voice: Promise<ArrayBuffer | null>): Promise<number> {
   if (sound.recorded(d.char, d.lastWords)) return sound.voice(d.char, d.lastWords);
   const b = await Promise.race([voice, wait(LATE).then(() => null)]);
