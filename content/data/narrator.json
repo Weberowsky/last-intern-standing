@@ -106,6 +106,8 @@
   {"id":"promoted","event":"promoted","text":"No copy this time. This one belonged to the boss. Try not to make a thing of it.","audio":"promoted.mp3","priority":1},
   {"id":"muted","event":"muted","text":"The boss silenced the narrator. And yet the narrator, somehow, went on.","audio":"muted.mp3","priority":1},
   {"id":"unmuted","event":"unmuted","text":"Oh, there you are. You missed a wonderful bit. I won't be repeating it.","audio":"unmuted.mp3","priority":1},
+  {"id":"skip-week","event":"skipWeek","text":"The boss skipped two days of training. It is how most bosses are made.","audio":"skip-week.mp3","priority":1},
+  {"id":"judge","event":"judge","text":"A judge. Finally, somebody who drops people professionally. Warm up on the chair.","audio":"judge.mp3","priority":1},
   {"id":"skip-real","event":"skipToReal","text":"The boss skipped to the last chapter, and arrived with no idea who anyone was.","audio":"skip-real.mp3","priority":1},
 
   {"id":"floor-enter","event":"floorEnter","text":"I should stop here. I wrote the other floors. I didn't write this one.","audio":"floor-enter.mp3","priority":1},

@@ -37,6 +37,7 @@ function burst(freq: number, q: number, dur: number, peak: number, at = 0) {
   s.connect(f).connect(env(peak, 0.004, dur, at)); s.start(ctx!.currentTime + at); s.stop(ctx!.currentTime + at + dur + 0.05);
 }
 const on = () => ctx && !mute;
+const LEVEL = 0.17;   // loudness of the recorded interns, RMS of the parts that are not silence
 
 /** Rough length of a spoken line, for when nothing can report it. */
 const estimate = (t: string) => 500 + t.split(/\s+/).length * 330;
@@ -106,5 +107,22 @@ export const sound = {
   /** Fetches the message and the replies early, so that they start with the bubble and not after it. */
   prepare(rs: (Reply | null)[], e?: Email) { if (!mute) for (const f of [...(e ? [mailFile(e.id)] : []), ...rs.map((r) => r && replyFile(r))]) if (f && known?.[f]) void fetch(`${base}audio/${f}`).catch(() => {}); },
   narrator(l: NarratorLine) { return this.play(`narrator/${l.audio}`, l.text, 0.96, 0.82); },
+  /** Is there a recording of these words? */
+  recorded(c: Char, text: string) { return !!known?.[voiceFile(c, text)]; },
+  /** Words that did not exist a few seconds ago. Resolves with their length once they have started, 0 if they stay a caption. */
+  async live(data: ArrayBuffer): Promise<number> {
+    if (!on() || ctx!.state !== 'running') return 0;
+    try {
+      const b = await ctx!.decodeAudioData(data); if (mute) return 0;
+      this.hush();
+      // Recorded lines were levelled by hand; this one is brought to about the same loudness here.
+      const d = b.getChannelData(0); let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i]) > 0.02) { sum += d[i] ** 2; n++; }
+      const gain = n ? Math.min(3, Math.max(0.4, LEVEL / Math.sqrt(sum / n))) : 1;
+      const me: NonNullable<typeof current> = { gain: ctx!.createGain(), node: ctx!.createBufferSource() }, trim = ctx!.createGain(), ms = b.duration * 1000;
+      trim.gain.value = gain; me.node!.buffer = b; me.node!.connect(trim).connect(me.gain).connect(ctx!.destination);
+      me.node!.onended = () => { if (current === me) current = null; }; current = me; until = performance.now() + ms; me.node!.start(Math.max(ctx!.currentTime, faded));
+      return ms;
+    } catch { return 0; }
+  },
   voice(c: Char, text: string) { return this.play(voiceFile(c, text), text, { kip: 1.12, morrow: 0.86, dot: 0.94 }[c], { kip: 1.45, morrow: 1.0, dot: 1.2 }[c]); },
 };

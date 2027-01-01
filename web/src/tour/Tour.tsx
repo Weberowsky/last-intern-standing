@@ -78,6 +78,16 @@ export function Tour() {
       </Floor>
       <footer>
         <p><b>What is real:</b> the three practice days use replies written in advance, unless you say it your way: then an AI writes the copy. The real floor runs live on Fly.io Sprites, and a dropped intern’s Sprite is deleted.</p>
+        <section id="judges">
+          <h3>For the judges</h3>
+          <ul>
+            <li><b>Three Sprites.</b> <code>boss</code> serves this page and holds the trapdoor. Each intern is an agent on a Sprite of its own, with a diary on its disk.</li>
+            <li><b>Two connectors.</b> OpenRouter writes the replies and the last words, Deepgram says them. No key is ever on a Sprite.</li>
+            <li><b>One real drop.</b> Last words, DELETE, then asking until the answer is 404. The survivor is checkpointed and forked, so two are standing again a few seconds later.</li>
+            <li><b>Turn boss off in the middle of a drop</b> and it finishes the job when it wakes up.</li>
+            <li><b>Scripted:</b> the replies on the three practice days. The page says so too.</li>
+          </ul>
+        </section>
         <a href="#top">Take the lift back up</a>
       </footer>
     </main>

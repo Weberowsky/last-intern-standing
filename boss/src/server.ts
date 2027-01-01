@@ -16,6 +16,7 @@ import type { Office } from './office.ts';
 import { connect } from '../../intern/src/openrouter.ts';
 import { ownWords, pretend } from './own.ts';
 import { site } from './static.ts';
+import { deepgram, Voices } from './voice.ts';
 
 const env = process.env;
 const config = readConfig(env);
@@ -46,7 +47,8 @@ if (config.mode === 'live') {
   office = fake;
 }
 
-const floor = new Floor({ db, office, config, log });
+const voices = new Voices(config.mode === 'live' && config.aiEnabled && env.LIVE_VOICE !== 'false' ? deepgram() : null);
+const floor = new Floor({ db, office, config, log, onLastWords: (id, char, text) => voices.say(id, char, text) });
 await floor.start(seed);
 const desk = new Desk({ db, floor, office, owner: config.owner });
 
@@ -54,7 +56,7 @@ const desk = new Desk({ db, floor, office, owner: config.owner });
 let headerNames: string[] = [];
 const chat = env.OWN_MODEL ? connect({ model: env.OWN_MODEL, timeoutMs: 12_000 }) : null;
 const app = bossApp({
-  db, floor, desk, office, config,
+  db, floor, desk, office, config, voices,
   own: chat ? (q) => ownWords(q, chat) : config.mode === 'fake' ? async (q) => { await new Promise((ok) => setTimeout(ok, 1800)); return pretend(q); } : null,
   address: (c) => {
     if (config.mode === 'fake') return getConnInfo(c).remote.address ?? null;

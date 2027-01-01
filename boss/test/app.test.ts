@@ -12,7 +12,8 @@ import { Desk, shiftLine } from '../src/desk.ts';
 import { LiveOffice } from '../src/office-live.ts';
 import { assertIntern, OfficeError } from '../src/office.ts';
 import { readConfig } from '../src/config.ts';
-import { setup } from './helpers.ts';
+import { setup, visit } from './helpers.ts';
+import { deepgram, Voices } from '../src/voice.ts';
 
 async function web() {
   const s = await setup();
@@ -181,4 +182,34 @@ test('without permission to install, boss creates nothing', async () => {
   const { office, calls } = platform({ exec: false });
   assert.equal(await office.hireClean('intern-a', ['intern-a']), null);
   assert.ok(!calls.some((c) => /create|exec|destroy/.test(c.url)));
+});
+
+test('last words written on the spot can be heard; prepared ones and a broken voice stay captions', async () => {
+  const said: string[] = [], mp3 = new Uint8Array([1, 2, 3]);
+  const voices = new Voices(async (char, text) => { said.push(`${char}: ${text}`); if (text === 'broken') throw new Error('voice-500'); return mp3; });
+  const s = await setup({}, 0, (id, char, text) => voices.say(id, char, text));
+  const desk = new Desk({ db: s.db, floor: s.floor, office: s.office, owner: 'Filip', now: () => s.clock.now });
+  const app = bossApp({ ...s, desk, voices, address: () => 'ip', now: () => s.clock.now });
+  let words = 'Nobody wrote this one in advance.';
+  s.office.lastWords = async () => words;
+  const one = await visit(s.floor, { win: true, code: 'let-me-in' });
+  const r = await app.request(`/api/floor/drops/${one.id}/voice`);
+  assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/mpeg'); assert.deepEqual(new Uint8Array(await r.arrayBuffer()), mp3);
+  assert.deepEqual(said, [`${one.drop.char}: ${words}`]);
+  s.clock.now += 60_000; words = 'broken';
+  const two = await visit(s.floor, { win: true, code: 'let-me-in' });
+  assert.equal((await app.request(`/api/floor/drops/${two.id}/voice`)).status, 204);
+  assert.equal((await app.request('/api/floor/drops/999/voice')).status, 404);
+  assert.equal((await bossApp({ ...s, desk, address: () => 'ip', now: () => s.clock.now }).request(`/api/floor/drops/${one.id}/voice`)).status, 204);
+});
+
+test('the voice goes through the connector: no key, the right model', async () => {
+  const asked: { url: string; init?: RequestInit }[] = [];
+  const speak = deepgram({ fetch: (async (url: string, init?: RequestInit) => {
+    asked.push({ url, init });
+    return url.endsWith('/list') ? Response.json({ connections: [{ provider: 'openrouter', gateway_base_url: 'http://g/a' }, { provider: 'deepgram', gateway_base_url: 'http://g/b/' }] }) : new Response(new Uint8Array([7]));
+  }) as unknown as typeof fetch });
+  assert.deepEqual(await speak('morrow', 'Fine.'), new Uint8Array([7]));
+  assert.match(asked[1].url, /^http:\/\/g\/b\/v2\/speak\?model=flux-sienna-en&encoding=mp3&expressivity=-1$/);
+  assert.equal(new Headers(asked[1].init?.headers).get('authorization'), null);
 });

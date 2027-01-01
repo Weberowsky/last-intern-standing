@@ -57,7 +57,9 @@ export class FloorError extends Error {
 }
 
 export interface Seed { champion: Seat; challenger: { sprite: string; depth: number } | null }
-interface Deps { db: Db; office: Office; config: Config; now?: () => number; sleep?: (ms: number) => Promise<void>; log?: (line: string) => void }
+interface Deps { db: Db; office: Office; config: Config; now?: () => number; sleep?: (ms: number) => Promise<void>; log?: (line: string) => void;
+  /** Told about last words that were written on the spot, so that somebody can say them. */
+  onLastWords?: (drop: number, char: Persona['char'], text: string) => void }
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const same = (a: string, b: string) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
@@ -72,12 +74,14 @@ export class Floor {
   #line: Waiting[] = [];
   readonly #missed = new Map<string, number>();
   #stopped = false;
+  readonly #onLastWords: NonNullable<Deps['onLastWords']>;
 
   constructor(d: Deps) {
     this.#db = d.db; this.#office = d.office; this.#config = d.config;
     this.#now = d.now ?? Date.now;
     this.#sleep = d.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.#log = d.log ?? (() => {});
+    this.#onLastWords = d.onLastWords ?? (() => {});
   }
 
   /** Call once. Continues an interrupted drop and replaces interns that went missing. */
@@ -379,6 +383,8 @@ export class Floor {
         if (loser && reason && drop !== null) {
           const text = await this.#office.lastWords(loser.sprite, reason).catch(() => cannedLastWords(loser.persona, reason));
           this.#db.patchDrop(drop, { lastWords: text });
+          // The prepared ones were recorded long ago and are on the site already.
+          if (text !== cannedLastWords(loser.persona, reason)) this.#onLastWords(drop, loser.persona.char, text);
         }
         return this.#to('DESTROY');
       }

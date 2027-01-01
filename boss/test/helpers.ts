@@ -9,7 +9,7 @@ export const morrow: Persona = { char: 'morrow', gen: 1, settled: [] };
 export const kip: Persona = { char: 'kip', gen: 3, settled: ['long'] };
 
 /** A floor on a clock that only moves when a test (or a wait inside the floor) moves it. */
-export async function setup(over: Partial<Config> = {}, depth = 0) {
+export async function setup(over: Partial<Config> = {}, depth = 0, onLastWords?: ConstructorParameters<typeof Floor>[0]['onLastWords']) {
   const clock = { now: Date.UTC(2026, 11, 31, 12) };
   const db = new Db(':memory:');
   const office = new FakeOffice(0);
@@ -17,7 +17,7 @@ export async function setup(over: Partial<Config> = {}, depth = 0) {
   const config: Config = { ...readConfig({ LIMITS: 'real', JUDGE_CODE: 'let-me-in', DESK_KEY: 'k' }), ...over };
   const seed = { champion: { sprite: 'intern-a', persona: morrow, depth }, challenger: { sprite: 'intern-b', depth: depth + 1 } };
   const make = async () => {
-    const f = new Floor({ db, office, config, now: () => clock.now, sleep: async (ms) => { clock.now += ms; await new Promise((r) => setImmediate(r)); } });
+    const f = new Floor({ db, office, config, onLastWords, now: () => clock.now, sleep: async (ms) => { clock.now += ms; await new Promise((r) => setImmediate(r)); } });
     await f.start(seed);
     return f;
   };

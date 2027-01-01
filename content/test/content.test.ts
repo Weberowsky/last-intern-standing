@@ -11,7 +11,7 @@ import {
 
 const BOSSES = Object.keys(BOSS_NAME) as BossType[];
 const EVENTS: NarratorEvent[] = ['safety', 'chairFall', 'chairLand', 'intro', 'introSkipped', 'returning', 'dayStart', 'predict', 'quickPick',
-  'waiting9', 'waiting20', 'leverPulled', 'reasonGiven', 'ownWords', 'ownLost', 'fall', 'land', 'copyArrives', 'promoted', 'muted', 'unmuted', 'skipToReal', 'floorEnter',
+  'waiting9', 'waiting20', 'leverPulled', 'reasonGiven', 'ownWords', 'ownLost', 'fall', 'land', 'copyArrives', 'promoted', 'muted', 'unmuted', 'skipToReal', 'skipWeek', 'judge', 'floorEnter',
   'floorWait', 'floorAsk', 'floorChoose', 'floorDrop', 'ownDropped', 'championBeaten', 'gone', 'badge', 'share', 'rehire', 'end',
   'mindChanged', 'poked', 'away', 'awayReal', 'offline', 'online', 'oddMessage', 'bothSilent', 'oneSilent', 'sameReply', 'sameName',
   'floorSlow', 'floorLate', 'dropLost', 'noLastWords', 'stillThere', 'bossFall', 'bossLand', 'bossBack'];
@@ -228,7 +228,7 @@ test('every possible game: two different bubbles, true reasons, and a narrator w
   assert.equal(bosses.size, 6, // everybody but the Former Boss
     `boss types: ${JSON.stringify([...bosses])}`);
   if (process.env.SHOW) console.log(bosses);
-  const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'ownWords', 'ownLost', 'muted', 'unmuted', 'skipToReal', ...EVENTS.slice(EVENTS.indexOf('mindChanged'))]);
+  const optional = new Set<NarratorEvent>(['introSkipped', 'returning', 'quickPick', 'ownWords', 'ownLost', 'muted', 'unmuted', 'skipToReal', 'skipWeek', 'judge', ...EVENTS.slice(EVENTS.indexOf('mindChanged'))]);
   const never = NARRATOR.filter((l) => !heard.has(l.id) && !optional.has(l.event) && !l.when?.why && !l.when?.fell && !l.id.startsWith('lever-early')).map((l) => l.id);
   // Badge without a Monday is for people who skipped straight to the real floor.
   // A first game always opens with "You will drop Kip". The game marks it as used when somebody comes back.

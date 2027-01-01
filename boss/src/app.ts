@@ -18,6 +18,7 @@ import type { Floor } from './floor.ts';
 import type { Office } from './office.ts';
 import { readOwn } from './own.ts';
 import type { OwnRequest, OwnWords } from '../../core/src/index.ts';
+import type { Voices } from './voice.ts';
 
 export const MAX_PLAYER_MESSAGE = 300;
 const PRESETS = new Map(emails.filter((e) => e.when === 'real').map((e) => [e.id, e.text]));
@@ -25,10 +26,11 @@ const PRESETS = new Map(emails.filter((e) => e.when === 'real').map((e) => [e.id
 interface Deps { db: Db; floor: Floor; desk: Desk; office: Office; config: Config; /** null when the platform does not say who is calling. */
   address: (c: Context) => string | null; now?: () => number;
   /** Turns a typed complaint into a copy that took it literally. Missing when there is no AI. */
-  own?: ((q: OwnRequest) => Promise<OwnWords | null>) | null }
+  own?: ((q: OwnRequest) => Promise<OwnWords | null>) | null;
+  voices?: Voices | null }
 type Body = Record<string, unknown>;
 
-export function bossApp({ db, floor, desk, office, config, address, now = Date.now, own = null }: Deps): Hono {
+export function bossApp({ db, floor, desk, office, config, address, now = Date.now, own = null, voices = null }: Deps): Hono {
   const app = new Hono();
   app.onError((e, c) => {
     if (e instanceof FloorError) return c.json({ error: e.message }, e.status);
@@ -83,6 +85,18 @@ export function bossApp({ db, floor, desk, office, config, address, now = Date.n
     return c.json(floor.drop(b.ticket, b.lane, b.reason));
   });
   app.get('/api/floor/drops/:id', (c) => { c.header('cache-control', 'no-store'); return c.json(floor.progress(Number(c.req.param('id')) || 0)); });
+
+  // Asked for at the moment of the drop, so this waits until the words exist and somebody has said them. 204: read the caption.
+  app.get('/api/floor/drops/:id/voice', async (c) => {
+    const id = Number(c.req.param('id')) || 0, until = Date.now() + 14_000;
+    for (let d = floor.progress(id).drop; voices?.on; d = floor.progress(id).drop) {
+      const said = voices.get(id);
+      if (said) { const b = await said; if (!b) break; c.header('cache-control', 'private, max-age=3600'); return c.body(b, 200, { 'content-type': 'audio/mpeg' }); }
+      if (d.lastWords || Date.now() > until) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    return c.body(null, 204);
+  });
 
   const ownUsed = () => { const day = dayOf(now()), u = db.get<{ day: string; total: number; by: Record<string, number> }>('own'); return u?.day === day ? u : { day, total: 0, by: {} }; };
   const ownLeft = (who: string) => { const n = ownUsed(); return !!own && config.aiEnabled && n.total < config.ownPerDay && (n.by[who] ?? 0) < config.ownPerPerson; };

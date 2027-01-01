@@ -96,6 +96,8 @@
  "narrator/promoted.mp3": "flux-rufus-en 0 No copy this time. This one belonged to the boss. Try not to make a thing of it.",
  "narrator/muted.mp3": "flux-rufus-en 0 The boss silenced the narrator. And yet the narrator, somehow, went on.",
  "narrator/unmuted.mp3": "flux-rufus-en 0 Oh, there you are. You missed a wonderful bit. I won't be repeating it.",
+ "narrator/skip-week.mp3": "flux-rufus-en 0 The boss skipped two days of training. It is how most bosses are made.",
+ "narrator/judge.mp3": "flux-rufus-en 0 A judge. Finally, somebody who drops people professionally. Warm up on the chair.",
  "narrator/skip-real.mp3": "flux-rufus-en 0 The boss skipped to the last chapter, and arrived with no idea who anyone was.",
  "narrator/floor-enter.mp3": "flux-rufus-en 0 I should stop here. I wrote the other floors. I didn't write this one.",
  "narrator/floor-wait.mp3": "flux-rufus-en 0 The story paused. I'd love to tell you it was for suspense.",

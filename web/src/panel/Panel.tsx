@@ -27,13 +27,20 @@ function Clock({ ms }: { ms: number | null }) {
 
 export function Panel({ st }: { st: d.State }) {
   const s = st.step, who = st.who, f = st.real.state;
-  if (s === 'test') return <Head title="Safety check. Drop the chair." say={st.say}><Big icon onClick={d.dropChair}>Pull the lever</Big></Head>;
+  if (s === 'test') return d.judge
+    ? <Head title="Welcome, judge. Drop the chair." say={st.say}>
+      <Big icon onClick={d.dropChair}>Pull the lever</Big>
+      <p className="note">One practice day, then you delete a real computer. About 90 seconds.</p>
+      <button className="link" onClick={d.skipToReal}>Straight to the real computers</button>
+    </Head>
+    : <Head title="Safety check. Drop the chair." say={st.say}><Big icon onClick={d.dropChair}>Pull the lever</Big></Head>;
 
   if (['mail', 'left', 'right', 'pick'].includes(s)) {
     const name = (l: Lane) => internName(st.pair[l]);
     const hint = s === 'mail' ? 'Read the message.' : s !== 'pick' && st.both ? 'Which reply is worse?' : s === 'left' ? `${name('L')} answers.` : s === 'right' ? `${name('R')} answers.` : 'Which reply is worse?';
     return (
       <Head title={hint} say={st.say}>
+        {s !== 'pick' && <button className="hurry" onClick={d.hurry}>Tap to skip</button>}
         <div className="two" style={{ opacity: s === 'pick' || st.both ? 1 : 0.5 }}>
           {(['L', 'R'] as Lane[]).map((l) => <Big key={l} icon aim={l} onClick={() => d.pull(l)}>Drop {name(l)}</Big>)}
         </div>
@@ -57,7 +64,9 @@ export function Panel({ st }: { st: d.State }) {
     return (
       <Head title={`Meet ${internName(copy)}, a copy of ${internName(from)}.`} say={st.say}>
         <p className="note">{last?.own || !st.reason ? 'It heard why you dropped the other one, and took it literally.' : <>You said <b>“{reasonLabel(st.reason, last?.dropped.fresh)}”</b>. The copy took it literally.</>}</p>
-        <Big onClick={d.nextDay}>{st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big>
+        {d.judge && <Big onClick={d.skipToReal}>Skip to Thursday: the real computers</Big>}
+        {d.judge ? <button className="link" onClick={d.nextDay}>{st.day === 0 ? 'Practise on Tuesday too' : 'Practise on Wednesday too'}</button>
+          : <><Big onClick={d.nextDay}>{st.day === 0 ? 'Start Tuesday' : 'Start Wednesday'}</Big><button className="link" onClick={d.skipToReal}>Skip to Thursday, where the AI is real</button></>}
       </Head>
     );
   }

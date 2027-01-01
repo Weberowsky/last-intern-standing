@@ -97,7 +97,8 @@ function fresh(returning: boolean): State {
 }
 
 let state: State;
-state = fresh(store.get('lis-seen') === '1');
+// Judges always start at the chair: they may open the link twice, and the chair is the best ten seconds we have.
+state = fresh(store.get('lis-seen') === '1' && !floor.judge);
 const listeners = new Set<() => void>();
 export const getState = () => state;
 export const subscribe = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f); };
@@ -187,7 +188,7 @@ export function begin() {
   window.setTimeout(() => sound.warm(), 400);
   floor.state().then((s) => { setReal({ state: s }); lend(); if (s) void floor.building().then((b) => b && set({ shelf: b.basement.slice(0, 7).map((x) => x.name) })); });
   if (state.returning) { used.add('predict-mon-1'); void remember().then(() => { if (state.step === 'mail' && state.day === 0) startDay(narrateReturn); }); }
-  else narrate('safety');
+  else narrate(floor.judge ? 'judge' : 'safety');
 }
 const narrateReturn = () => narrate('returning', 0, false, { mine: state.career ? (state.career.standing ? 'standing' : 'fell') : undefined });
 
@@ -243,7 +244,8 @@ function startDay(say: () => unknown = () => narrate('dayStart'), firstBeat?: nu
   const left = () => {
     set({ step: 'left' }); sound.pop();
     const spoken = speak(state.replies.L), soon = pace(1900);
-    if (spoken > soon + 600) later(soon, () => { set({ both: true }); sound.pop(); rightAt = performance.now(); });
+    // Everybody knows the rules after Monday, so both replies are there at once and the levers are lit.
+    if (state.day > 0) { set({ both: true }); rightAt = performance.now(); } else if (spoken > soon + 600) later(soon, () => { set({ both: true }); sound.pop(); rightAt = performance.now(); });
     beat2(Math.max(soon, spoken + 250), right);
   };
   // First the narrator, then the message in the voice of whoever sent it, then the interns.
@@ -421,6 +423,7 @@ function lend() {
   if (!borrowed() || !state.mine || !['night', 'wait'].includes(state.step) || state.mine.char === lent()) return;
   const mine = { ...state.mine, char: lent() }; set({ mine, review: review(state.boss, mine.char) });
 }
+export const judge = floor.judge;
 export function skipToReal() {
   if (state.mine && ['night', 'wait', 'ask'].includes(state.step)) return;
   stop(); clearDeadline(); sound.unlock(); sound.hush(); store.set('lis-seen', '1');
@@ -429,7 +432,7 @@ export function skipToReal() {
   const mine = last ? promote(last.survivor, last.reason) : { char: lent(), gen: 2, settled: ['long' as const], fresh: null };
   const boss = state.fell ? 'former' : state.drops.length === 3 ? bossType(state.drops) : 'movingtarget';
   set({ mine, boss, review: review(boss, mine.char), who: null });
-  narrate('skipToReal');
+  narrate(state.drops.length ? 'skipWeek' : 'skipToReal');
   enterNight(true);
 }
 
@@ -545,10 +548,11 @@ export function watchReplay() { if (state.replay) watch1(state.replay.drop, stat
 function watch1(d: RealDrop, kind: NonNullable<State['replay']>['kind']) {
   stop(); sound.hush(); sound.unlock();
   set({ step: 'replay', who: 'L', lastWords: d.lastWords, say: '', replay: { drop: d, kind } });
+  const voice = kind === 'Recording' ? Promise.resolve(null) : floor.voice(d.id);
   later(900, () => {
     set({ step: 'rfall' }); sound.trapdoor(); sound.fall(FALL.intern);
     later(calm() ? 50 : FALL.intern + FALL.delay, () => {
-      sound.thump(); set({ step: 'rland' }); sound.voice(d.char, d.lastWords);
+      sound.thump(); set({ step: 'rland' }); void lastWordsAloud(d, voice);
       later(kind === 'Live' ? 2600 : 3600, () => { set({ step: 'proof' }); if (floor.inLine()) later(3600, backToLine); });
     });
   });
@@ -613,6 +617,7 @@ export async function giveRealReason(reason: Reason) {
     const late = floor.lastError === 'ticket-expired';
     setReal({ state: await floor.state() }); waitOutside(late ? 'late' : 'lost'); return;
   }
+  voiced = floor.voice(res.id); spokenFor = 0;
   setReal({ dropId: res.id, progress: null, landed: false });
   store.set('lis-mine', String(res.id)); set({ career: null });
   set({ step: 'rfall', reason, lastWords: '' });
@@ -646,11 +651,22 @@ function pollDrop(id: number) {
 }
 let goneSaid = false;
 
-function landedReal() {
+/** The voice is made while they fall. It has until two seconds after the words are on the screen, then the caption was enough. */
+let voiced: Promise<ArrayBuffer | null> = Promise.resolve(null), spokenFor = 0;
+const LATE = 2000;
+async function lastWordsAloud(d: RealDrop, voice: Promise<ArrayBuffer | null>): Promise<number> {
+  if (sound.recorded(d.char, d.lastWords)) return sound.voice(d.char, d.lastWords);
+  const b = await Promise.race([voice, wait(LATE).then(() => null)]);
+  return b && state.step === 'rland' ? sound.live(b) : 0;
+}
+
+async function landedReal() {
   const p = state.real.progress;
-  if (!state.lastWords || !p || state.step !== 'rland') return;
-  const spoken = sound.voice(p.drop.char, state.lastWords);
-  later(Math.max(spoken, 1400) + 500, () => {
+  if (!state.lastWords || !p || state.step !== 'rland' || spokenFor === p.id) return;
+  spokenFor = p.id;
+  const from = performance.now(), spoken = await lastWordsAloud(p.drop, voiced);
+  if (state.step !== 'rland' || state.real.dropId !== p.id) return;
+  later(Math.max(spoken, 1400 - (performance.now() - from)) + 500, () => {
     // A borrowed intern was never "yours", so the narrator keeps those lines for people who raised one.
     set({ step: 'reveal', say: '' }); sound.pop(); 
     const line = p.drop.name === p.drop.survivor ? narrate('sameName') : borrowed() ? null : narrate(p.droppedOwn ? 'ownDropped' : 'championBeaten');

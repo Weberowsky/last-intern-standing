@@ -13,7 +13,7 @@ export type NarratorEvent =
   | 'leverPulled'     // a lever was pulled, the reason panel is open
   | 'reasonGiven' | 'ownWords' | 'ownLost' | 'fall' | 'land' | 'copyArrives'
   | 'promoted'        // after Wednesday, on the way to the real floor
-  | 'muted' | 'unmuted' | 'skipToReal'
+  | 'muted' | 'unmuted' | 'skipToReal' | 'skipWeek' | 'judge'
   | 'floorEnter' | 'floorWait' | 'floorAsk' | 'floorChoose' | 'floorDrop'
   | 'ownDropped' | 'championBeaten' | 'gone'
   | 'badge' | 'share' | 'rehire' | 'end'
