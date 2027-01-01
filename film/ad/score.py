@@ -77,8 +77,8 @@ def stab(t,ns=('D2','A2','D3','F3','A3','D4'),v=.95,g=1.):
     for n in ns: note('spc' if m(n)<55 else 'spa' if m(n)<65 else 'spv',m(n),t,v,g=.6*g)
     hit('BDrumNewhit_v6_rr1_Sum',t,1.0*g); hit('Timpani/Timpani1_Hit_v3_rr1_Sum',t,.8*g)
 # intro
-sneak(T['intro']+.62,T['lever']-.02,v=.42,ch=True); note('gl','A6',T['intro']+2.35,.4,g=.25)
-for i,n in enumerate(('A5','D6','F6')): note('gl',n,T['intro']+3.32+i*.09,.5,g=.30)
+t=T['mail']; chord(('D2','A2'),t+.05,2.0,.35,.40,.05,.5); note('gl','A6',t+2.0,.45,g=.25); [note('cb',n,t+2.3+i*q,.45,g=1.) for i,n in enumerate(('D2','A1','D2','A1'))]
+sneak(T['intro']+.30,T['kip']-.02,v=.42,ch=True); note('gl','D7',T['intro']+.27,.4,g=.22); sneak(T['kip'],T['lever']-.05,tune=1,v=.50,ins='cl')
 chord(('D2','D3','A3'),T['lever'],2.0,.45,.42); note('gl','D7',T['lever']+.55,.6,g=.35); hit('Triangle3-Hit_v1_rr1_Sum',T['lever']+.55,.30,.3)
 chord(('A4','D5'),T['glance']+.35,.8,.3,.22,.2); note('bsn','D2',T['glance']+.45,.6,dur=.2,g=.6); note('bsn','C#2',T['glance']+.75,.6,dur=.25,g=.6)
 for k in range(5): note('vn',('D5','E5','F5','G5','A5')[k],T['glance']+1.25+k*.13,.5,g=.4)
@@ -98,8 +98,8 @@ for a,g in((1.55,.55),(1.95,1.)): stab(t+a,('D2','A2','D3','F#3','A3','D4','F#4'
 hit('cymbal-crash1_ff_rr2',t+1.95,.5); chord(('D2','A2','D3','A3','D4','F#4','A4','D5'),t+1.95,1.7,.8,.42,.02,.9)
 for n in('D3','F#3','A3','D4'): note('hn',n,t+1.95,.75,dur=1.6,g=.40,rel=.7)
 for i,n in enumerate(('D5','F#5','A5','D6')): note('harp',n,t+2.0+.07*i,.7,g=.4)
-# the mail and the answers: the tune
-sneak(T['mail']+.05,T['kip']-.02,v=.42,ch=True); sneak(T['kip'],T['morrow']-.05,tune=1,v=.50,ins='cl')
+# he is back, and not alone
+sneak(T['back']+.05,T['morrow']-.05,tune=1,v=.46,ins='cl')
 t=T['morrow']; sneak(t+.1,t+2.6,v=.42,ch=False); note('bsn','D2',t+2.7,.6,dur=.25,g=.6); [note('bsn',n,t+4.25+i*.2,.6,dur=.14,g=.6) for i,n in enumerate(('A1','D2'))]
 sneak(T['phone']+.05,T['phone']+3.4,tune=1,v=.50,ins='cl',oct_=0); stab(T['phone']+3.52,('D2','A2'),.6,.45); t=T['clone']; sneak(t+.05,t+5.4,v=.42,ch=False); sneak(t+5.5,t+9.1,tune=1,v=.50,ins='cl',oct_=0)
 # Thursday: low, slow, real
@@ -114,7 +114,7 @@ t=T['play']; sneak(t+.02,t+9.4,tune=1,v=.42,low=True,ch=True,walk=False)
 # silence after the machine is gone; then the two checks
 note('cb','A1',T['gone']+1.8,.7,g=1.1); note('cb','D2',T['gone']+3.30,.7,g=1.1)
 # what you take home: the tune again, lightly
-t=T['keep']; sneak(t+.05,t+D['keep']-.15,tune=1,v=.42,ch=True); note('gl','A6',t+5.15,.5,g=.3); note('gl','D7',t+5.27,.5,g=.3)
+t=T['keep']; sneak(t+.05,t+D['keep']-.15,tune=1,v=.42,ch=True); note('gl','A6',t+7.05,.5,g=.3); note('gl','D7',t+7.17,.5,g=.3)
 # the winner: a very small fanfare
 t=T['job']; fan=[('D4',0),('D4',.17),('D4',.34),('F#4',.52),('A4',.86),('F#4',1.10),('A4',1.27),('D5',1.45)]
 for n,a in fan: note('tr',n,t+.95+a,.6,dur=.13 if n!='D5' else .7,g=.5); note('tb',m(n)-12,t+.95+a,.5,dur=.13 if n!='D5' else .7,g=.38)
@@ -149,7 +149,7 @@ def paper(t,d,g=.12):
     for _ in range(int(d*9)): a=t+rs.rand()*d; n=int(rs.uniform(.04,.13)*SR); fx(a,bp(rs.normal(size=n),1800,9000)*np.sin(np.pi*np.linspace(0,1,n))**2*(1+.8*np.sin(np.arange(n)*.02)),g*rs.uniform(.4,1),rs.uniform(-.6,.6))
 def boing(t,g=.3): x=np.arange(int(.7*SR))/SR; y=sum(np.sin(2*np.pi*np.cumsum(f*(1+.10*np.sin(2*np.pi*11*x)*np.exp(-x*5)))/SR)*a for f,a in((98,1),(197,.5),(331,.25)))*np.exp(-x*7); fx(t,y,g)
 def beep(t,f=1046,d=.07,g=.12): x=np.arange(int(d*SR))/SR; fx(t,np.sign(np.sin(2*np.pi*f*x))*.4*np.minimum(1,np.minimum(x/.004,(d-x)/.01)),g)
-t=T['intro']; hum(t+.25,5.8,.022); click(t+.25,.6); click(t+.42,.3); click(t+.80,.45); paper(t+3.2,.5,.10)
+t=T['intro']; hum(t+.25,6.8,.022); click(t+.25,.6); click(t+.42,.3); click(t+.80,.45)
 t=T['lever']; whoosh(t,1.2,.10,900,6000)
 t=T['glance']; fx(t+.45,thud(700,520,.02,.1),.18); fx(t+1.10,thud(520,700,.02,.1),.18)
 clank(T['pull']+.52); doors(T['open']+.04); t=T['open']; steps(t+.24,.78,.20); paper(t+1.05,.9,.2); whoosh(t+1.0,.9,.42)
@@ -159,9 +159,11 @@ t=T['land']+.10; fx(t,thud(110,38,.22,.5),1.0); boing(t+.02,.30); fx(t+.44,thud(
 t=T['title']; whoosh(t-.1,2.3,.30,120,1400)
 for a in(1.55,1.68,1.79,1.95,2.08,2.19): beep(t+a,120,.05,.16); click(t+a,.30)
 hum(t+1.95,2.1,.045,120)
-t=T['mail']; hum(t,4.5,.02,120); beep(t+1.62,1318,.07,.12); beep(t+1.71,1760,.10,.12)
-for a,b in((2.0,2.4),(2.45,3.0),(3.05,3.5),(3.6,4.1)):
+t=T['mail']; hum(t,4.5,.02,120); beep(t+.03,1318,.07,.12); beep(t+.12,1760,.10,.12)
+for a,b in((.02,.28),(.32,.72),(.76,1.15)):
     for x in np.arange(a,b,.055): click(t+x,.09)
+t=T['back']; hum(t+.02,1.0,.05,90); whoosh(t+.05,.9,.20,200,1800,True); fx(t+.98,thud(300,120,.05,.5),.45); beep(t+1.0,1568,.30,.08)
+for a in(T['phone']+3.55,T['clone']+10.15,T['drop']+1.15): click(a,.35); beep(a+.03,1318,.06,.08); beep(a+.10,1760,.10,.08)      # a complaint becomes a rule
 t=T['phone']; click(t+1.48,.45); click(t+3.46,.45); doors(t+3.54,.40); whoosh(t+3.54,2.3,.18); fx(t+6.05,thud(180,70,.05,.5),.35); doors(t+6.26,.5); whoosh(t+6.34,.6,.3); whoosh(t+6.95,.8,.25,300,3500,True)
 t=T['clone']; hum(t+.85,1.1,.05,90); whoosh(t+.95,.95,.22,200,1800,True); fx(t+1.95,thud(300,120,.05,.5),.45); beep(t+1.98,1568,.35,.10); beep(t+1.98,2349,.30,.05); [click(t+9.52+.42*k,.35) for k in range(3)]; beep(T['thursday']+.62,1174,.12,.10); beep(T['thursday']+.70,1568,.20,.10); [fx(t+x,thud(240,110,.03,.4),.25) for x in(7.20,7.5)]; clank(t+11.22,.55); fx(t+11.22,thud(90,36,.3,.3),.6)
 t=T['thursday']; click(t+.22,.7); hum(t+.22,D['thursday']+D['machine']-.2,.05,60); hum(T['drop'],SM.TAUT+.8,.05,60); click(t+.62,.7); hum(t+.9,D['thursday']+D['machine']-.9,.035,150); hum(T['drop'],SM.TAUT+.8,.035,150); whoosh(T['machine']+.05,1.5,.12,300,2500)
@@ -170,7 +172,7 @@ t=T['play']; whoosh(t-.05,.3,.2,400,5000); [click(t+x,.12) for x in np.arange(.0
 t=T['drop']; clank(t+SM.PULL+.07); doors(t+SM.PULL+.12); whoosh(t+SM.PULL+.3,.6,.4); k=t+SM.TAUT; fx(k,thud(320,150,.05,.9),.45); n=int(.62*SR); fx(k,bp(noise(.62),250,2200)*(.4+.6*np.abs(np.sin(np.arange(n)*.012)))*np.linspace(.3,1,n)**1.2,.48); beep(k+.40,300,.16,.12); beep(k+.56,180,.12,.10)
 whoosh(k+.72,.8,.35,120,900); c=k+1.5; fx(c,thud(85,30,.35,.9),1.0); hit('Anvil_Hit1_v3_Sum',c+.02,.25,b='fx',rate=.4,dur=1.2); hit('BrakeDrum1_Hammer_v3_Sum',c+.12,.28,b='fx',rate=.5,dur=1.); hit('gongHit_p',c,.22,b='fx',dur=2.2); fx(c+.34,bp(noise(.7),500,5000)*env(int(.7*SR),.003,.13),.16); hit('Triangle6-Hit_v1_rr1_Sum',c+.75,.12,b='fx',dur=.8)
 t=T['gone']; hum(t,4.4,.018,120); beep(t+3.30,392,.12,.13); beep(t+3.42,294,.22,.13); [click(t+x,.10) for x in(.06,.13,.2,.27,.34,.41)]; beep(t+.55,1046,.08,.10); [click(t+x,.10) for x in(1.05,1.11,1.18,1.25)]; beep(t+1.75,392,.12,.13); beep(t+1.90,294,.22,.13); t=T['proof']; whoosh(t-.05,.25,.2,400,5000); beep(t+.05,392,.10,.10); beep(t+.17,294,.24,.10)
-t=T['keep']; click(t+2.35,.5); beep(t+2.42,1174,.09,.09); whoosh(t+2.8,.4,.2,400,5000); [click(t+x,.3) for x in(5.10,5.22,5.34)]
+t=T['keep']; click(t+2.35,.5); beep(t+2.42,1174,.09,.09); whoosh(t+2.55,.3,.2,400,5000); [click(t+x,.16) for x in(3.0,3.13,3.26)]; click(t+4.04,.55); whoosh(t+4.2,.5,.34,500,6000,True); [click(t+x,.3) for x in(7.0,7.12,7.24)]
 t=T['job']; whoosh(t+1.0,.8,.22,300,2600,True); fx(t+2.62,thud(500,160,.03,1.),.55); fx(t+2.63,bp(noise(.4),1500,9000)*env(int(.4*SR),.002,.07),.30); paper(t+2.8,2,.07)
 t=T['boss']; clank(t+3.50); doors(t+3.54); whoosh(t+3.9,.8+D['plunge'],.55,120,1700,True); [whoosh(T['plunge']+x,.25,.4,300,4000) for x in(.15,.55,.85,1.12)]
 t=T['end']; fx(t,thud(100,34,.25,.5),1.); boing(t+.03,.30); paper(t+.2,2.5,.10); whoosh(t+.3,.4,.14,300,2500); whoosh(t+2.0,.4,.12,300,2500); whoosh(t+4.2,.3,.2,400,3500); fx(t+4.55,thud(220,80,.06,.6),.6)

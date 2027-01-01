@@ -43,22 +43,25 @@ Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 >
 > Built on @flydotio Sprites for Hack-mas
 
-## Film, 115 sekund
+## Film, 118 sekund
 
 Gotowy plik: `film/out/ad/ad.mp4` (1080p, 24 kl./s, poza gitem). Mniejsza kopia: `film/out/ad/last-intern-standing-720p.mp4`. Jak powstał: `film/ad/README.md`.
 
 | Czas | Obraz |
 |---|---|
-| 0–25 | Miniaturowe biuro 3D. Kip się przedstawia, ręka w rękawiczce ciągnie dźwignię, Kip leci przez piętra. Tytuł na dachu, „You're the boss.” |
-| 25–38 | Mail od Twojego szefa, odpowiedź Kipa, przedstawienie i odpowiedź Morrow |
-| 38–46 | Telefon z prawdziwą grą: wybór, powód „Too cold”, Morrow spada do piwnicy w grze, a potem naprawdę |
-| 46–57 | Klonowanie: „Morrow was too cold. So the copy is extra warm.” Kip II, kopia Kipa, w szaliku i z karteczką „TOO COLD”. Pasek dni: trzy pierwsze są z góry napisane |
-| 57–66 | Czwartek, AI jest prawdziwe: dwóch agentów w kartonach, „so you can't have a favourite”, każdy z własnym Sprite'em |
-| 66–76 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
-| 76–88 | B spada, kabel wciąga jego komputer. „This part is real. We looked for it. It's gone.” Potem prawdziwy ekran gry |
-| 88–95 | Prawdziwa gra: zostawiona odpowiedź, klik „Open in Gmail”, karta „How you want to sound”. Przy zwykłej grze regułę dają też poniedziałek i wtorek, w filmie są ustawione |
-| 95–107 | Pracę dostaje Morrow: „Answering email.” „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
-| 107–115 | Spadamy my. Na dole czekają Kip i karton B. Adres i prawdziwa plakietka z gry: „The Former Boss” |
+| 0–12 | Mail, na który nie chcesz odpisywać: „Can you work this Saturday? We're like a family here.” Kip, agent AI, odpisuje fatalnie: „Absolutely! So sorry I didn't offer first…” |
+| 12–30 | „This is a lever.” Kip leci przez piętra. Tytuł na dachu, „You're the boss. For now.” |
+| 30–39 | Kip wraca windą. „Same email. Second opinion.” Morrow: „No. Best, M.” |
+| 39–47 | Telefon z prawdziwą grą: wybór i powód „Too cold”. Pojawia się żółta karta „How you want to sound” z pierwszą zasadą |
+| 47–58 | Klonowanie: kopia Kipa jest aż za ciepła. „Every complaint becomes a rule.” Druga zasada. Napis: trzy pierwsze dni są z góry napisane |
+| 58–67 | Czwartek, AI jest prawdziwe: dwóch agentów w kartonach, każdy z własnym Sprite'em |
+| 67–77 | Prawdziwa gra na pełnym ekranie: wiadomość od mamy, dwie odpowiedzi, „Drop B” |
+| 77–89 | Trzecia zasada na karcie, B spada, kabel wciąga jego komputer. „It's gone.” Potem prawdziwy ekran gry |
+| 89–98 | Zostawiona odpowiedź, „Open in Gmail”, gotowy mail i „You press send.” (mail jest narysowany i napis to mówi). Ta sama żółta karta w prawdziwej grze |
+| 98–109 | Pracę dostaje Morrow: „Answering email.” „No.” Potem pyta widza, jakim jest szefem, i ciągnie dźwignię |
+| 109–118 | Spadamy my. Na dole czekają Kip i karton B. Adres, „Leave with a reply you can send” i plakietka „The Former Boss” |
+
+Zasady z poniedziałku i wtorku są te same, które padły w prawdziwej grze z 31 grudnia. Scena z kartą na końcu jest nagrana ponownie z tymi samymi wyborami.
 
 Film sam mówi, co jest inscenizacją, a co prawdą. Poprzednia, rysunkowa wersja (80 s) leży w `film/out/film.mp4`.
 

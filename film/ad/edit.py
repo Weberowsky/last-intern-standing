@@ -27,7 +27,7 @@ def over(im,l,k=1.):
 UI=R+'/film/frames/ui-real/'
 PLAY=[(0,61),(1.05,119),(1.10,121),(1.75,205),(1.80,208),(3.0,280),(4.35,297),(4.40,299),(5.2,345),(9.0,509),(10.0,511)]      # seconds into the shot -> frame on disk
 VIEW=[(0,640,528,560),(1.10,492,272,965),(4.9,640,213,770),(8.4,662,560,560)]                       # from when: middle and width of the picture, in page points
-KEEP=[(0,563,215,700),(2.95,640,360,1240),(3.75,820,372,640)]; KGM=(528,197)      # where the camera looks after the drop; the Gmail button
+KEEP=[(0,563,215,700),(4.7,640,360,1240),(5.75,820,372,640)]; KGM=(528,197)      # where the camera looks after the drop; the Gmail button
 sm=lambda k: k*k*k*(k*(6*k-15)+10)
 def view(t,V_,d=.45):
     at=lambda v: np.array([v[1],v[2],v[3]*(1-.014*min(3,max(0,t-v[0])))]); c=at(V_[0])
@@ -58,10 +58,32 @@ def play(n,u):
         if u>8.4: k=sm(min(1,(u-8.4)/.75)); x=pointer(x,c,900+(745-900)*k,690+(672-690)*k,max(0,1-abs(u-9.45)/.12),min(1,(u-8.4)/.2))
         return x
     if n=='keep':      # what is left for you: the reply, then the rules
-        KP=R+'/film/frames/ui-keep/'; f=np.interp(u,[0,2.35,2.36,2.95],[98,130,131,170]) if u<2.95 else np.interp(u,[2.95,3.9,7.2],[181,235,385]); c=view(u,KEEP); im=cv2.imread(f'{KP}{round(f):04d}.jpg'); s=W/(c[2]*3); x=cv2.warpAffine(im,np.float32([[s,0,W/2-c[0]*3*s],[0,s,H/2-c[1]*3*s]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)/255
+        KP=R+'/film/frames/ui-keep/'; f=np.interp(u,[0,2.35,2.36,2.95],[98,130,131,170]) if u<4.7 else np.interp(u,[4.7,5.8,9.1],[181,235,385]); c=view(u,KEEP); im=cv2.imread(f'{KP}{round(f):04d}.jpg'); s=W/(c[2]*3); x=cv2.warpAffine(im,np.float32([[s,0,W/2-c[0]*3*s],[0,s,H/2-c[1]*3*s]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)/255
+        if u>2.62 and u<4.7: return mail_(cv2.GaussianBlur(x,(0,0),9*min(1,(u-2.62)/.15)+.01),u-2.62)
         if 1.2<u<2.95: k=sm(min(1,(u-1.2)/.8)); x=pointer(x,c,KGM[0]+150*(1-k),KGM[1]+90*(1-k),max(0,1-abs(u-2.35)/.12),min(1,(u-1.2)/.2))
         return x
     c=view(u,[(0,640,560,620),(.0,640,585,500)],.9); return ui(round(1262+u*24),c).astype(np.float32)/255
+ROWS=(('“Too cold”','One human sentence'),('“Too long”','Two sentences at most'),('“Too many sorrys”','No apologies'))      # said in the real game on 31 December, and what it turned into
+def rules(x,rows,a):   # the card that fills up with every complaint: rows = how far each row has arrived, 0..1
+    w,h0,rh,k=452,74,96,2; n=sum(r>0 for r in rows); X,Y=W-22-w,40
+    if a<=0: return x
+    hh=h0+sum(rh*min(1,r*1.6) for r in rows)+14; h=int(round(hh)); im=Image.new('RGBA',(w*k,h*k),(0,0,0,0)); d=ImageDraw.Draw(im); d.rounded_rectangle((3,3,w*k-4,h*k-4),30,fill=(255,200,46,255),outline=(27,42,56,255),width=8); d.text((24*k,42*k),'How you want to sound',font=ImageFont.truetype(F,33*k),fill=(27,42,56,255),anchor='lm'); y=h0
+    for (said,rule),r in zip(ROWS,rows):
+        if r>.35:
+            q=min(1,(r-.35)/.65); z=1+.16*(1-q)**2; f=ImageFont.truetype(F,int(31*k*z)); tw=f.getlength(rule); cy=(y+60)*k; x0=24*k; d.text((26*k,(y+17)*k),'You said '+said,font=ImageFont.truetype(F,23*k),fill=(27,42,56,255),anchor='lm'); d.rounded_rectangle((x0,cy-25*k*z,min(w*k-16,x0+tw+34*k),cy+25*k*z),25*k*z,fill=(255,255,255,255),outline=(27,42,56,255),width=6); d.text((x0+17*k,cy),rule,font=f,fill=(27,42,56,255),anchor='lm')
+        y+=rh*min(1,r*1.6)
+    b=np.asarray(im.resize((w,h),Image.LANCZOS),np.float32)/255; al=b[...,3:]*a; sh=np.zeros((H,W),np.float32); sh[Y+8:Y+8+h,X+2:X+2+w]=al[...,0]; sh=cv2.GaussianBlur(sh,(0,0),14)[...,None]*.45; x=x*(1-sh); r_=x[Y:Y+h,X:X+w]; r_[:]=r_*(1-al)+b[...,2::-1]*b[...,3:]*a; return x
+REPLY=("Endorsing you for parenting is difficult,","as I was the project.","I hope you're well, Mum.")
+def mail_(x,v):   # the button's other side: a new message with the reply in it. Drawn, and the label says so
+    w,h,k=1220,640,1; im=Image.new('RGBA',(w*2,h*2),(0,0,0,0)); d=ImageDraw.Draw(im); ft=lambda s: ImageFont.truetype(F,s*2); ink=(27,42,56,255); d.rounded_rectangle((3,3,w*2-4,h*2-4),44,fill=(255,255,255,255),outline=ink,width=9); d.rounded_rectangle((8,8,w*2-9,170),38,fill=(233,239,245,255)); d.rectangle((8,110,w*2-9,170),fill=(233,239,245,255)); d.text((80,90),'New message',font=ft(38),fill=ink,anchor='lm')
+    to='Mom'[:max(0,int((v-.25)/.13))]; d.text((80,240),'To',font=ft(34),fill=(110,122,134,255),anchor='lm'); d.text((210,240),to,font=ft(38),fill=ink,anchor='lm'); d.line((70,300,w*2-70,300),fill=(215,222,228,255),width=4)
+    for i,l in enumerate(REPLY): d.text((80,400+i*116),l,font=ft(46),fill=ink,anchor='lm')
+    p=max(0,1-abs(v-1.42)/.1); d.rounded_rectangle((80,h*2-210+6*p,430,h*2-70+6*p),70,fill=(11,87,208,255) if p<.3 else (8,62,150,255)); d.text((255,h*2-140+6*p),'Send',font=ft(44),fill=(255,255,255,255),anchor='mm')
+    b=np.asarray(im.resize((w,h),Image.LANCZOS),np.float32)/255; go=ss(v,1.62,2.05)**1.6; Y=int(150+(1-min(1,v/.22))**3*260-go*1000); X=(W-w)//2; k=min(1,v/.12); x=x*(1-.45*k); c=np.zeros((H,W,3),np.float32); a=np.zeros((H,W,1),np.float32); y0,y1=max(0,Y),min(H,Y+h)
+    if y1>y0: a[y0:y1,X:X+w]=b[y0-Y:y1-Y,:,3:]; c[y0:y1,X:X+w]=b[y0-Y:y1-Y,:,2::-1]*b[y0-Y:y1-Y,:,3:]
+    sh=cv2.GaussianBlur(np.roll(a,(18,0),(0,1))[...,0],(0,0),22)[...,None]*.5; x=x*(1-sh*k); x=x*(1-a*k)+c*k
+    if .7<v<1.75: q=sm(min(1,(v-.7)/.6)); x=pointer(x,(W/2,H/2,W),X+150+330*(1-q),Y+h-62+60*(1-q)-90*(1-q),p,min(1,(v-.7)/.15))
+    return x
 def week(x,lit,a,live):
     w,h,g=170,74,16; X0=int(W/2-(5*w+4*g)/2)
     for k,d in enumerate(('MON','TUE','WED','THU','FRI')):
@@ -79,7 +101,10 @@ def frame(i):
     if n in('play','proof','keep'):
         u=t-T[n]; x=play(n,u); key='real '+n
         if key not in _l: _l[key]=pill('The real game. A real message, two real replies. Only the waiting is cut.' if n=='play' else 'The real game. The same real reply.' if n=='keep' else 'The real game, 31 December 2026.',32,48)
-        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1-ss(u,2.6,2.85) if n=='keep' else 1)); c=cap(t)
+        x=over(x,_l[key],ss(u,.0,.3)*(1-ss(u,4.5,4.8) if n=='play' else 1-ss(u,2.5,2.62) if n=='keep' else 1)); c=cap(t)
+        if n=='keep' and 2.62<u<4.7:
+            if 'gm' not in _l: _l['gm']=pill('A drawing. The button opens this reply in your own Gmail.',32,48)
+            x=over(x,_l['gm'],ss(u,2.62,2.8)*(1-ss(u,4.45,4.65)))
         if c:
             if 'p'+c not in _l: _l['p'+c]=pill(c,46,1000)
             x=over(x,_l['p'+c])
@@ -94,10 +119,6 @@ def frame(i):
     if VG is None: yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j]; VG=(1-.30*np.clip((xx**2*.8+yy**2*.7)-.25,0,1.3)**1.2)[...,None].astype(np.float32)
     x=x*VG; r=np.random.RandomState(i); gr=cv2.resize(r.normal(size=(H*2//3,W*2//3)).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)[...,None]; x=x+gr*.016*(1-.5*l)
     u=t-T[n]
-    if n=='intro':
-        x*=ss(u,.12,.24) if u<.5 else 1
-        if 'hook' not in _l: _l['hook']=pill('A real computer gets deleted in this film.',60,112)      # the question the 404 answers
-        if u<3.4: x=over(x,_l['hook'],ss(u,.18,.3)*(1-ss(u,3.05,3.3)))
     if n=='plunge' and u>1.40: x*=0
     if n=='end':
         x*=ss(u,.0,.35); k=ss(u,2.45,2.95); 
@@ -120,9 +141,14 @@ def frame(i):
     if 0<w and t<T['thursday']+3.45:
         x=x*(1-.45*np.clip(1-np.arange(H)/260,0,1)[:,None,None]*ss(w,0,.3)).astype(np.float32); th=t-T['thursday']-.62
         lit=[0 if th>0 else ss(w,.25+.42*k,.33+.42*k) for k in range(3)]+[ss(th,0,.08),0]; x=week(x,lit,ss(w,0,.25)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)),th>0)
+        if 'scr' not in _l: _l['scr']=pill('The first three days are scripted.',40,178)
+        x=over(x,_l['scr'],ss(w,.5,.7)*(1-ss(th,-.1,.0)))
         if th>.5:
             if 'fri' not in _l: _l['fri']=pill("One of them won't see Friday.",52,190)
             x=over(x,_l['fri'],ss(th,.5,.7)*(1-ss(t,T['thursday']+3.2,T['thursday']+3.45)))
+    p0=t-T['phone']-3.45; w2=t-T['clone']-10.0; t1=T['thursday']+3.2      # complaints turn into rules, from the first one to the real drop
+    if 0<p0 and t<t1+.25: x=rules(x,(ss(p0,0,.45),ss(w2,0,.45),0),ss(p0,0,.15)*(1-ss(t,t1,t1+.25)))
+    if n=='drop' and u>.25: x=rules(x,(1,1,ss(u,1.0,1.45)),ss(u,.25,.5)*(1-ss(u,5.2,5.5)))
     c=cap(t)
     if n=='machine' and u>.75:
         if 'fly2' not in _l: _l['fly2']=pill('A real Fly.io Sprite',40,176)

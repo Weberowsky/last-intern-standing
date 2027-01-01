@@ -6,7 +6,7 @@ A personal agent that drafts replies to the messages you avoid. You train it by 
 
 ![The office](web/public/share/home.png)
 
-**Play it:** https://boss-bfj3g.sprites.app · **Video, 115 seconds:** [docs/film.mp4](docs/film.mp4)
+**Play it:** https://boss-bfj3g.sprites.app · **Video, 118 seconds:** [docs/film.mp4](docs/film.mp4)
 
 Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing gets the 8:00 shift and drafts replies to the messages left on my desk.
 

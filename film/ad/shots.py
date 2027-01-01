@@ -138,12 +138,19 @@ def title():
     up.blur=[c]; return up
 def mail():
     s=office(); rig(s['e'],key=.30,warm=.35,cool=.7); k=crt(s['e'],(0,-1.05,.55),0,1.0,'mail0'); m=D.materials[k['mat']]; cube('desk',(0,-1.05,.50),(1.0,.45,.05),wood(),s['e'],.012); prop('stationery_supplies',(.62,-1.0,.55),.4,.20,s['e']); prop('office_notepads',(-.62,-1.2,.55),.3,.03,s['e']); mg=mug(s['e']); mg.location=(-.55,-1.0,.61); mg.scale=(1.3,)*3; mg.rotation_euler=(0,0,.3); c=camera(); g=area('glow',(0,-1.9,.95),(0,-1.1,.8),.5,3.5,(1,.65,.25))
-    K=Person('kip',s['e']); M=Person('morrow',s['e']); Act(K,dict(at=(-HX,0,.01),eyes=(.4,-.3),**KIP)).at(0); Act(M,dict(at=(HX,0,.01),**MOR)).at(0)
-    def up(t): n=0 if t<2.0 else 1 if t<2.45 else 2 if t<3.05 else 3 if t<3.6 else 4; screen(m,f'mail{n}'); q=io(t,-.4,2.3); look(c,mv((1.05,-3.6,1.35),(.10,-2.45,.93),q)+V((-.03*t,.03*t,0)),mv((0,-1,.80),(0,-1.05,.855),q),lens=48,focus=(0,-1.14,.86),fstop=2.0); s['snow'].set(t+7)
+    K=Person('kip',s['e']); Act(K,dict(at=(-HX,0,.01),eyes=(.4,-.3),**KIP)).at(0)
+    def up(t): n=2 if t<.30 else 3 if t<.75 else 4; screen(m,f'mail{n}'); q=io(t,-1.1,2.0); look(c,mv((1.05,-3.6,1.35),(.10,-2.45,.93),q)+V((-.03*t,.03*t,0)),mv((0,-1,.80),(0,-1.05,.855),q),lens=48,focus=(0,-1.14,.86),fstop=2.0); s['snow'].set(t+7)
     return up
 def kip():
     s=office(); rig(s['e']); k=Person('kip',s['e']); c=camera(); Act(Person('morrow',s['e']),dict(at=(HX,0,.01),**MOR)).at(0); a=Act(k,dict(at=(-HX,0,.01),drop=1,mouth='grin',**KIP),(.05,dict(brow=(1,-.1),head=(-.10,0,0),bob=.03),.2),(.05,WAVE(.2),.3),(.95,dict(brow=(.5,-.6),head=(.12,.10,-.1),eyes=(-.1,.1),bob=-.01),.25),(.95,dict(aR=((.16,-.24,.30),(.6,.2,-.6),(-.35,-.3,.8),.4)),.3),(2.1,dict(brow=(1,-.15),head=(-.06,-.08,.08),eyes=(0,0),bob=.03),.2),(2.1,WAVE(-.2),.25),(3.05,dict(brow=(.6,-.7),head=(.10,.14,-.05),bob=-.02),.2))
     def up(t): u=two(t); a.at(u,lid=blink(u,.9,2.05,3.0,3.75),mouth=say('kip','K',u,'grin' if u<.2 else 'worry'),drop=1+.8*((u*.8)%1)*(u>1),turn=.03*math.sin(u*9)); look(c,mv((-.92,-2.65,1.30),(-.86,-2.25,1.34),ss(t,0,4.1)),(-.78,0,1.22),lens=52,focus=(-HX,-.2,1.34),fstop=1.7); s['snow'].set(t+9)
+    return up
+def back_():   # the lift brings Kip up again, next to somebody who never fell
+    s=office(); rig(s['e']); c=camera(); k=Person('kip',s['e']); m=Person('morrow',s['e']); lift=cube('lift',(-HX,0,-.03),(.33,.26,.025),mat('liftm',rgb('3B4450'),.35,.8),s['e'],.004); s['L'].set(1)
+    a=Act(k,dict(at=(-HX,0,.01),drop=1,mouth='smile',eyes=(0,0),brow=(.9,-.3),head=(-.04,0,.0),**{x:v for x,v in KIP.items() if x!='brow'}),(1.15,dict(head=(.03,.05,.05),bob=.02),.2),(1.9,dict(eyes=(.58,0),head=(0,.05,.42)),.25),(2.6,dict(brow=(1.1,-.35)),.2)); b=Act(m,dict(at=(HX,0,.01),**{**MOR,**SIP}),(1.0,dict(aR=MOR['aR']),.3),(1.45,dict(eyes=(-.55,0),head=(0,0,-.22)),.25),(2.75,dict(eyes=(0,.25),head=(0,0,0)),.25))
+    def up(t):
+        u=two(t); z=-2.05*(1-back(t,.05,1.0)); lift.location=(-HX,0,-.03+min(0,z)); a.at(u,at=(-HX,0,.01+z),lid=blink(u,.75,1.7,3.0),mouth='grin' if u<1.9 else 'O' if u<2.7 else 'worry',drop=1+.8*((u*.8)%1)); b.at(u,lid=max(.52,blink(u,1.4,2.7)),mouth='flat')
+        q=io(t,.9,2.6); look(c,mv((-.70,-3.5,1.22),(.0,-4.6,1.22),q),mv((-.72,0,1.02),(0,0,1.02),q),lens=50,focus=(0,-.2,1.2),fstop=2.6); s['snow'].set(t+8)
     return up
 def morrow():
     s=office(); rig(s['e']); m=Person('morrow',s['e']); c=camera(); Act(Person('kip',s['e']),dict(at=(-HX,0,.01),drop=1,eyes=(.5,0),head=(0,0,.4),**KIP)).at(0); a=Act(m,dict(at=(HX,0,.01),**{**MOR,**SIP}),(1.0,dict(aR=MOR['aR'],eyes=(0,.25)),.3),(1.75,dict(eyes=(-.45,.0),head=(0,0,-.10)),.2),(2.45,dict(eyes=(0,0),head=(0,0,0)),.2),(4.05,dict(aR=SIP['aR'],head=(.03,0,0)),.5))
@@ -272,4 +279,4 @@ def end():   # on our back on the mattress, looking up the shaft
         for i,o in enumerate(sh.o): r=sh.r[i]; o.location=(-HX+(r[0]-.5)*.9,(r[1]-.5)*.8-.15,zb+2.2+(r[2]*6+1.5-t*.55)%6); o.rotation_euler=(r[4]*6+t*(r[5]-.3)*2,r[6]*3+t*1.2*(r[3]-.3),r[7]*6)
         look(c,(-HX,0,zb+.30),(-HX,.1,zb+9),lens=19,focus=1.05,fstop=2.6); F=V((.012*math.sin(t*.8),.05+.01*math.cos(t*.6),1)).normalized(); R_=V((1,0,0)); U_=R_.cross(F)*1; U_=-U_ if U_.y>0 else U_; R_=F.cross(U_); c.rotation_euler=Matrix((R_,U_,-F)).transposed().to_euler()
     return up
-SHOTS=dict(intro=intro,lever=lever,glance=glance,pull=pull,open=open_,fall=fall,land=land,title=title,mail=mail,kip=kip,morrow=morrow,phone=phone_,clone=clone,thursday=thursday,machine=machine,drop=drop,gone=gone,job=job,boss=boss,plunge=plunge,end=end)
+SHOTS=dict(back=back_,intro=intro,lever=lever,glance=glance,pull=pull,open=open_,fall=fall,land=land,title=title,mail=mail,kip=kip,morrow=morrow,phone=phone_,clone=clone,thursday=thursday,machine=machine,drop=drop,gone=gone,job=job,boss=boss,plunge=plunge,end=end)
