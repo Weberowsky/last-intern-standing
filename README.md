@@ -11,10 +11,10 @@ I needed an assistant and couldn't choose, so I built a trapdoor.
 
 Two AI interns answer the same awkward message. You drop the worse one through a trapdoor and say why. The survivor is copied, and the copy takes your note far too literally: ask for shorter and you get "N." After three practice days your intern meets the reigning champion on the real floor, where both are agents on their own Fly.io Sprites, answering *your* message. The one you drop is deleted. Whoever is left standing drafts my replies every morning.
 
-## For judges: 60 seconds
+## For judges: 90 seconds
 
 1. Pull the lever. The chair goes first.
-2. Press **Skip to the real floor** if you are in a hurry. The three practice days take about a minute.
+2. Play Monday, then press **Skip to Thursday**. That is where the AI and the computers are real. The whole week takes about two minutes, less if you tap to skip the speeches.
 3. Give both interns a message you have been avoiding. Copy the better reply, it is yours to send.
 4. Drop the other one. The page shows the name of the deleted Sprite and the `404` that follows.
 5. Scroll down. The rest of the page is the rest of the building: live numbers, the server room, and the shelf of former interns.
@@ -38,7 +38,8 @@ The joke is the infrastructure.
 | The champion's memory | One file on its Sprite's disk. `/diary` shows it, read again after every drop |
 | The boss | A third Sprite that holds service grants for `intern` Sprites and no Fly token |
 | How interns think | The OpenRouter connector, allowed by label, with Claude Sonnet 5.6. No API key on any Sprite |
-| The narrator's voice | The Deepgram connector on `boss`. All 648 lines, including every prepared message and every reply on the practice floors, were recorded once with Flux voices and saved as files, so playing costs nothing |
+| The voices | The Deepgram connector on `boss`. All 650 prepared lines were recorded once with Flux voices and saved as files, so practice costs nothing |
+| The last words | Written by the intern's own Sprite after you pull the lever, then said aloud by Deepgram while it is still falling. The delete does not wait for the voice. If the voice is late, you read the caption |
 
 Three Sprites is the free plan's limit, so the order matters: the loser has to be gone before the survivor can be copied. If `boss` is killed halfway through, it picks up at the same step and still ends with two interns.
 

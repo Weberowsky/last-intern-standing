@@ -65,7 +65,7 @@ push(BOSS, join(root, 'ops', 'visit.mjs'), '/home/sprite/boss/visit.mjs');
 const site = join(root, 'web', 'dist');
 if (existsSync(site) && readdirSync(site).length) {
   const tar = join(out, 'site.tgz');
-  execFileSync(process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar', ['-czf', tar, '-C', site, '.']);
+  execFileSync(process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar', ['-czf', tar, '--exclude=./audio/samples', '-C', site, '.']);
   push(BOSS, tar, '/home/sprite/boss/site.tgz');
   run(BOSS, 'sh', '-c', 'cd /home/sprite/boss && rm -rf site.new && mkdir site.new && tar -xzf site.tgz -C site.new && rm -rf site && mv site.new site');
 } else say('web/dist is empty: run "npm run build" and then this script again to put the site online');

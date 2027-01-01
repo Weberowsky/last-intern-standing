@@ -2,6 +2,15 @@
 
 **Gra działa od krzesła do plakietki, a prawdziwy zrzut naprawdę kasuje komputer na Fly.** O 1:04 przeszedłem prawdziwe piętro w przeglądarce: zniknął Sprite `intern-2943be73`, po 1,5 s przyszło `404`, a na jego miejsce powstał klon. Do pełnego działania brakuje prawdziwego AI, a do tego potrzebuję Ciebie.
 
+## Zrobione w nocy na 1 stycznia: link dla jurora, tempo, głos
+
+- **Link dla jurora** (`node ops/links.mjs`) prowadzi krótszą drogą: krzesło, poniedziałek, a potem „Skip to Thursday: the real computers”. Zmierzone 57 s przy szybkim graniu. Na dole strony jest ramka „For the judges”. To pierwsza wersja, do obejrzenia razem.
+- **Tempo:** widać przycisk „Tap to skip”. We wtorek i środę obie odpowiedzi są od razu. Każdy może po poniedziałku przeskoczyć do czwartku. Cały tydzień bez klikania trwał 131 s. Kto teraz wybiera od razu, kończy w 100 s, a kto pomija przemowy, w 76 s.
+- **Ostatnie słowa na prawdziwym piętrze czyta głos.** Dwa prawdziwe zrzuty: tekst po 2,3 i 2,7 s, głos po 3,8 i 5,2 s. Gra czeka na głos najwyżej 3 s od pokazania napisu, potem zostaje sam napis. Wyłącznik: `LIVE_VOICE=false`.
+- Ostatnie słowa są za każdym razem o czymś innym, wcześniej Kip powtarzał to samo zdanie.
+- Wszystko jest wgrane na Fly, strona nadal prywatna. Mistrzem jest Morrow III.
+- **Do sprawdzenia przez Ciebie:** głośność głosu na żywo przy nagranych. Wyrównuje ją kod, ale ja tego nie słyszę.
+
 ## Zobacz grę
 
 Serwer powinien jeszcze działać: http://localhost:8797. Jeśli nie, w folderze projektu uruchom:
@@ -32,8 +41,8 @@ Zrzuty ekranu w `docs/noc/`: `b-telefon.jpg`, `b-laptop.jpg`, `b-prawdziwy-zrzut
 - Meble, tekstury i próbki orkiestry w nowej wersji są z bibliotek CC0 (Poly Haven, VSCO 2 CE). Spis w `film/ad/README.md`.
 - Do filmu poszedł prawdziwy zrzut nr 6: zniknął `intern-b0067076` (Kip II), mistrzem jest Morrow III.
 - **Do sprawdzenia przez Ciebie:** dźwięk. Ja go nie słyszę, sprawdziłem tylko głośność i transkrypcję.
-- Gra tłumaczy teraz klonowanie: „Meet Kip II, a copy of Kip. You said “Too cold”. The copy took it literally.” Na Fly tego jeszcze nie ma.
-- W grze długa odpowiedź przykrywa teraz tabliczki dni, zamiast chować się pod nimi. Na Fly tej poprawki jeszcze nie ma.
+- Gra tłumaczy teraz klonowanie: „Meet Kip II, a copy of Kip. You said “Too cold”. The copy took it literally.”
+- W grze długa odpowiedź przykrywa teraz tabliczki dni, zamiast chować się pod nimi.
 
 ## Zrobione 31 grudnia: Dot
 
@@ -68,16 +77,16 @@ Pamiętnik i strony stażystów sprawdziłem na prawdziwym Fly, na zrzucie numer
 | Prawdziwe kasowanie i klonowanie | działa, 5 zrzutów z rzędu i 1 przez przeglądarkę |
 | Zabicie `boss` w trakcie zrzutu | wraca z dwoma stażystami |
 | Odpowiedzi AI | działają na prawdziwym piętrze i przy własnym powodzie („Say it your way”) |
-| Głosy | nagrane, 648 kwestii, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI pokażą się tylko jako napis |
+| Głosy | nagrane, 650 kwestii, w tym wszystkie odpowiedzi z pięter próbnych. Ostatnie słowa wymyślone przez AI czyta głos na żywo |
 | Poranna praca mistrza | działa po ręcznym uruchomieniu, budzik jest wstrzymany |
 | Kopia na GitHub Pages | buduje się i działa, z nagraniem prawdziwego zrzutu z AI |
 | README | szkic bez linków. Zdanie o pracy co rano będzie prawdą dopiero po punkcie 3 |
 | Formularz, post, plan filmu | szkice w `docs/zgloszenie.md` |
-| Film | niezrobiony, głosy już są |
+| Film | gotowy, 108 s |
 
 **Czasy na Fly:** kasowanie do `404` 1,2–2,8 s, klon 2,3–3,7 s, całość 4–7 s.
 **Koszt nocy:** około 3 centy.
-**Testy:** 57 z 57. Całą grę obejrzałem na 4 rozmiarach ekranu, a tydzień treningu przeszedłem też samą klawiaturą.
+**Testy:** 84 z 84. Całą grę obejrzałem na 4 rozmiarach ekranu, a tydzień treningu przeszedłem też samą klawiaturą.
 
 ## Poprawione po prawdziwym zrzucie
 

@@ -8,9 +8,28 @@ Nic z tego nie zostało wysłane. Uzupełnij linki, gdy strona będzie publiczna
 
 Dopisek o partnerze, jeśli w formularzu jest na to miejsce:
 
-> The narrator, the interns and everybody who writes to you speak through the Deepgram connector (Flux voices): 648 lines, recorded from inside a Sprite that never sees the key.
+> The narrator, the interns and everybody who writes to you speak through the Deepgram connector (Flux voices): 650 lines, recorded from inside a Sprite that never sees the key. On the real floor the last words are written and spoken live, while the intern is falling.
 
 Ostatnie zdanie opisu wysyłaj dopiero, gdy mistrz ma za sobą prawdziwy poranek pracy.
+
+## Formularz: pola
+
+Przeczytane na stronie 1 stycznia, nic nie wysłałem. Termin: sobota 2 stycznia, 9:00 w Warszawie.
+
+| Pole | Co wpisać |
+|---|---|
+| Imię, e-mail | Ty. Osobne pole, jeśli konto na Fly ma inny e-mail |
+| Nazwa agenta | Last Intern Standing |
+| Co robi (1–2 zdania) | opis wyżej |
+| Jakie connectory | OpenRouter, Deepgram |
+| Publiczne repo na GitHubie | po Twojej zgodzie na publikację |
+| Link do dema (publiczny) | link dla jurora: `node ops/links.mjs` |
+| Link do posta z oznaczeniem @flydotio | X, Bluesky, LinkedIn albo Reddit |
+| Coś jeszcze dla jury (nieobowiązkowe) | tekst niżej |
+
+> The demo link carries a judge code: you go to the front of the line and have no daily limit. Play Monday, then skip to Thursday, where the AI and the computers are real. About 90 seconds. Technical notes are at the bottom of the page. Video: [link]
+
+Linku dla jurora nie wklejaj do posta. Do posta idzie zwykły adres strony.
 
 ## Post na X
 
